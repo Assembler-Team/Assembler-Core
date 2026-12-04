@@ -1,0 +1,279 @@
+package com.macuguita.mod_assembler.client.impl.widget;
+
+import java.util.List;
+import java.util.function.Function;
+
+import com.macuguita.mod_assembler.client.api.render.ImGuiItems;
+import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
+import com.macuguita.mod_assembler.client.api.render.ImGuiText;
+import com.macuguita.mod_assembler.client.api.widget.ImGuiButton;
+import com.macuguita.mod_assembler.client.impl.Checks;
+import com.macuguita.mod_assembler.client.impl.GuiScales;
+import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
+import imgui.ImDrawList;
+import imgui.flag.ImGuiCol;
+import imgui.flag.ImGuiStyleVar;
+import imgui.internal.ImGui;
+import imgui.type.ImBoolean;
+import imgui.type.ImInt;
+import imgui.type.ImString;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.ApiStatus;
+//? if >=26.1 {
+/*import net.minecraft.network.chat.FontDescription;
+*///?}
+
+/**
+ * The widgets of the Assembler look. Lengths named in pixels are Minecraft GUI units.
+ */
+@ApiStatus.Internal
+public final class TexturedWidgets {
+    private static final float TITLE_SCALE = 1.5F;
+    private static final float ICON_BUTTON_SIZE = 16.0F;
+    private static final float TOGGLE_HEIGHT = 14.0F;
+    private static final float SWITCH_WIDTH = 22.0F;
+    private static final float SWITCH_HEIGHT = 12.0F;
+    private static final float GLYPH_HEIGHT = 8.0F;
+    private static final float SLOT_SIZE = 18.0F;
+    private static final float FIELD_HEIGHT = 16.0F;
+    private static final float FIELD_INSET = 4.0F;
+    private static final float SECTION_GAP = 6.0F;
+    private static final int SLOT_HIGHLIGHT = 0x60FFFFFF;
+    private static final int FIELD_TEXT = 0xFFFFFFFF;
+    private static final int FIELD_HINT = 0xFFC6C6C6;
+
+    private static final ImGuiSprite TOGGLE_ON = ImGuiSprite.of(Skin.sprite("toggle_on"));
+    private static final ImGuiSprite TOGGLE_OFF = ImGuiSprite.of(Skin.sprite("toggle_off"));
+    private static final ImGuiSprite ITEM_SLOT = ImGuiSprite.of(Skin.sprite("item_slot"));
+    private static final ImGuiSprite TEXT_FIELD = ImGuiSprite.of(Skin.sprite("text_field"));
+    private static final ImGuiSprite TEXT_FIELD_FOCUSED = ImGuiSprite.of(Skin.sprite("text_field_focused"));
+    private static final Style TITLE_STYLE = titleStyle();
+
+    private TexturedWidgets() {}
+
+    private static Style titleStyle() {
+        //? if >=26.1 {
+        /*return Style.EMPTY.withFont(new FontDescription.Resource(Skin.sprite("title")));
+        *///?} else {
+        return Style.EMPTY.withFont(Skin.sprite("title"));
+        //?}
+    }
+
+    public static void label(Component text) {
+        ImGuiBackend.requireFrame();
+
+        ImGuiText.of(text).withColor(Skin.textColor()).submit();
+    }
+
+    public static void title(Component text) {
+        ImGuiBackend.requireFrame();
+
+        heading(text).withScale(TITLE_SCALE).submit();
+    }
+
+    public static void section(Component text) {
+        ImGuiBackend.requireFrame();
+
+        float pixel = GuiScales.guiPixel();
+        ImGuiText heading = heading(text);
+        float x = ImGui.getCursorScreenPosX();
+        float y = ImGui.getCursorScreenPosY();
+        float textWidth = heading.width();
+        float height = heading.height();
+        float width = Math.max(textWidth, ImGui.getContentRegionAvailX());
+        ImGui.dummy(width, height);
+
+        if (!ImGui.isItemVisible()) return;
+
+        ImDrawList drawList = ImGui.getWindowDrawList();
+        heading.draw(drawList, x, y);
+        float lineLeft = x + textWidth + SECTION_GAP * pixel;
+        float lineTop = y + (float) Math.floor(GLYPH_HEIGHT / 2.0F) * pixel;
+
+        if (lineLeft < x + width) {
+            drawList.addRectFilled(lineLeft, lineTop, x + width, lineTop + pixel, ImGui.getColorU32(ImGuiCol.Text));
+        }
+    }
+
+    // A text keeps a font of its own, as the title font is only given to what surrounds it
+    private static ImGuiText heading(Component text) {
+        return ImGuiText.of(Component.empty().withStyle(TITLE_STYLE).append(text)).withColor(Skin.textColor());
+    }
+
+    public static boolean iconButton(ResourceLocation sprite, Component name) {
+        ImGuiBackend.requireFrame();
+
+        float size = ICON_BUTTON_SIZE * GuiScales.guiPixel();
+        float x = ImGui.getCursorScreenPosX();
+        float y = ImGui.getCursorScreenPosY();
+        boolean clicked = ImGui.invisibleButton("##" + sprite + name.getString(), size, size);
+        boolean off = Skin.isLastItemDisabled();
+        boolean hovered = ImGui.isItemHovered();
+
+        if (ImGui.isItemVisible()) {
+            String suffix = off ? "_disabled" : hovered ? "_hover" : "";
+            ResourceLocation texture = suffix.isEmpty() ? sprite : withSuffix(sprite, suffix);
+            ImGuiSprite.of(texture).draw(ImGui.getWindowDrawList(), x, y, size, size);
+        }
+
+        if (hovered) {
+            Tooltips.begin();
+            ImGui.textUnformatted(name.getString());
+            Tooltips.end();
+        }
+
+        return clicked;
+    }
+
+    private static ResourceLocation withSuffix(ResourceLocation sprite, String suffix) {
+        //? if >=1.21 {
+        return sprite.withSuffix(suffix);
+        //?} else {
+        /*return sprite.withPath(path -> path + suffix);
+        *///?}
+    }
+
+    public static boolean toggle(Component name, ImBoolean value) {
+        ImGuiBackend.requireFrame();
+
+        float pixel = GuiScales.guiPixel();
+        float x = ImGui.getCursorScreenPosX();
+        float y = ImGui.getCursorScreenPosY();
+        float height = TOGGLE_HEIGHT * pixel;
+        ImGuiText text = ImGuiText.of(name).withColor(Skin.textColor());
+        // Never narrower than its contents, as in a window that sizes itself to them
+        float needed = text.width() + (SWITCH_WIDTH + 2.0F * GLYPH_HEIGHT) * pixel;
+        float width = Math.max(needed, ImGui.getContentRegionAvailX());
+        boolean clicked = ImGui.invisibleButton("##" + name.getString(), width, height);
+
+        if (clicked) value.set(!value.get());
+
+        if (ImGui.isItemVisible()) {
+            ImDrawList drawList = ImGui.getWindowDrawList();
+            text.draw(drawList, x, y + (height - GLYPH_HEIGHT * pixel) / 2.0F);
+            ImGuiSprite switchSprite = value.get() ? TOGGLE_ON : TOGGLE_OFF;
+            switchSprite.draw(drawList, x + width - SWITCH_WIDTH * pixel, y + (height - SWITCH_HEIGHT * pixel) / 2.0F,
+                    SWITCH_WIDTH * pixel, SWITCH_HEIGHT * pixel);
+        }
+
+        return clicked;
+    }
+
+    public static <T> boolean choice(Component name, List<T> values, ImInt index,
+            Function<? super T, Component> title) {
+        ImGuiBackend.requireFrame();
+
+        int current = Math.floorMod(index.get(), values.size());
+        Component shown = title.apply(values.get(current));
+        Component label = name.getString().isEmpty() ? shown : CommonComponents.optionNameValue(name, shown);
+        boolean clicked = ImGuiButton.of(label).withId(name.getString()).filled().submit();
+
+        if (clicked) {
+            int step = ImGui.getIO().getKeyShift() ? -1 : 1;
+            current = Math.floorMod(current + step, values.size());
+        }
+
+        index.set(current);
+
+        return clicked && values.size() > 1;
+    }
+
+    public static boolean textField(String id, String hint, ImString value) {
+        ImGuiBackend.requireFrame();
+
+        String label = "##" + id;
+        float x = ImGui.getCursorScreenPosX();
+        float y = ImGui.getCursorScreenPosY();
+        float pixel = GuiScales.guiPixel();
+        float width = ImGui.calcItemWidth();
+        // As tall as its font needs, but at least as tall as the Assembler's fields
+        float height = Math.max(ImGui.getFrameHeight(), FIELD_HEIGHT * pixel);
+        float paddingY = (height - ImGui.getFontSize()) / 2.0F;
+        boolean focused = ImGui.getActiveID() == ImGui.getID(label);
+
+        if (ImGui.isRectVisible(width, height)) {
+            ImGuiSprite frame = focused ? TEXT_FIELD_FOCUSED : TEXT_FIELD;
+            frame.draw(ImGui.getWindowDrawList(), x, y, width, height);
+        }
+
+        pushFieldStyle(FIELD_INSET * pixel, paddingY);
+        boolean changed = ImGui.inputTextWithHint(label, hint, value);
+        popFieldStyle();
+
+        return changed;
+    }
+
+    public static boolean textArea(String id, ImString value, float width, float height) {
+        Checks.requirePositive(width, "Width");
+        Checks.requirePositive(height, "Height");
+        ImGuiBackend.requireFrame();
+
+        float pixel = GuiScales.guiPixel();
+        String label = "##" + id;
+        boolean focused = ImGui.getActiveID() == ImGui.getID(label);
+
+        if (ImGui.isRectVisible(width, height)) {
+            ImGuiSprite frame = focused ? TEXT_FIELD_FOCUSED : TEXT_FIELD;
+            frame.draw(ImGui.getWindowDrawList(), ImGui.getCursorScreenPosX(), ImGui.getCursorScreenPosY(), width,
+                    height);
+        }
+
+        pushFieldStyle(FIELD_INSET * pixel, FIELD_INSET * pixel);
+        boolean changed = ImGui.inputTextMultiline(label, value, width, height);
+        popFieldStyle();
+
+        return changed;
+    }
+
+    // Only the text and the cursor are ImGui's, over the textured frame
+    private static void pushFieldStyle(float paddingX, float paddingY) {
+        ImGui.pushStyleColor(ImGuiCol.FrameBg, 0);
+        ImGui.pushStyleColor(ImGuiCol.FrameBgHovered, 0);
+        ImGui.pushStyleColor(ImGuiCol.FrameBgActive, 0);
+        ImGui.pushStyleColor(ImGuiCol.ScrollbarBg, 0);
+        ImGui.pushStyleColor(ImGuiCol.Text, FIELD_TEXT);
+        ImGui.pushStyleColor(ImGuiCol.TextDisabled, FIELD_HINT);
+        ImGui.pushStyleVar(ImGuiStyleVar.FrameBorderSize, 0.0F);
+        ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, paddingX, paddingY);
+    }
+
+    private static void popFieldStyle() {
+        ImGui.popStyleVar(2);
+        ImGui.popStyleColor(6);
+    }
+
+    public static boolean itemSlot(String id, ItemStack stack) {
+        ImGuiBackend.requireFrame();
+
+        float pixel = GuiScales.guiPixel();
+        float size = SLOT_SIZE * pixel;
+        float x = ImGui.getCursorScreenPosX();
+        float y = ImGui.getCursorScreenPosY();
+        boolean clicked = ImGui.invisibleButton("##" + id, size, size);
+        boolean hovered = ImGui.isItemHovered();
+
+        if (ImGui.isItemVisible()) {
+            ImDrawList drawList = ImGui.getWindowDrawList();
+            ITEM_SLOT.draw(drawList, x, y, size, size);
+            ImGuiItems.draw(drawList, stack, x + pixel, y + pixel, size - 2.0F * pixel);
+
+            if (hovered) drawList.addRectFilled(x + pixel, y + pixel, x + size - pixel, y + size - pixel,
+                    SLOT_HIGHLIGHT);
+        }
+
+        if (hovered) ImGuiItems.tooltip(stack);
+
+        return clicked;
+    }
+
+    public static void drawShadowed(ImDrawList drawList, ImGuiSprite sprite, float x, float y, float width,
+            float height) {
+        ImGuiBackend.requireFrame();
+
+        Skin.drawShadowed(drawList, sprite, x, y, width, height);
+    }
+}

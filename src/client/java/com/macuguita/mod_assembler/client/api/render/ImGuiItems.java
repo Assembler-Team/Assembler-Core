@@ -8,6 +8,7 @@ import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.game.ImGuiItemDecorations;
 import com.macuguita.mod_assembler.client.impl.game.ImGuiItemRenderer;
+import com.macuguita.mod_assembler.client.impl.widget.Tooltips;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.flag.ImGuiCol;
@@ -147,13 +148,13 @@ public final class ImGuiItems {
 
         if (stack.isEmpty()) return;
 
-        ImGui.beginTooltip();
+        Tooltips.begin();
 
         for (Component line : Screen.getTooltipFromItem(Minecraft.getInstance(), stack)) {
             ImGuiComponents.text(line);
         }
 
-        ImGui.endTooltip();
+        Tooltips.end();
     }
 
     private static void validate(ItemStack stack, float size) {

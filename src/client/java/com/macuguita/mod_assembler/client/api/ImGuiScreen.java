@@ -1,5 +1,6 @@
 package com.macuguita.mod_assembler.client.api;
 
+import com.macuguita.mod_assembler.client.api.theme.ImGuiTheme;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 
 //? if <1.20.2
@@ -44,6 +45,15 @@ public abstract class ImGuiScreen extends Screen {
      * not call this method outside an ImGui frame.
      */
     public abstract void renderImGui();
+
+    /**
+     * The look of Dear ImGui's widgets on this screen, applied around {@link #renderImGui()}. Asked every frame.
+     *
+     * @return {@linkplain ImGuiTheme#dearImGui() Dear ImGui's own look}, unless overridden
+     */
+    public ImGuiTheme theme() {
+        return ImGuiTheme.dearImGui();
+    }
 
     //? if <1.20.2 {
     /*// Newer versions draw the background of every screen on their own. Without it, the previous screen stays visible.

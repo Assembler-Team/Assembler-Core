@@ -11,6 +11,7 @@ import com.macuguita.mod_assembler.client.api.render.ImGuiTextures;
 import com.macuguita.mod_assembler.testmod.screen.DialogDemoScreen;
 import com.macuguita.mod_assembler.testmod.screen.FontDemoScreen;
 import com.macuguita.mod_assembler.testmod.screen.ItemPickerScreen;
+import com.macuguita.mod_assembler.testmod.screen.LookDemoScreen;
 import com.macuguita.mod_assembler.testmod.screen.ParticlePickerScreen;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
@@ -67,6 +68,10 @@ public final class ImGuiDemoScreen extends ImGuiScreen {
             }
 
             if (ImGui.button("Fonts...")) Minecraft.getInstance().setScreen(new FontDemoScreen(this));
+
+            ImGui.sameLine();
+
+            if (ImGui.button("The Assembler look...")) Minecraft.getInstance().setScreen(new LookDemoScreen(this));
 
             ImGui.sameLine();
 

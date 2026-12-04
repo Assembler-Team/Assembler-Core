@@ -4,5 +4,6 @@
   "screen.mod_assembler_testmod.particle_picker": "Particle picker",
   "screen.mod_assembler_testmod.item_picker": "Item picker",
   "screen.mod_assembler_testmod.dialog": "Dialog demo",
-  "screen.mod_assembler_testmod.fonts": "Fonts"
+  "screen.mod_assembler_testmod.fonts": "Fonts",
+  "screen.mod_assembler_testmod.look": "Assembler look"
 }

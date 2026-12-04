@@ -1,0 +1,130 @@
+package com.macuguita.mod_assembler.client.impl.widget;
+
+import java.util.Objects;
+
+import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
+import com.macuguita.mod_assembler.client.api.render.ImGuiText;
+import com.macuguita.mod_assembler.client.api.widget.ImGuiButton;
+import com.macuguita.mod_assembler.client.api.widget.ImGuiButtonStyle;
+import com.macuguita.mod_assembler.client.impl.Checks;
+import com.macuguita.mod_assembler.client.impl.GuiScales;
+import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
+import imgui.ImDrawList;
+import imgui.ImGui;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.Nullable;
+
+@ApiStatus.Internal
+public record ImGuiButtonImpl(Component label, @Nullable String id, ResourceLocation normal,
+        ResourceLocation highlighted, ResourceLocation disabled, @Nullable ResourceLocation icon,
+        @Nullable Float width, @Nullable Float height, Sizing sizing) implements ImGuiButton {
+    private static final float HEIGHT = 20.0F;
+    private static final float PADDING = 8.0F;
+    private static final float ICON_SIZE = 16.0F;
+    private static final float DISABLED_ICON_OPACITY = 0.4F;
+    private static final int TEXT = 0xFFFFFF;
+    private static final int DISABLED_TEXT = 0xA0A0A0;
+
+    enum Sizing {
+        FIXED_OR_FITTED,
+        FILLED
+    }
+
+    public static ImGuiButton of(Component label) {
+        ImGuiButtonStyle style = ImGuiButtonStyle.NORMAL;
+
+        return new ImGuiButtonImpl(label, null, style.normalSprite(), style.highlightedSprite(),
+                style.disabledSprite(), null, null, null, Sizing.FIXED_OR_FITTED);
+    }
+
+    @Override
+    public ImGuiButton withStyle(ImGuiButtonStyle style) {
+        Objects.requireNonNull(style, "style");
+
+        return withSprites(style.normalSprite(), style.highlightedSprite(), style.disabledSprite());
+    }
+
+    @Override
+    public ImGuiButton withSprites(ResourceLocation normal, ResourceLocation highlighted, ResourceLocation disabled) {
+        Objects.requireNonNull(normal, "normal");
+        Objects.requireNonNull(highlighted, "highlighted");
+        Objects.requireNonNull(disabled, "disabled");
+
+        return new ImGuiButtonImpl(label, id, normal, highlighted, disabled, icon, width, height, sizing);
+    }
+
+    @Override
+    public ImGuiButton withIcon(ResourceLocation icon) {
+        Objects.requireNonNull(icon, "icon");
+
+        return new ImGuiButtonImpl(label, id, normal, highlighted, disabled, icon, width, height, sizing);
+    }
+
+    @Override
+    public ImGuiButton withSize(float width, float height) {
+        Checks.requirePositive(width, "Width");
+        Checks.requirePositive(height, "Height");
+
+        return new ImGuiButtonImpl(label, id, normal, highlighted, disabled, icon, width, height,
+                Sizing.FIXED_OR_FITTED);
+    }
+
+    @Override
+    public ImGuiButton filled() {
+        return new ImGuiButtonImpl(label, id, normal, highlighted, disabled, icon, width, height, Sizing.FILLED);
+    }
+
+    @Override
+    public ImGuiButton withId(String id) {
+        Objects.requireNonNull(id, "id");
+
+        return new ImGuiButtonImpl(label, id, normal, highlighted, disabled, icon, width, height, sizing);
+    }
+
+    @Override
+    public boolean submit() {
+        ImGuiBackend.requireFrame();
+
+        float pixel = GuiScales.guiPixel();
+        float buttonWidth = buttonWidth(pixel);
+        float buttonHeight = height != null ? height : HEIGHT * pixel;
+        float x = ImGui.getCursorScreenPosX();
+        float y = ImGui.getCursorScreenPosY();
+        boolean clicked = ImGui.invisibleButton("##" + (id != null ? id : label.getString()), buttonWidth,
+                buttonHeight);
+        boolean off = Skin.isLastItemDisabled();
+
+        if (!ImGui.isItemVisible()) return clicked;
+
+        ResourceLocation texture = off ? disabled : ImGui.isItemHovered() ? highlighted : normal;
+        ImDrawList drawList = ImGui.getWindowDrawList();
+        ImGuiSprite.of(texture).draw(drawList, x, y, buttonWidth, buttonHeight);
+        float labelX = x;
+        float labelWidth = buttonWidth;
+
+        if (icon != null) {
+            float inset = (buttonHeight - ICON_SIZE * pixel) / 2.0F;
+            ImGuiSprite.of(icon)
+                    .withAlpha(off ? DISABLED_ICON_OPACITY : 1.0F)
+                    .draw(drawList, x + inset, y + inset, ICON_SIZE * pixel, ICON_SIZE * pixel);
+            labelX += inset + ICON_SIZE * pixel;
+            labelWidth -= inset + ICON_SIZE * pixel;
+        }
+
+        Skin.drawLabel(drawList, label, labelX, y, labelWidth, buttonHeight, off ? DISABLED_TEXT : TEXT);
+
+        return clicked;
+    }
+
+    private float buttonWidth(float pixel) {
+        // An invisible button may not be empty
+        if (sizing == Sizing.FILLED) return Math.max(pixel, ImGui.getContentRegionAvailX());
+        if (width != null) return width;
+
+        float iconWidth = icon != null ? (ICON_SIZE + PADDING / 2.0F) * pixel : 0.0F;
+
+        return ImGuiText.of(label).width() + iconWidth + 2.0F * PADDING * pixel;
+    }
+}

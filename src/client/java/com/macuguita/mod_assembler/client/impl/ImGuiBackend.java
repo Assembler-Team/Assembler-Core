@@ -1,12 +1,15 @@
 package com.macuguita.mod_assembler.client.impl;
 
 import java.nio.file.Path;
+import java.util.Objects;
 
 import com.macuguita.mod_assembler.client.api.ImGuiHudEvents;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
+import com.macuguita.mod_assembler.client.api.theme.ImGuiTheme;
 import com.macuguita.mod_assembler.client.impl.font.ImGuiFontAtlas;
 import com.macuguita.mod_assembler.client.impl.render.ImGuiRenderAtlas;
 import com.macuguita.mod_assembler.client.impl.text.ImGuiTextCache;
+import com.macuguita.mod_assembler.client.impl.theme.ImGuiThemeImpl;
 import imgui.ImDrawData;
 import imgui.ImGui;
 import imgui.ImGuiIO;
@@ -166,7 +169,10 @@ public final class ImGuiBackend {
     private void renderScreen(ImGuiScreen screen) {
         ImGui.getIO().removeConfigFlags(HUD_CONFIG_FLAGS);
         beginFrame();
+        ImGuiTheme theme = Objects.requireNonNull(screen.theme(), "theme");
+        theme.push();
         screen.renderImGui();
+        theme.pop();
         endFrame();
     }
 
@@ -187,6 +193,7 @@ public final class ImGuiBackend {
         //? if >=26.1
         //PixelFiltering.clear();
         inFrame = true;
+        ImGuiThemeImpl.captureBaseStyle();
     }
 
     private void endFrame() {

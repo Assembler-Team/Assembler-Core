@@ -93,9 +93,10 @@ dependencies {
     // Use `mod{dependency type}` even on 26.1+ - loom-back-compat converts them
     modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
 
+    // The Fabric API module that makes the textures and fonts of a mod load, which the library has
+    modImplementation(fabricApi.module("fabric-resource-loader-v0", sc.properties["deps.fabric_api"]))
+
     val testmodModImplementation = if (sc.current.parsed < "26.1") "modTestmodImplementation" else "testmodImplementation"
-    // The resource loader is what makes the test mod's own assets load
-    testmodModImplementation(fabricApi.module("fabric-resource-loader-v0", sc.properties["deps.fabric_api"]))
     testmodModImplementation(fabricApi.module("fabric-lifecycle-events-v1", sc.properties["deps.fabric_api"]))
     testmodModImplementation(fabricApi.module(sc.properties["deps.key_api"], sc.properties["deps.fabric_api"]))
 
