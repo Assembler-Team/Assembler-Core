@@ -11,7 +11,6 @@ import com.mojang.blaze3d.textures.GpuTexture;
 
 //? if >=26.1
 //import com.macuguita.mod_assembler.client.impl.render.PixelFiltering;
-
 /**
  * Turns Minecraft textures into the OpenGL names that Dear ImGui draws.
  */

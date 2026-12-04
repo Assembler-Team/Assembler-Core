@@ -21,6 +21,10 @@ import org.jetbrains.annotations.ApiStatus;
  * 3. show it: text.submit() as a widget, or text.draw(drawList, x, y)
  * </pre>
  *
+ * <p>Rendered lines are kept between frames, so unchanging text costs little. Text that changes by itself, as with a
+ * resource pack's animated text shader, has to ask to be {@linkplain #redrawnEveryFrame redrawn every frame};
+ * obfuscated text is recognized without that.
+ *
  * <p>Instances are immutable and cheap: every {@code with} method returns a changed copy. For text that should look
  * like the rest of an ImGui interface instead, use {@link ImGuiComponents}.
  *
@@ -93,6 +97,15 @@ public interface ImGuiText {
      * @throws IllegalArgumentException if the distance is not positive
      */
     ImGuiText withLineHeight(float guiUnits);
+
+    /**
+     * Renders the text anew in every frame instead of keeping it. Needed when what it looks like changes over time or
+     * with its position, in ways its content does not show: a resource pack replacing Minecraft's text shaders can do
+     * that.
+     *
+     * @return a copy that is always redrawn
+     */
+    ImGuiText redrawnEveryFrame();
 
     /**
      * {@return the number of lines after wrapping}

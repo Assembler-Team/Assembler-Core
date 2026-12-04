@@ -20,61 +20,69 @@ import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * Each line is painted into its own slot of the render atlas, at the resolution it is shown in.
+ * Each line is painted on its own, at the resolution it is shown in, and kept by {@link ImGuiTextCache} unless it is to
+ * be redrawn every frame.
  */
 @ApiStatus.Internal
 public record ImGuiTextImpl(FormattedText text, int color, float alpha, float scale, float wrapWidth,
-        float lineHeight, boolean shadow, boolean centering) implements ImGuiText {
+        float lineHeight, boolean shadow, boolean centering, boolean redrawing) implements ImGuiText {
     // Room around a line, in font pixels, for glyphs reaching past it: italics, tall fonts and icons
     private static final int OVERFLOW = 6;
     private static final int FONT_LINE_HEIGHT = 9;
     private static final int OPAQUE = 0xFF000000;
 
     public static ImGuiText of(FormattedText text) {
-        return new ImGuiTextImpl(text, 0xFFFFFF, 1.0F, 1.0F, Float.POSITIVE_INFINITY, FONT_LINE_HEIGHT, false, false);
+        return new ImGuiTextImpl(text, 0xFFFFFF, 1.0F, 1.0F, Float.POSITIVE_INFINITY, FONT_LINE_HEIGHT, false, false,
+                false);
     }
 
     @Override
     public ImGuiText withShadow() {
-        return new ImGuiTextImpl(text, color, alpha, scale, wrapWidth, lineHeight, true, centering);
+        return new ImGuiTextImpl(text, color, alpha, scale, wrapWidth, lineHeight, true, centering, redrawing);
     }
 
     @Override
     public ImGuiText withColor(int rgb) {
-        return new ImGuiTextImpl(text, rgb & 0xFFFFFF, alpha, scale, wrapWidth, lineHeight, shadow, centering);
+        return new ImGuiTextImpl(text, rgb & Tints.WHITE, alpha, scale, wrapWidth, lineHeight, shadow, centering,
+                redrawing);
     }
 
     @Override
     public ImGuiText withAlpha(float alpha) {
         Checks.requireOpacity(alpha);
 
-        return new ImGuiTextImpl(text, color, alpha, scale, wrapWidth, lineHeight, shadow, centering);
+        return new ImGuiTextImpl(text, color, alpha, scale, wrapWidth, lineHeight, shadow, centering, redrawing);
     }
 
     @Override
     public ImGuiText withScale(float scale) {
         Checks.requirePositive(scale, "Text scale");
 
-        return new ImGuiTextImpl(text, color, alpha, scale, wrapWidth, lineHeight, shadow, centering);
+        return new ImGuiTextImpl(text, color, alpha, scale, wrapWidth, lineHeight, shadow, centering, redrawing);
     }
 
     @Override
     public ImGuiText wrapped(float width) {
         Checks.requirePositive(width, "Wrapping width");
 
-        return new ImGuiTextImpl(text, color, alpha, scale, width, lineHeight, shadow, centering);
+        return new ImGuiTextImpl(text, color, alpha, scale, width, lineHeight, shadow, centering, redrawing);
     }
 
     @Override
     public ImGuiText centered() {
-        return new ImGuiTextImpl(text, color, alpha, scale, wrapWidth, lineHeight, shadow, true);
+        return new ImGuiTextImpl(text, color, alpha, scale, wrapWidth, lineHeight, shadow, true, redrawing);
     }
 
     @Override
     public ImGuiText withLineHeight(float guiUnits) {
         Checks.requirePositive(guiUnits, "Line height");
 
-        return new ImGuiTextImpl(text, color, alpha, scale, wrapWidth, guiUnits, shadow, centering);
+        return new ImGuiTextImpl(text, color, alpha, scale, wrapWidth, guiUnits, shadow, centering, redrawing);
+    }
+
+    @Override
+    public ImGuiText redrawnEveryFrame() {
+        return new ImGuiTextImpl(text, color, alpha, scale, wrapWidth, lineHeight, shadow, centering, true);
     }
 
     @Override
@@ -137,8 +145,11 @@ public record ImGuiTextImpl(FormattedText text, int color, float alpha, float sc
 
             int width = (int) Math.ceil((lineWidth + OVERFLOW * 2) * pixelsPerFontPixel);
             int height = (int) Math.ceil((FONT_LINE_HEIGHT + OVERFLOW * 2) * pixelsPerFontPixel);
-            Optional<ImGuiTexture> slot = ImGuiRenderAtlas.queue(width, height,
-                    canvas -> paint(canvas, line, pixelsPerFontPixel));
+            ImGuiRenderAtlas.Painter painter = canvas -> paint(canvas, line, pixelsPerFontPixel);
+            Optional<ImGuiTexture> slot = redrawing
+                    ? ImGuiRenderAtlas.queue(width, height, painter)
+                    : ImGuiTextCache.request(line, new ImGuiTextCache.Look(color, shadow, pixelsPerFontPixel), width,
+                            height, painter);
 
             if (slot.isEmpty()) continue;
 

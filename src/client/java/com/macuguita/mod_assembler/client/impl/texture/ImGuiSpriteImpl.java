@@ -19,23 +19,29 @@ import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
 *///?}
 
 @ApiStatus.Internal
-public record ImGuiSpriteImpl(ResourceLocation sprite, @Nullable Float pixelSize, float alpha) implements ImGuiSprite {
+public record ImGuiSpriteImpl(ResourceLocation sprite, @Nullable Float pixelSize, int color, float alpha)
+        implements ImGuiSprite {
     public static ImGuiSprite of(ResourceLocation sprite) {
-        return new ImGuiSpriteImpl(sprite, null, 1.0F);
+        return new ImGuiSpriteImpl(sprite, null, Tints.WHITE, 1.0F);
     }
 
     @Override
     public ImGuiSprite withPixelSize(float size) {
         Checks.requirePositive(size, "Pixel size");
 
-        return new ImGuiSpriteImpl(sprite, size, alpha);
+        return new ImGuiSpriteImpl(sprite, size, color, alpha);
+    }
+
+    @Override
+    public ImGuiSprite withColor(int rgb) {
+        return new ImGuiSpriteImpl(sprite, pixelSize, rgb & Tints.WHITE, alpha);
     }
 
     @Override
     public ImGuiSprite withAlpha(float alpha) {
         Checks.requireOpacity(alpha);
 
-        return new ImGuiSpriteImpl(sprite, pixelSize, alpha);
+        return new ImGuiSpriteImpl(sprite, pixelSize, color, alpha);
     }
 
     @Override
@@ -59,7 +65,7 @@ public record ImGuiSpriteImpl(ResourceLocation sprite, @Nullable Float pixelSize
         if (alpha <= 0.0F) return;
 
         float pixel = pixelSize != null ? pixelSize : GuiScales.guiPixel();
-        SpriteQuads quads = new SpriteQuads(drawList, GuiSprites.get(sprite), x, y, pixel, Tints.opacity(alpha));
+        SpriteQuads quads = new SpriteQuads(drawList, GuiSprites.get(sprite), x, y, pixel, Tints.of(color, alpha));
         GuiSpriteScaling scaling = quads.sprite().scaling();
 
         // The size in sprite pixels, the unit Minecraft's scaling rules are written in

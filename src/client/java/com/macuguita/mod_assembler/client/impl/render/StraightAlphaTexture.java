@@ -1,6 +1,7 @@
 package com.macuguita.mod_assembler.client.impl.render;
 
 import java.nio.ByteBuffer;
+import java.util.List;
 
 import org.jetbrains.annotations.ApiStatus;
 import org.lwjgl.BufferUtils;
@@ -13,7 +14,7 @@ import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
- * A texture holding a copy of a rendered one, with its colors divided by their alpha.
+ * A texture holding copies of rendered ones, with their colors divided by their alpha.
  *
  * <p>Rendering onto a transparent texture leaves translucent pixels with colors already multiplied by their alpha.
  * Dear ImGui multiplies by the alpha again when drawing, which would make them too dark. Render thread only.
@@ -22,7 +23,7 @@ import org.lwjgl.opengl.GLCapabilities;
  * read first and put back, which also keeps what Minecraft remembers about the state true.
  */
 @ApiStatus.Internal
-final class StraightAlphaTexture {
+public final class StraightAlphaTexture {
     // One triangle covering the whole viewport, without any vertex buffer
     private static final String VERTEX_SHADER = """
             #version 150
@@ -34,27 +35,42 @@ final class StraightAlphaTexture {
     private static final String FRAGMENT_SHADER = """
             #version 150
             uniform sampler2D source;
+            uniform ivec2 offset;
             out vec4 color;
             void main() {
-                vec4 premultiplied = texelFetch(source, ivec2(gl_FragCoord.xy), 0);
+                vec4 premultiplied = texelFetch(source, ivec2(gl_FragCoord.xy) + offset, 0);
                 color = premultiplied.a > 0.0
                         ? vec4(min(premultiplied.rgb / premultiplied.a, 1.0), premultiplied.a)
                         : vec4(0.0);
             }
             """;
+    // Filled by OpenGL on every copy, kept to avoid allocating each frame
+    private static final int[] PREVIOUS_VIEWPORT = new int[4];
+    private static final int[] PREVIOUS_SCISSOR = new int[4];
+    private static final ByteBuffer PREVIOUS_COLOR_MASK = BufferUtils.createByteBuffer(4);
+
+    // Shared by all instances, created with the first one
+    private static int program;
+    private static int offsetUniform;
+    private static int vertexArray;
 
     private final int size;
     private final int texture;
     private final int framebuffer;
-    private final int program;
-    private final int vertexArray;
-    // Filled by OpenGL on every copy, kept to avoid allocating each frame
-    private final int[] previousViewport = new int[4];
-    private final int[] previousScissor = new int[4];
-    private final ByteBuffer previousColorMask = BufferUtils.createByteBuffer(4);
 
-    StraightAlphaTexture(int size) {
+    /**
+     * An area to copy, in pixels counted from the bottom left corner as OpenGL does.
+     */
+    public record Copy(StraightAlphaTexture target, int sourceX, int sourceY, int x, int y, int width, int height) {}
+
+    public StraightAlphaTexture(int size) {
         this.size = size;
+
+        if (program == 0) {
+            program = createProgram();
+            offsetUniform = GL20.glGetUniformLocation(program, "offset");
+            vertexArray = GL30.glGenVertexArrays();
+        }
 
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         int previousFramebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
@@ -73,12 +89,9 @@ final class StraightAlphaTexture {
 
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousFramebuffer);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
-
-        program = createProgram();
-        vertexArray = GL30.glGenVertexArrays();
     }
 
-    int id() {
+    public int id() {
         return texture;
     }
 
@@ -86,8 +99,6 @@ final class StraightAlphaTexture {
     void close() {
         GL11.glDeleteTextures(texture);
         GL30.glDeleteFramebuffers(framebuffer);
-        GL30.glDeleteVertexArrays(vertexArray);
-        GL20.glDeleteProgram(program);
     }
 
     /**
@@ -97,6 +108,16 @@ final class StraightAlphaTexture {
      * @param rows how many rows of pixels to copy
      */
     void copyTopRows(int source, int rows) {
+        copy(source, List.of(new Copy(this, 0, size - rows, 0, size - rows, size, rows)));
+    }
+
+    /**
+     * Copies areas of one texture into others.
+     *
+     * @param source the texture to copy from
+     * @param copies the areas to copy and where to
+     */
+    public static void copy(int source, List<Copy> copies) {
         GLCapabilities capabilities = GL.getCapabilities();
         boolean samplers = capabilities.OpenGL33 || capabilities.GL_ARB_sampler_objects;
 
@@ -107,19 +128,15 @@ final class StraightAlphaTexture {
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         int previousSampler = samplers ? GL11.glGetInteger(GL33.GL_SAMPLER_BINDING) : 0;
-        GL11.glGetIntegerv(GL11.GL_VIEWPORT, previousViewport);
-        GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, previousScissor);
-        GL11.glGetBooleanv(GL11.GL_COLOR_WRITEMASK, previousColorMask);
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, PREVIOUS_VIEWPORT);
+        GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, PREVIOUS_SCISSOR);
+        GL11.glGetBooleanv(GL11.GL_COLOR_WRITEMASK, PREVIOUS_COLOR_MASK);
         boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
         boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         boolean cullFace = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         boolean scissorTest = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
 
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer);
-        GL11.glViewport(0, 0, size, size);
-        // OpenGL counts rows from the bottom
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        GL11.glScissor(0, size - rows, size, rows);
         GL11.glDisable(GL11.GL_BLEND);
         GL11.glDisable(GL11.GL_DEPTH_TEST);
         GL11.glDisable(GL11.GL_CULL_FACE);
@@ -129,21 +146,28 @@ final class StraightAlphaTexture {
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, source);
         if (samplers) GL33.glBindSampler(0, 0);
 
-        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+        for (Copy copy : copies) {
+            StraightAlphaTexture target = copy.target();
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, target.framebuffer);
+            GL11.glViewport(0, 0, target.size, target.size);
+            GL11.glScissor(copy.x(), copy.y(), copy.width(), copy.height());
+            GL20.glUniform2i(offsetUniform, copy.sourceX() - copy.x(), copy.sourceY() - copy.y());
+            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+        }
 
         if (samplers) GL33.glBindSampler(0, previousSampler);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
         GL13.glActiveTexture(previousUnit);
         GL30.glBindVertexArray(previousVertexArray);
         GL20.glUseProgram(previousProgram);
-        GL11.glColorMask(previousColorMask.get(0) != 0, previousColorMask.get(1) != 0, previousColorMask.get(2) != 0,
-                previousColorMask.get(3) != 0);
+        GL11.glColorMask(PREVIOUS_COLOR_MASK.get(0) != 0, PREVIOUS_COLOR_MASK.get(1) != 0,
+                PREVIOUS_COLOR_MASK.get(2) != 0, PREVIOUS_COLOR_MASK.get(3) != 0);
         setEnabled(GL11.GL_CULL_FACE, cullFace);
         setEnabled(GL11.GL_DEPTH_TEST, depthTest);
         setEnabled(GL11.GL_BLEND, blend);
         setEnabled(GL11.GL_SCISSOR_TEST, scissorTest);
-        GL11.glScissor(previousScissor[0], previousScissor[1], previousScissor[2], previousScissor[3]);
-        GL11.glViewport(previousViewport[0], previousViewport[1], previousViewport[2], previousViewport[3]);
+        GL11.glScissor(PREVIOUS_SCISSOR[0], PREVIOUS_SCISSOR[1], PREVIOUS_SCISSOR[2], PREVIOUS_SCISSOR[3]);
+        GL11.glViewport(PREVIOUS_VIEWPORT[0], PREVIOUS_VIEWPORT[1], PREVIOUS_VIEWPORT[2], PREVIOUS_VIEWPORT[3]);
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousFramebuffer);
     }
 

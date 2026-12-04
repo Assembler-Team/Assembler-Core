@@ -24,6 +24,9 @@ import org.jetbrains.annotations.ApiStatus;
  *        or .image(width, height) as a widget
  * </pre>
  *
+ * <p>A drop shadow is the sprite drawn first, offset, in a translucent color:
+ * {@code sprite.withColor(0x000000).withAlpha(0.4F)}.
+ *
  * <p>Sprite pixels are shown at the size of Minecraft's GUI units, unless {@linkplain #withPixelSize set otherwise}.
  * Instances are immutable and cheap: every method that changes something returns a copy. For other textures use
  * {@link ImGuiTextures}. Drawing must happen on the render thread.
@@ -31,8 +34,8 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.NonExtendable
 public interface ImGuiSprite {
     /**
-     * Refers to a GUI sprite, opaque and with sprite pixels as large as GUI units. A sprite that does not exist shows
-     * as Minecraft's missing texture.
+     * Refers to a GUI sprite, untinted, opaque and with sprite pixels as large as GUI units. A sprite that does not
+     * exist shows as Minecraft's missing texture.
      *
      * @param sprite the identifier of the sprite, as given to Minecraft's own sprite drawing, such as
      *        {@code minecraft:widget/button}
@@ -52,6 +55,15 @@ public interface ImGuiSprite {
      * @throws IllegalArgumentException if the size is not positive
      */
     ImGuiSprite withPixelSize(float size);
+
+    /**
+     * Tints the sprite: its colors are multiplied by the given one. White, which a sprite starts with, leaves them as
+     * they are, and black turns the sprite into its silhouette.
+     *
+     * @param rgb the color as {@code 0xRRGGBB}
+     * @return a copy in that tint
+     */
+    ImGuiSprite withColor(int rgb);
 
     /**
      * Sets the opacity.

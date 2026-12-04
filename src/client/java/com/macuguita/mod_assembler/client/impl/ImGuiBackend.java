@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import com.macuguita.mod_assembler.client.api.ImGuiHudEvents;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.impl.render.ImGuiRenderAtlas;
+import com.macuguita.mod_assembler.client.impl.text.ImGuiTextCache;
 import imgui.ImDrawData;
 import imgui.ImGui;
 import imgui.ImGuiIO;
@@ -26,7 +27,6 @@ import dev.yumi.mc.core.api.YumiMods;
 
 //? if >=26.1
 //import com.macuguita.mod_assembler.client.impl.render.PixelFiltering;
-
 /**
  * Runs Dear ImGui on Minecraft's window and OpenGL context. Render thread only.
  */
@@ -89,7 +89,12 @@ public final class ImGuiBackend {
 
         if (backend != null) backend.releaseInput();
 
-        if (isHudVisible(mc)) getOrCreate(mc).renderHud(partialTick(mc));
+        if (isHudVisible(mc)) {
+            getOrCreate(mc).renderHud(partialTick(mc));
+        } else {
+            // Whatever is shown instead may change the fonts
+            ImGuiTextCache.clear();
+        }
     }
 
     private static ImGuiBackend getOrCreate(Minecraft mc) {
@@ -173,6 +178,7 @@ public final class ImGuiBackend {
         glfwBackend.newFrame();
         ImGui.newFrame();
         ImGuiRenderAtlas.beginFrame();
+        ImGuiTextCache.beginFrame();
         //? if >=26.1
         //PixelFiltering.clear();
         inFrame = true;

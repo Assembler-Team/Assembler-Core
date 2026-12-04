@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
+import com.macuguita.mod_assembler.client.impl.text.ImGuiTextCache;
 import com.macuguita.mod_assembler.client.impl.texture.ImGuiTextureImpl;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
@@ -37,12 +38,12 @@ import org.joml.Matrix4fStack;
 
 //? if >=26.1
 //import com.macuguita.mod_assembler.client.impl.texture.MinecraftTextures;
-
 /**
  * A texture that Minecraft renders things into for an ImGui frame: items, text and entities. Each gets a slot of it,
  * handed out while the frame is built. ImGui is given a corrected copy, see {@link StraightAlphaTexture}. Slots are
  * painted at the end of the frame, or right away for things that may change before then. When a frame does not fit,
- * the texture grows for the next one. Render thread only.
+ * the texture grows for the next one. Slots only last for their frame; text is kept longer by {@link ImGuiTextCache}.
+ * Render thread only.
  */
 @ApiStatus.Internal
 public final class ImGuiRenderAtlas {
@@ -52,6 +53,7 @@ public final class ImGuiRenderAtlas {
     public static final int FULL_BRIGHT = 0xF000F0;
 
     private static final List<Slot> QUEUE = new ArrayList<>();
+    private static final ShelfPacker PACKER = new ShelfPacker();
 
     private static int size = START_SIZE;
     @Nullable
@@ -59,10 +61,6 @@ public final class ImGuiRenderAtlas {
     // What ImGui shows: the rendered slots, with their translucency corrected
     @Nullable
     private static StraightAlphaTexture straight;
-    // Slots are packed into rows, from left to right
-    private static int nextX;
-    private static int nextY;
-    private static int rowHeight;
     private static boolean cleared;
     private static boolean overflowed;
 
@@ -97,25 +95,32 @@ public final class ImGuiRenderAtlas {
     public record Canvas(GuiGraphics graphics, int x, int y, int width, int height) {}
     //?}
 
-    private record Slot(int x, int y, int width, int height, Painter painter) {}
+    public record Slot(int x, int y, int width, int height, Painter painter) {}
 
     public static void beginFrame() {
         if (overflowed && size < MAX_SIZE) grow();
 
         QUEUE.clear();
-        nextX = 0;
-        nextY = 0;
-        rowHeight = 0;
+        PACKER.reset();
         cleared = false;
         overflowed = false;
     }
 
     // Painted at the end of the frame, together with the others
     public static Optional<ImGuiTexture> queue(int width, int height, Painter painter) {
+        return queueSlot(width, height, painter).map(ImGuiRenderAtlas::textureOf);
+    }
+
+    public static Optional<Slot> queueSlot(int width, int height, Painter painter) {
         Optional<Slot> slot = allocate(width, height, painter);
         slot.ifPresent(QUEUE::add);
 
-        return slot.map(ImGuiRenderAtlas::textureOf);
+        return slot;
+    }
+
+    // Where a slot starts in the rendered texture, counted from the bottom as OpenGL does
+    public static int bottomOf(Slot slot) {
+        return size - slot.y() - slot.height();
     }
 
     // Painted before returning, so what is painted is captured as it is now
@@ -129,32 +134,24 @@ public final class ImGuiRenderAtlas {
     public static void endFrame() {
         if (!QUEUE.isEmpty()) paint(QUEUE);
 
-        if (cleared) straight().copyTopRows(renderedTextureId(), nextY + rowHeight);
+        if (!cleared) return;
+
+        straight().copyTopRows(renderedTextureId(), PACKER.usedHeight());
+        ImGuiTextCache.endFrame(renderedTextureId());
     }
 
     private static Optional<Slot> allocate(int width, int height, Painter painter) {
         int slotWidth = Math.max(1, Math.min(size, width));
         int slotHeight = Math.max(1, Math.min(size, height));
 
-        if (nextX + slotWidth > size) {
-            nextX = 0;
-            nextY += rowHeight;
-            rowHeight = 0;
-        }
+        Optional<ShelfPacker.Position> position = PACKER.add(slotWidth, slotHeight, size);
 
-        if (nextY + slotHeight > size) {
-            overflowed = true;
-            return Optional.empty();
-        }
+        if (position.isEmpty()) overflowed = true;
 
-        Slot slot = new Slot(nextX, nextY, slotWidth, slotHeight, painter);
-        nextX += slotWidth;
-        rowHeight = Math.max(rowHeight, slotHeight);
-
-        return Optional.of(slot);
+        return position.map(value -> new Slot(value.x(), value.y(), slotWidth, slotHeight, painter));
     }
 
-    private static ImGuiTexture textureOf(Slot slot) {
+    public static ImGuiTexture textureOf(Slot slot) {
         // OpenGL textures start at the bottom, so the vertical coordinates are flipped
         return new ImGuiTextureImpl(straight().id(), (float) slot.x() / size, 1.0F - (float) slot.y() / size,
                 (float) (slot.x() + slot.width()) / size, 1.0F - (float) (slot.y() + slot.height()) / size);

@@ -2,6 +2,7 @@ package com.macuguita.mod_assembler.testmod.screen;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import com.macuguita.mod_assembler.client.api.ImGuiScaling;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
@@ -41,12 +42,21 @@ public final class DialogDemoScreen extends ImGuiScreen {
     private static final float HEIGHT = 84.0F;
     private static final float MARGIN = 8.0F;
     private static final float PORTRAIT = 56.0F;
+    private static final float SHADOW_OFFSET = 3.0F;
+    private static final float SHADOW_OPACITY = 0.4F;
+    // Far more text than a screen like this needs, to show that unchanging lines cost little
+    private static final List<Component> LABELS = IntStream.rangeClosed(1, 600)
+            .<Component>mapToObj(index -> Component.literal("Villager number " + index))
+            .toList();
+    private static final float LABEL_WIDTH = 100.0F;
+    private static final float LABEL_HEIGHT = 10.0F;
 
     private final Screen parent;
     private final float[] yaw = {0.0F};
     private final float[] textScale = {1.0F};
     private final float[] opacity = {1.0F};
     private boolean helmet;
+    private boolean manyLabels;
     private int subject;
 
     public DialogDemoScreen(Screen parent) {
@@ -64,6 +74,8 @@ public final class DialogDemoScreen extends ImGuiScreen {
         LivingEntity shown = subjects.get(Math.floorMod(subject, subjects.size()));
         controls(shown);
         dialog(shown);
+
+        if (manyLabels) labels();
     }
 
     @Override
@@ -96,6 +108,8 @@ public final class DialogDemoScreen extends ImGuiScreen {
 
             if (ImGui.checkbox("Try on a helmet", helmet)) helmet = !helmet;
 
+            if (ImGui.checkbox("Many labels", manyLabels)) manyLabels = !manyLabels;
+
             if (ImGui.button("Back")) onClose();
         }
 
@@ -109,6 +123,9 @@ public final class DialogDemoScreen extends ImGuiScreen {
         float x = (ImGui.getIO().getDisplaySizeX() - width) / 2.0F;
         float y = ImGui.getIO().getDisplaySizeY() - height - MARGIN * unit;
         ImDrawList drawList = ImGui.getBackgroundDrawList();
+        PANEL.withColor(0x000000)
+                .withAlpha(SHADOW_OPACITY * opacity[0])
+                .draw(drawList, x + SHADOW_OFFSET * unit, y + SHADOW_OFFSET * unit, width, height);
         PANEL.withAlpha(opacity[0]).draw(drawList, x, y, width, height);
 
         float portrait = PORTRAIT * unit;
@@ -141,6 +158,20 @@ public final class DialogDemoScreen extends ImGuiScreen {
                 .draw(drawList, x, y, width, height);
 
         if (helmet) shown.setItemSlot(EquipmentSlot.HEAD, worn);
+    }
+
+    // Columns of half size text, over everything else
+    private static void labels() {
+        float unit = ImGuiScaling.guiPixel();
+        float width = LABEL_WIDTH / 2.0F * unit;
+        float height = LABEL_HEIGHT / 2.0F * unit;
+        int rows = Math.max(1, (int) (ImGui.getIO().getDisplaySizeY() / height));
+        ImDrawList drawList = ImGui.getForegroundDrawList();
+
+        for (int i = 0; i < LABELS.size(); i++) {
+            float x = ImGui.getIO().getDisplaySizeX() - (i / rows + 1) * width;
+            ImGuiText.of(LABELS.get(i)).withScale(0.5F).withShadow().draw(drawList, x, i % rows * height);
+        }
     }
 
     private static Component speech() {

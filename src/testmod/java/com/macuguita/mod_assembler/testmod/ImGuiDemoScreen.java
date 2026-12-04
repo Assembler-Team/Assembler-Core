@@ -65,7 +65,8 @@ public final class ImGuiDemoScreen extends ImGuiScreen {
                 Minecraft.getInstance().setScreen(new DialogDemoScreen(this));
             }
 
-            ImGui.separator();
+
+            ImGui.sameLine();
 
             if (ImGui.button("Close")) onClose();
         }
