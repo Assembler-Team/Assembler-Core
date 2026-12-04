@@ -63,8 +63,8 @@ public final class ImGuiWidgets {
     }
 
     /**
-     * Submits the heading of a part of a window: the text in the title font at the size of a label, followed by a line
-     * to the right edge.
+     * Submits a separator with a heading, for a part of a window: the text in bold at the size of a label, followed by
+     * a line to the right edge.
      *
      * @param text the heading
      */
@@ -72,6 +72,13 @@ public final class ImGuiWidgets {
         Objects.requireNonNull(text, "text");
 
         TexturedWidgets.section(text);
+    }
+
+    /**
+     * Submits a faint line across the window, one GUI unit thick, to set apart entries of a list.
+     */
+    public static void separator() {
+        TexturedWidgets.separator();
     }
 
     /**

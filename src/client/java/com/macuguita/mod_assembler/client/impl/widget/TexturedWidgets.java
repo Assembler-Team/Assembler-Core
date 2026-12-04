@@ -17,6 +17,7 @@ import imgui.internal.ImGui;
 import imgui.type.ImBoolean;
 import imgui.type.ImInt;
 import imgui.type.ImString;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -41,7 +42,8 @@ public final class TexturedWidgets {
     private static final float SLOT_SIZE = 18.0F;
     private static final float FIELD_HEIGHT = 16.0F;
     private static final float FIELD_INSET = 4.0F;
-    private static final float SECTION_GAP = 6.0F;
+    private static final float SECTION_GAP = 4.0F;
+    private static final float SEPARATOR_OPACITY = 0.25F;
     private static final int SLOT_HIGHLIGHT = 0x60FFFFFF;
     private static final int FIELD_TEXT = 0xFFFFFFFF;
     private static final int FIELD_HINT = 0xFFC6C6C6;
@@ -72,14 +74,19 @@ public final class TexturedWidgets {
     public static void title(Component text) {
         ImGuiBackend.requireFrame();
 
-        heading(text).withScale(TITLE_SCALE).submit();
+        // A text keeps a font of its own, as the title font is only given to what surrounds it
+        ImGuiText.of(Component.empty().withStyle(TITLE_STYLE).append(text))
+                .withColor(Skin.textColor())
+                .withScale(TITLE_SCALE)
+                .submit();
     }
 
     public static void section(Component text) {
         ImGuiBackend.requireFrame();
 
         float pixel = GuiScales.guiPixel();
-        ImGuiText heading = heading(text);
+        ImGuiText heading = ImGuiText.of(Component.empty().withStyle(ChatFormatting.BOLD).append(text))
+                .withColor(Skin.textColor());
         float x = ImGui.getCursorScreenPosX();
         float y = ImGui.getCursorScreenPosY();
         float textWidth = heading.width();
@@ -99,9 +106,19 @@ public final class TexturedWidgets {
         }
     }
 
-    // A text keeps a font of its own, as the title font is only given to what surrounds it
-    private static ImGuiText heading(Component text) {
-        return ImGuiText.of(Component.empty().withStyle(TITLE_STYLE).append(text)).withColor(Skin.textColor());
+    public static void separator() {
+        ImGuiBackend.requireFrame();
+
+        float pixel = GuiScales.guiPixel();
+        float x = ImGui.getCursorScreenPosX();
+        float y = ImGui.getCursorScreenPosY();
+        float width = Math.max(pixel, ImGui.getContentRegionAvailX());
+        ImGui.dummy(width, pixel);
+
+        if (ImGui.isItemVisible()) {
+            ImGui.getWindowDrawList()
+                    .addRectFilled(x, y, x + width, y + pixel, ImGui.getColorU32(ImGuiCol.Text, SEPARATOR_OPACITY));
+        }
     }
 
     public static boolean iconButton(ResourceLocation sprite, Component name) {

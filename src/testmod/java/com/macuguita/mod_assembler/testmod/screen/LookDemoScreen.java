@@ -244,6 +244,7 @@ public final class LookDemoScreen extends ImGuiScreen {
             ImGuiWidgets.textArea("speech", speech, DIALOG_WIDTH * unit, 60.0F * unit);
             ImGuiWidgets.section(Component.literal("Answers"));
             ImGuiWidgets.label(Component.literal("None: the player just continues."));
+            ImGuiWidgets.separator();
             ImGuiButton.of(Component.literal("+ Add answer"))
                     .withStyle(ImGuiButtonStyle.BLUE)
                     .withSize(DIALOG_WIDTH * unit, 20.0F * unit)
