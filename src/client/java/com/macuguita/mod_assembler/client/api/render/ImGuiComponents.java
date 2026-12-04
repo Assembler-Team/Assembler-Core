@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import com.macuguita.mod_assembler.client.api.theme.ImGuiFont;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import imgui.ImGui;
 import imgui.flag.ImGuiCol;
@@ -15,7 +16,8 @@ import net.minecraft.network.chat.TextColor;
  * Shows Minecraft text components with Dear ImGui.
  *
  * <p>Translations and text colors are applied. Other formatting, such as bold or italics, is not, and characters the
- * current ImGui font lacks show as a replacement character; the default font covers little more than Latin script.
+ * current ImGui font lacks show as a replacement character; the default font covers little more than Latin script
+ * unless {@linkplain ImGuiFont#addFallback fallback fonts} are added.
  */
 public final class ImGuiComponents {
     private ImGuiComponents() {}

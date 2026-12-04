@@ -4,6 +4,7 @@ import java.nio.file.Path;
 
 import com.macuguita.mod_assembler.client.api.ImGuiHudEvents;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
+import com.macuguita.mod_assembler.client.impl.font.ImGuiFontAtlas;
 import com.macuguita.mod_assembler.client.impl.render.ImGuiRenderAtlas;
 import com.macuguita.mod_assembler.client.impl.text.ImGuiTextCache;
 import imgui.ImDrawData;
@@ -78,6 +79,9 @@ public final class ImGuiBackend {
     // Called right before the buffers are swapped
     public static void renderFrame() {
         Minecraft mc = Minecraft.getInstance();
+
+        // The overlay covers resource reloads
+        if (mc.getOverlay() != null) ImGuiFontAtlas.markReloaded();
 
         // Callbacks must not change during GLFW event polling, or a running one gets freed
         if (mc.screen instanceof ImGuiScreen screen) {
@@ -176,6 +180,7 @@ public final class ImGuiBackend {
     private void beginFrame() {
         glBackend.newFrame();
         glfwBackend.newFrame();
+        ImGuiFontAtlas.update(glBackend);
         ImGui.newFrame();
         ImGuiRenderAtlas.beginFrame();
         ImGuiTextCache.beginFrame();

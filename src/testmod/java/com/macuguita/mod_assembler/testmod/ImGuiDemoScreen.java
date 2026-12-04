@@ -9,6 +9,7 @@ import com.macuguita.mod_assembler.client.api.render.ImGuiParticles;
 import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
 import com.macuguita.mod_assembler.client.api.render.ImGuiTextures;
 import com.macuguita.mod_assembler.testmod.screen.DialogDemoScreen;
+import com.macuguita.mod_assembler.testmod.screen.FontDemoScreen;
 import com.macuguita.mod_assembler.testmod.screen.ItemPickerScreen;
 import com.macuguita.mod_assembler.testmod.screen.ParticlePickerScreen;
 import imgui.ImGui;
@@ -65,6 +66,7 @@ public final class ImGuiDemoScreen extends ImGuiScreen {
                 Minecraft.getInstance().setScreen(new DialogDemoScreen(this));
             }
 
+            if (ImGui.button("Fonts...")) Minecraft.getInstance().setScreen(new FontDemoScreen(this));
 
             ImGui.sameLine();
 
