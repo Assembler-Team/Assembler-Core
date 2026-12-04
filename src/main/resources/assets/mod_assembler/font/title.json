@@ -1,5 +1,15 @@
 {
   "providers": [
-    { "type": "reference", "id": "minecraft:default" }
+    {
+      "type": "ttf",
+      "file": "mod_assembler:minecraft_ten.ttf",
+      "size": 10.0,
+      "oversample": 6.0,
+      "shift": [0.0, 0.5]
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
   ]
 }

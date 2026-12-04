@@ -51,8 +51,8 @@ public final class ImGuiWidgets {
 
     /**
      * Submits a title: one and a half times the size of a label, in the font {@code mod_assembler:title}. That font is
-     * Minecraft's default one unless a mod or resource pack defines it otherwise, in
-     * {@code assets/mod_assembler/font/title.json}. A text with a font of its own keeps it.
+     * Minecraft Ten, with Minecraft's default font for the characters it lacks; a mod or resource pack can define it
+     * otherwise, in {@code assets/mod_assembler/font/title.json}. A text with a font of its own keeps it.
      *
      * @param text the title
      */
