@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+//? if <26.1
+import com.macuguita.mod_assembler.client.impl.text.effect.StyleEffects;
 import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
 import com.macuguita.mod_assembler.client.impl.render.ImGuiRenderAtlas;
 import com.macuguita.mod_assembler.client.impl.render.ShelfPacker;
@@ -186,7 +188,7 @@ public final class ImGuiTextCache {
         /*// Other glyph sources are sprites, which may be animated, and player heads, whose skins load later
         return !style.isObfuscated() && style.getFont() instanceof FontDescription.Resource;
         *///?} else {
-        return !style.isObfuscated();
+        return !style.isObfuscated() && StyleEffects.of(style).isEmpty();
         //?}
     }
 }

@@ -3,6 +3,8 @@ package com.macuguita.mod_assembler.client.impl;
 import java.nio.file.Path;
 import java.util.Objects;
 
+//? if <26.1
+import com.macuguita.mod_assembler.client.impl.text.effect.TextEffectShaders;
 import com.macuguita.mod_assembler.client.api.ImGuiHudEvents;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.theme.ImGuiTheme;
@@ -84,7 +86,11 @@ public final class ImGuiBackend {
         Minecraft mc = Minecraft.getInstance();
 
         // The overlay covers resource reloads
-        if (mc.getOverlay() != null) ImGuiFontAtlas.markReloaded();
+        if (mc.getOverlay() != null) {
+            ImGuiFontAtlas.markReloaded();
+            //? if <26.1
+            TextEffectShaders.clear();
+        }
 
         // Callbacks must not change during GLFW event polling, or a running one gets freed
         if (mc.screen instanceof ImGuiScreen screen) {
