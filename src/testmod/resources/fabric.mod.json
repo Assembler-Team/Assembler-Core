@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "mod_assembler_testmod",
+  "version": "1.0.0",
+  "name": "Mod Assembler Test Mod",
+  "description": "Demos of Mod Assembler for development. Not published.",
+  "license": "${license}",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.macuguita.mod_assembler.testmod.ModAssemblerTestmodFabric"
+    ]
+  },
+  "depends": {
+    "mod_assembler": "*",
+    "fabric-lifecycle-events-v1": "*",
+    "${key_api}": "*"
+  }
+}

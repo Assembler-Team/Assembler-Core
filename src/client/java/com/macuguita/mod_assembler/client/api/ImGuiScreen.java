@@ -1,0 +1,60 @@
+package com.macuguita.mod_assembler.client.api;
+
+import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
+//? if <1.20.2
+//import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/**
+ * A Minecraft {@link Screen} whose interface is drawn with Dear ImGui.
+ *
+ * <p>While an instance is the current screen, {@link #renderImGui()} is called once per frame on the render thread,
+ * inside an active ImGui frame, and ImGui receives mouse, keyboard and character input. Open it like any other screen.
+ *
+ * <p>Usage:
+ * <pre>
+ * 1. extend ImGuiScreen and pass a title to the constructor
+ * 2. override renderImGui():
+ *        if ImGui.begin("My window"):
+ *            if ImGui.button("Close"): onClose()
+ *        ImGui.end()
+ * 3. open it with Minecraft's setScreen
+ * </pre>
+ *
+ * <p>ImGui positions and sizes are in window coordinates, so they are not affected by Minecraft's GUI scale. ImGui is
+ * drawn on top of everything Minecraft renders. Minecraft still receives the input too, as it does for any screen,
+ * except that Escape does not close the screen while an ImGui text field is being edited.
+ */
+public abstract class ImGuiScreen extends Screen {
+    /**
+     * Creates a screen.
+     *
+     * @param title the title of the screen, used by Minecraft for narration
+     */
+    protected ImGuiScreen(Component title) {
+        super(title);
+    }
+
+    /**
+     * Submits the ImGui widgets of this screen for the current frame.
+     *
+     * <p>Called by Mod Assembler. Do not call {@code ImGui.newFrame()} or {@code ImGui.render()} from here, and do
+     * not call this method outside an ImGui frame.
+     */
+    public abstract void renderImGui();
+
+    //? if <1.20.2 {
+    /*// Newer versions draw the background of every screen on their own. Without it, the previous screen stays visible.
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
+        super.render(graphics, mouseX, mouseY, partialTick);
+    }
+    *///?}
+
+    @Override
+    public boolean shouldCloseOnEsc() {
+        return !ImGuiBackend.isEditingText();
+    }
+}

@@ -1,0 +1,240 @@
+import me.modmuss50.mpp.ReleaseType
+import dev.kikugie.stonecutter.controller.task.StonecutterTaskMutexService
+
+plugins {
+    // This plugin applies the correct loom variant based on the Minecraft version
+    id("dev.kikugie.loom-back-compat")
+    id("me.modmuss50.mod-publish-plugin")
+    `maven-publish`
+    `java-library`
+    alias(ft.plugins.default)
+}
+
+// DO NOT set group = ...!
+version = "${sc.properties["mod.version"]}+${sc.current.version}"
+base.archivesName = "${sc.properties["mod.id"]}-fabric"
+
+val requiredJava: JavaVersion = when {
+    sc.current.parsed >= "26.1" -> JavaVersion.VERSION_25
+    sc.current.parsed >= "1.20.5" -> JavaVersion.VERSION_21
+    sc.current.parsed >= "1.18" -> JavaVersion.VERSION_17
+    sc.current.parsed >= "1.17" -> JavaVersion.VERSION_16
+    else -> JavaVersion.VERSION_1_8
+}
+
+// This can be used for publishing on Modrinth and Curseforge
+val compatibleVersions: List<String> = sc.properties.rawOrNull("mod", "mc_releases")
+    ?.asList().orEmpty().map { it.toString() }
+
+// Demos of the library, run with `runTestmodClient`. Never part of the published jar.
+val testmod: SourceSet = sourceSets.create("testmod")
+
+loom {
+    // Separates client-only code into a dedicated `client` source set
+    splitEnvironmentSourceSets()
+    mods {
+        register(sc.properties["mod.id"]) {
+            sourceSet(sourceSets.main.get())
+            sourceSet(sourceSets.getByName("client"))
+        }
+        register("${sc.properties["mod.id"]}_testmod") {
+            sourceSet(testmod)
+        }
+    }
+    fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json") // Useful for interface injection
+
+    decompilerOptions.named("vineflower") {
+        options.put("mark-corresponding-synthetics", "1") // Adds names to lambdas - useful for mixins
+    }
+
+    runConfigs.register("testmodClient") {
+        client()
+        displayName.set("Test Mod Client")
+        sourceSet.set(testmod.name)
+    }
+
+    // The library is client-only, so there is no server to run
+    runConfigs.removeIf { it.name == "server" }
+
+    runConfigs.all {
+        preferGradleTask = true
+        generateRunConfig = true
+        runDirectory = rootProject.file("run") // Shares the run directory between versions
+        jvmArguments.add("-Dmixin.debug.export=true") // Exports transformed classes for debugging
+    }
+}
+
+testmod.compileClasspath += sourceSets.main.get().output + sourceSets.getByName("client").output +
+        sourceSets.getByName("client").compileClasspath
+testmod.runtimeClasspath += sourceSets.main.get().output + sourceSets.getByName("client").output +
+        sourceSets.getByName("client").runtimeClasspath
+
+// Versions before 26.1 need a configuration that remaps the mods the test mod depends on
+if (sc.current.parsed < "26.1") loom.createRemapConfigurations(testmod)
+
+fletchingTable {
+    // Registers classes annotated with `@Mixin` in the mixin config
+    mixins.configure("client") {
+        mixin("mod_assembler.client.mixins.json") { env("CLIENT") }
+    }
+}
+
+dependencies {
+    minecraft("com.mojang:minecraft:${sc.current.version}")
+    // Applies Mojang Mappings on obfuscated versions
+    loomx.applyMojangMappings()
+
+    // Use `mod{dependency type}` even on 26.1+ - loom-back-compat converts them
+    modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
+
+    val testmodModImplementation = if (sc.current.parsed < "26.1") "modTestmodImplementation" else "testmodImplementation"
+    for (module in listOf("fabric-lifecycle-events-v1", sc.properties["deps.key_api"])) {
+        testmodModImplementation(fabricApi.module(module, sc.properties["deps.fabric_api"]))
+    }
+
+    compileOnly("org.jspecify:jspecify:${sc.properties["deps.jspecify"]}")
+
+    // Yumi Commons, for events shared between loaders
+    for (artifact in listOf("core", "collections", "event")) {
+        val notation = "dev.yumi.commons:yumi-commons-$artifact:${sc.properties["deps.yumi_commons"]}"
+        api(notation) { isTransitive = false }
+        include(notation) { isTransitive = false }
+    }
+
+    // Yumi's Minecraft foundation library, which has no build for 1.20.1
+    if (sc.current.parsed >= "1.21") {
+        val notation = "dev.yumi.mc.core:yumi-mc-foundation:${sc.properties["deps.yumi_foundation"]}"
+        "modApi"(notation) { isTransitive = false }
+        include(notation) { isTransitive = false }
+    }
+
+    // Dear ImGui, bundled in the mod jar. Not transitive, as Minecraft already provides LWJGL.
+    for (artifact in listOf("binding", "lwjgl3", "natives-windows", "natives-linux", "natives-macos")) {
+        val notation = "io.github.spair:imgui-java-$artifact:${sc.properties["deps.imgui"]}"
+        api(notation) { isTransitive = false }
+        include(notation) { isTransitive = false }
+    }
+}
+
+java {
+    withSourcesJar()
+    targetCompatibility = requiredJava
+    sourceCompatibility = requiredJava
+
+    toolchain {
+        vendor = JvmVendorSpec.ADOPTIUM
+        languageVersion = JavaLanguageVersion.of(requiredJava.majorVersion)
+    }
+}
+
+tasks {
+    withType<ProcessResources>().configureEach {
+        val mixinJava = "JAVA_${requiredJava.majorVersion}"
+        filesMatching("*.mixins.json") { expand("java" to mixinJava) }
+    }
+
+    processResources {
+        fun MutableMap<String, String>.register(key: String, property: String) {
+            val value: String = sc.properties[property]
+            inputs.property(key, value)
+            set(key, value)
+        }
+
+        val props = buildMap {
+            register("id", "mod.id")
+            register("name", "mod.name")
+            register("version", "mod.version")
+            register("minecraft", "mod.mc_compat")
+            register("license", "mod.license")
+            register("description", "mod.description")
+        }
+
+        filesMatching("fabric.mod.json") { expand(props) }
+
+        exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta")
+    }
+
+    named<ProcessResources>("processTestmodResources") {
+        val props = mapOf("license" to sc.properties["mod.license"],
+            "key_api" to sc.properties["deps.key_api"])
+        inputs.properties(props)
+        filesMatching("fabric.mod.json") { expand(props) }
+        exclude("META-INF/**", "pack.mcmeta")
+    }
+
+    register<Copy>("buildAndCollect") {
+        group = "build"
+        // Compiles the test mod too, so that `buildAll` notices when it breaks
+        dependsOn(testmod.classesTaskName)
+        description = "Builds mod jars and copies results to `build/libs/{mod version}/`"
+
+        inputs.property("version", sc.properties["mod.version"])
+        // loomx.mod(Sources)Jar returns the jar task for the applied loom variant
+        from(loomx.modJar.flatMap { it.archiveFile }, loomx.modSourcesJar.flatMap { it.archiveFile })
+        into(rootProject.layout.buildDirectory.file("libs/${sc.properties["mod.version"]}"))
+    }
+
+    withType<AbstractPublishToMaven>().configureEach {
+        usesService(StonecutterTaskMutexService.create(gradle, name))
+    }
+}
+
+publishMods {
+    val modrinthToken: String? = env.fetchOrNull("MODRINTH_TOKEN")
+    val publishMr: Boolean = sc.properties.getAs("publish.modrinth")
+    val curseforgeToken: String? = env.fetchOrNull("CURSEFORGE_TOKEN")
+    val publishCf: Boolean = sc.properties.getAs("publish.curseforge")
+    val releaseToken: String? = env.fetchOrNull("GITHUB_TOKEN")
+    val publishRelease: Boolean = sc.properties.getAs("publish.github")
+
+    dryRun = sc.properties.getAs<Boolean>("publish.dry_run")
+        || (publishMr && modrinthToken == null)
+        || (publishCf && curseforgeToken == null)
+        || (publishRelease && releaseToken == null)
+    type = ReleaseType.of(sc.properties["publish.status"])
+    file = loomx.modJar.flatMap { it.archiveFile }
+    additionalFiles.from(loomx.modSourcesJar.flatMap { it.archiveFile })
+    displayName = "${sc.properties["mod.name"]} Fabric ${sc.properties["mod.version"]} for ${sc.current.version}"
+    changelog = providers.fileContents(rootProject.layout.projectDirectory.file("CHANGELOG-latest.md")).asText
+    modLoaders.add("fabric")
+
+    if (publishMr) modrinth {
+        projectId = sc.properties["publish.modrinth_id"]
+        accessToken = modrinthToken
+        minecraftVersions.addAll(compatibleVersions)
+    }
+
+    if (publishCf) curseforge {
+        projectId = sc.properties["publish.curseforge_id"]
+        accessToken = curseforgeToken
+        minecraftVersions.addAll(compatibleVersions)
+        client = true
+    }
+
+    if (publishRelease) github {
+        accessToken = releaseToken
+        parent(rootProject.tasks.named("publishGithub"))
+    }
+}
+
+publishing {
+    repositories {
+        val mavenUsername: String? = env.fetchOrNull("MAVEN_USERNAME")
+        val mavenPassword: String? = env.fetchOrNull("MAVEN_PASSWORD")
+        if (sc.properties.getAs<Boolean>("publish.maven") && mavenUsername != null && mavenPassword != null) maven(sc.properties["publish.maven_url"]) {
+            name = "Maven"
+            credentials {
+                username = mavenUsername
+                password = mavenPassword
+            }
+        }
+    }
+
+    publications {
+        register<MavenPublication>("maven") {
+            groupId = "com.macuguita"
+            artifactId = "${sc.properties["mod.id"]}-fabric"
+            from(components["java"])
+        }
+    }
+}
