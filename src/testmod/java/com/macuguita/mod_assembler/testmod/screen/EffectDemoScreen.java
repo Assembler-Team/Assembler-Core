@@ -45,7 +45,7 @@ public final class EffectDemoScreen extends ImGuiScreen {
     }
 
     private static Component line(String name, ImGuiTextEffect... effects) {
-        return Component.literal(name).setStyle(ImGuiTextEffect.apply(Style.EMPTY, effects));
+        return Component.literal(name).setStyle(Style.EMPTY.mod_assembler$withTextEffects(effects));
     }
 
     @Override

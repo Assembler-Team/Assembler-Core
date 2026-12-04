@@ -7,6 +7,7 @@ plugins {
     `maven-publish`
     `java-library`
     alias(ft.plugins.default)
+    alias(ft.plugins.neoforge)
 }
 
 // DO NOT set group = ...!
@@ -113,10 +114,21 @@ mixin {
 }
 
 fletchingTable {
+    // Converts the class tweaker into an access transformer and interface injection data
+    neoforge.configure(sourceSets.main) {}
+
     // Registers classes annotated with `@Mixin` in the mixin config
     mixins.configure(sourceSets.main) {
         mixin("mod_assembler.client.mixins.json", "client") { env("CLIENT") }
     }
+}
+
+// Fletching Table hands its output to ModDevGradle by itself, but not to the plugin for older Forge
+val classTweakers = tasks.named<dev.kikugie.fletching_table.FTAccessTransformerTask>("generateAccessTransformers")
+
+legacyForge {
+    accessTransformers.from(classTweakers.flatMap { it.accessTransformerFile })
+    interfaceInjectionData.from(classTweakers.flatMap { it.injectionFile })
 }
 
 java {

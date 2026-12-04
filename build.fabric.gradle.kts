@@ -29,6 +29,15 @@ val compatibleVersions: List<String> = sc.properties.rawOrNull("mod", "mc_releas
 // Demos of the library, run with `runTestmodClient`. Never part of the published jar.
 val testmod: SourceSet = sourceSets.create("testmod")
 
+// The class tweaker names the mappings it is written in, which Loom calls "named" before 26.1
+val namespace: String = if (sc.current.parsed < "26.1") "named" else "official"
+
+val classTweaker: File = layout.buildDirectory.file("classtweaker/mod_assembler.classtweaker").get().asFile.apply {
+    val source = rootProject.layout.projectDirectory.file("src/main/resources/mod_assembler.classtweaker")
+    parentFile.mkdirs()
+    writeText(providers.fileContents(source).asText.get().replace("classTweaker v1 official", "classTweaker v1 $namespace"))
+}
+
 loom {
     // Separates client-only code into a dedicated `client` source set
     splitEnvironmentSourceSets()
@@ -42,6 +51,7 @@ loom {
         }
     }
     fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json") // Useful for interface injection
+    accessWidenerPath = classTweaker
 
     decompilerOptions.named("vineflower") {
         options.put("mark-corresponding-synthetics", "1") // Adds names to lambdas - useful for mixins
@@ -156,6 +166,10 @@ tasks {
         }
 
         filesMatching("fabric.mod.json") { expand(props) }
+        // A copy of its own, as the configuration cache cannot keep a reference to this script
+        val header = "classTweaker v1 $namespace"
+        inputs.property("classTweakerHeader", header)
+        filesMatching("*.classtweaker") { filter { line: String -> line.replace("classTweaker v1 official", header) } }
 
         exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta")
     }

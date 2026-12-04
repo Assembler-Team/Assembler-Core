@@ -7,6 +7,7 @@ plugins {
     `maven-publish`
     `java-library`
     alias(ft.plugins.default)
+    alias(ft.plugins.neoforge)
 }
 
 // DO NOT set group = ...!
@@ -114,6 +115,9 @@ dependencies {
 }
 
 fletchingTable {
+    // Converts the class tweaker into an access transformer and interface injection data
+    neoforge.configure(sourceSets.main) {}
+
     // Registers classes annotated with `@Mixin` in the mixin config
     mixins.configure(sourceSets.main) {
         mixin("mod_assembler.client.mixins.json", "client") { env("CLIENT") }
