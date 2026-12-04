@@ -80,6 +80,12 @@ fletchingTable {
 }
 
 dependencies {
+    // Bundled in the mod jar. Not transitive, as Minecraft already provides what these need.
+    fun bundle(notation: String) {
+        api(notation) { isTransitive = false }
+        include(notation) { isTransitive = false }
+    }
+
     minecraft("com.mojang:minecraft:${sc.current.version}")
     // Applies Mojang Mappings on obfuscated versions
     loomx.applyMojangMappings()
@@ -89,32 +95,30 @@ dependencies {
 
     val testmodModImplementation = if (sc.current.parsed < "26.1") "modTestmodImplementation" else "testmodImplementation"
     // The resource loader is what makes the test mod's own assets load
-    for (module in listOf("fabric-lifecycle-events-v1", "fabric-resource-loader-v0", sc.properties["deps.key_api"])) {
-        testmodModImplementation(fabricApi.module(module, sc.properties["deps.fabric_api"]))
-    }
+    testmodModImplementation(fabricApi.module("fabric-resource-loader-v0", sc.properties["deps.fabric_api"]))
+    testmodModImplementation(fabricApi.module("fabric-lifecycle-events-v1", sc.properties["deps.fabric_api"]))
+    testmodModImplementation(fabricApi.module(sc.properties["deps.key_api"], sc.properties["deps.fabric_api"]))
 
     compileOnly("org.jspecify:jspecify:${sc.properties["deps.jspecify"]}")
 
     // Yumi Commons, for events shared between loaders
-    for (artifact in listOf("core", "collections", "event")) {
-        val notation = "dev.yumi.commons:yumi-commons-$artifact:${sc.properties["deps.yumi_commons"]}"
-        api(notation) { isTransitive = false }
-        include(notation) { isTransitive = false }
-    }
+    bundle("dev.yumi.commons:yumi-commons-core:${sc.properties["deps.yumi_commons"]}")
+    bundle("dev.yumi.commons:yumi-commons-collections:${sc.properties["deps.yumi_commons"]}")
+    bundle("dev.yumi.commons:yumi-commons-event:${sc.properties["deps.yumi_commons"]}")
 
     // Yumi's Minecraft foundation library, which has no build for 1.20.1
     if (sc.current.parsed >= "1.21") {
-        val notation = "dev.yumi.mc.core:yumi-mc-foundation:${sc.properties["deps.yumi_foundation"]}"
-        "modApi"(notation) { isTransitive = false }
-        include(notation) { isTransitive = false }
+        val foundation = "dev.yumi.mc.core:yumi-mc-foundation:${sc.properties["deps.yumi_foundation"]}"
+        "modApi"(foundation) { isTransitive = false }
+        include(foundation) { isTransitive = false }
     }
 
-    // Dear ImGui, bundled in the mod jar. Not transitive, as Minecraft already provides LWJGL.
-    for (artifact in listOf("binding", "lwjgl3", "natives-windows", "natives-linux", "natives-macos")) {
-        val notation = "io.github.spair:imgui-java-$artifact:${sc.properties["deps.imgui"]}"
-        api(notation) { isTransitive = false }
-        include(notation) { isTransitive = false }
-    }
+    // Dear ImGui
+    bundle("io.github.spair:imgui-java-binding:${sc.properties["deps.imgui"]}")
+    bundle("io.github.spair:imgui-java-lwjgl3:${sc.properties["deps.imgui"]}")
+    bundle("io.github.spair:imgui-java-natives-windows:${sc.properties["deps.imgui"]}")
+    bundle("io.github.spair:imgui-java-natives-linux:${sc.properties["deps.imgui"]}")
+    bundle("io.github.spair:imgui-java-natives-macos:${sc.properties["deps.imgui"]}")
 }
 
 java {

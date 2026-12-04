@@ -81,22 +81,30 @@ legacyForge {
 
 // Declared after the loader block, which creates `additionalRuntimeClasspath`
 dependencies {
+    // Bundled in the mod jar. Not transitive, as Minecraft already provides what these need.
+    fun bundle(notation: String) {
+        api(notation) { isTransitive = false }
+        jarJar(notation) { isTransitive = false }
+    }
+
+    fun bundleImGui(notation: String) {
+        bundle(notation)
+        "additionalRuntimeClasspath"(notation) { isTransitive = false }
+    }
+
     compileOnly("org.jspecify:jspecify:${sc.properties["deps.jspecify"]}")
 
     // Yumi Commons, for events shared between loaders
-    for (artifact in listOf("core", "collections", "event")) {
-        val notation = "dev.yumi.commons:yumi-commons-$artifact:${sc.properties["deps.yumi_commons"]}"
-        api(notation) { isTransitive = false }
-        jarJar(notation) { isTransitive = false }
-    }
+    bundle("dev.yumi.commons:yumi-commons-core:${sc.properties["deps.yumi_commons"]}")
+    bundle("dev.yumi.commons:yumi-commons-collections:${sc.properties["deps.yumi_commons"]}")
+    bundle("dev.yumi.commons:yumi-commons-event:${sc.properties["deps.yumi_commons"]}")
 
-    // Dear ImGui, bundled in the mod jar. Not transitive, as Minecraft already provides LWJGL.
-    for (artifact in listOf("binding", "lwjgl3", "natives-windows", "natives-linux", "natives-macos")) {
-        val notation = "io.github.spair:imgui-java-$artifact:${sc.properties["deps.imgui"]}"
-        api(notation) { isTransitive = false }
-        jarJar(notation) { isTransitive = false }
-        "additionalRuntimeClasspath"(notation) { isTransitive = false }
-    }
+    // Dear ImGui
+    bundleImGui("io.github.spair:imgui-java-binding:${sc.properties["deps.imgui"]}")
+    bundleImGui("io.github.spair:imgui-java-lwjgl3:${sc.properties["deps.imgui"]}")
+    bundleImGui("io.github.spair:imgui-java-natives-windows:${sc.properties["deps.imgui"]}")
+    bundleImGui("io.github.spair:imgui-java-natives-linux:${sc.properties["deps.imgui"]}")
+    bundleImGui("io.github.spair:imgui-java-natives-macos:${sc.properties["deps.imgui"]}")
 }
 
 mixin {
