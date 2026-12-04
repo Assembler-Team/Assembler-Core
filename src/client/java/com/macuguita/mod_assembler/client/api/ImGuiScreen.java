@@ -1,7 +1,9 @@
 package com.macuguita.mod_assembler.client.api;
 
 import com.macuguita.mod_assembler.client.api.theme.ImGuiTheme;
+import com.macuguita.mod_assembler.client.api.widget.ImGuiWidgets;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
+import com.macuguita.mod_assembler.client.impl.ImGuiTypedText;
 
 //? if <1.20.2
 //import net.minecraft.client.gui.GuiGraphics;
@@ -53,6 +55,19 @@ public abstract class ImGuiScreen extends Screen {
      */
     public ImGuiTheme theme() {
         return ImGuiTheme.dearImGui();
+    }
+
+    /**
+     * The characters typed since the last frame, for widgets of your own that take text; Dear ImGui's inputs and
+     * {@link ImGuiWidgets} do not need it. Keys such as the arrows are read with {@code ImGui.isKeyPressed}. While such
+     * a widget has the keyboard, set {@code ImGui.getIO().setWantTextInput(true)} every frame, so that Escape does not
+     * close the screen.
+     *
+     * @return the characters in the order they were typed, empty if there were none
+     * @throws IllegalStateException if called outside an ImGui frame
+     */
+    public static String typedText() {
+        return ImGuiTypedText.get();
     }
 
     //? if <1.20.2 {

@@ -146,6 +146,7 @@ public final class ImGuiBackend {
         if (capturingInput) return;
 
         glfwBackend.installCallbacks(window);
+        ImGuiTypedText.install(window);
 
         // Drop stale input state from before the callbacks were installed
         ImGuiIO io = ImGui.getIO();
@@ -160,6 +161,7 @@ public final class ImGuiBackend {
     private void releaseInput() {
         if (!capturingInput) return;
 
+        ImGuiTypedText.uninstall(window);
         glfwBackend.restoreCallbacks(window);
         // Reset ImGui's cursor shape
         GLFW.glfwSetCursor(window, 0L);
@@ -197,6 +199,7 @@ public final class ImGuiBackend {
     }
 
     private void endFrame() {
+        ImGuiTypedText.clear();
         ImGui.render();
         inFrame = false;
         ImDrawData drawData = ImGui.getDrawData();
