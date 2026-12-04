@@ -4,6 +4,7 @@ import java.nio.file.Path;
 
 import com.macuguita.mod_assembler.client.api.ImGuiHudEvents;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
+import com.macuguita.mod_assembler.client.impl.render.ImGuiRenderAtlas;
 import imgui.ImDrawData;
 import imgui.ImGui;
 import imgui.ImGuiIO;
@@ -22,6 +23,9 @@ import dev.yumi.mc.core.api.YumiMods;
 *///?} else {
 /*import net.minecraftforge.fml.loading.FMLPaths;
 *///?}
+
+//? if >=26.1
+//import com.macuguita.mod_assembler.client.impl.render.PixelFiltering;
 
 /**
  * Runs Dear ImGui on Minecraft's window and OpenGL context. Render thread only.
@@ -105,7 +109,7 @@ public final class ImGuiBackend {
         return mc.level != null && mc.screen == null && mc.getOverlay() == null && !mc.options.hideGui;
     }
 
-    static float partialTick(Minecraft mc) {
+    public static float partialTick(Minecraft mc) {
         //? if >=26.1 {
         /*return mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         *///?} elif >=1.21 {

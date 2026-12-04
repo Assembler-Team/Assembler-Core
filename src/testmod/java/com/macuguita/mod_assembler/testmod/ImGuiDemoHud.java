@@ -1,9 +1,9 @@
 package com.macuguita.mod_assembler.testmod;
 
-import com.macuguita.mod_assembler.client.api.ImGuiEntityView;
 import com.macuguita.mod_assembler.client.api.ImGuiHudEvents;
-import com.macuguita.mod_assembler.client.api.ImGuiItems;
-import com.macuguita.mod_assembler.client.api.ImGuiText;
+import com.macuguita.mod_assembler.client.api.render.ImGuiEntityView;
+import com.macuguita.mod_assembler.client.api.render.ImGuiItems;
+import com.macuguita.mod_assembler.client.api.render.ImGuiText;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;

@@ -1,6 +1,6 @@
-package com.macuguita.mod_assembler.client.impl;
+package com.macuguita.mod_assembler.client.impl.texture;
 
-import com.macuguita.mod_assembler.client.api.ImGuiTexture;
+import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal

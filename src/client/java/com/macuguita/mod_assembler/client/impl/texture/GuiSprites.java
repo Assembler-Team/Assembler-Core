@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.client.impl;
+package com.macuguita.mod_assembler.client.impl.texture;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;

@@ -1,8 +1,8 @@
-package com.macuguita.mod_assembler.client.api;
+package com.macuguita.mod_assembler.client.api.render;
 
 import java.util.Objects;
 
-import com.macuguita.mod_assembler.client.impl.ImGuiSpriteImpl;
+import com.macuguita.mod_assembler.client.impl.texture.ImGuiSpriteImpl;
 import imgui.ImDrawList;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;

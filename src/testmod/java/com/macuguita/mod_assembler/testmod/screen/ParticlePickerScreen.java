@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.testmod;
+package com.macuguita.mod_assembler.testmod.screen;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -7,9 +7,9 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-import com.macuguita.mod_assembler.client.api.ImGuiParticles;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
-import com.macuguita.mod_assembler.client.api.ImGuiTexture;
+import com.macuguita.mod_assembler.client.api.render.ImGuiParticles;
+import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImGuiListClipper;
@@ -46,7 +46,7 @@ public final class ParticlePickerScreen extends ImGuiScreen {
     private final ImString search = new ImString(64);
     private final ImGuiListClipper clipper = new ImGuiListClipper();
 
-    ParticlePickerScreen(Screen parent, Consumer<ResourceLocation> onPick) {
+    public ParticlePickerScreen(Screen parent, Consumer<ResourceLocation> onPick) {
         super(Component.translatable("screen.mod_assembler_testmod.particle_picker"));
         this.parent = parent;
         this.onPick = onPick;

@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.client.impl;
+package com.macuguita.mod_assembler.client.impl.render;
 
 //? if >=26.1 {
 /*import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -9,24 +9,24 @@ import org.lwjgl.opengl.GL11;
 // smooth default, which Dear ImGui would use. The textures shown in a frame are switched to unsmoothed filtering while
 // ImGui is drawn, and switched back afterwards.
 @ApiStatus.Internal
-final class PixelFiltering {
+public final class PixelFiltering {
     private static final IntArrayList TEXTURES = new IntArrayList();
     private static final IntArrayList MIN_FILTERS = new IntArrayList();
     private static final IntArrayList MAG_FILTERS = new IntArrayList();
 
     private PixelFiltering() {}
 
-    static void clear() {
+    public static void clear() {
         TEXTURES.clear();
         MIN_FILTERS.clear();
         MAG_FILTERS.clear();
     }
 
-    static void add(int texture) {
+    public static void add(int texture) {
         if (!TEXTURES.contains(texture)) TEXTURES.add(texture);
     }
 
-    static void apply() {
+    public static void apply() {
         if (TEXTURES.isEmpty()) return;
 
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
@@ -41,7 +41,7 @@ final class PixelFiltering {
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
     }
 
-    static void restore() {
+    public static void restore() {
         if (TEXTURES.isEmpty()) return;
 
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);

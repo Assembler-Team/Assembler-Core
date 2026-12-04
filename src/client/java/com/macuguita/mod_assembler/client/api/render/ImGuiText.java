@@ -1,8 +1,10 @@
-package com.macuguita.mod_assembler.client.api;
+package com.macuguita.mod_assembler.client.api.render;
 
 import java.util.Objects;
 
-import com.macuguita.mod_assembler.client.impl.ImGuiTextImpl;
+import com.macuguita.mod_assembler.client.api.ImGuiHudEvents;
+import com.macuguita.mod_assembler.client.api.ImGuiScreen;
+import com.macuguita.mod_assembler.client.impl.text.ImGuiTextImpl;
 import imgui.ImDrawList;
 import net.minecraft.network.chat.FormattedText;
 import org.jetbrains.annotations.ApiStatus;

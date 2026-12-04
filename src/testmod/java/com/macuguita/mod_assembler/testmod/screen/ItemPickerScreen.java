@@ -1,13 +1,13 @@
-package com.macuguita.mod_assembler.testmod;
+package com.macuguita.mod_assembler.testmod.screen;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-import com.macuguita.mod_assembler.client.api.ImGuiComponents;
-import com.macuguita.mod_assembler.client.api.ImGuiItems;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
+import com.macuguita.mod_assembler.client.api.render.ImGuiComponents;
+import com.macuguita.mod_assembler.client.api.render.ImGuiItems;
 import imgui.ImGui;
 import imgui.ImGuiListClipper;
 import imgui.flag.ImGuiCol;
@@ -47,7 +47,7 @@ public final class ItemPickerScreen extends ImGuiScreen {
     private final ImGuiListClipper clipper = new ImGuiListClipper();
     private Tab selected;
 
-    ItemPickerScreen(Screen parent, Consumer<ItemStack> onPick) {
+    public ItemPickerScreen(Screen parent, Consumer<ItemStack> onPick) {
         super(Component.translatable("screen.mod_assembler_testmod.item_picker"));
         this.parent = parent;
         this.onPick = onPick;

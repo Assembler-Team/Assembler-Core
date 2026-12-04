@@ -13,7 +13,7 @@ public final class GuiScales {
         return (float) Minecraft.getInstance().getWindow().getGuiScale() / framebufferScale();
     }
 
-    static float framebufferScale() {
+    public static float framebufferScale() {
         float scale = ImGui.getIO().getDisplayFramebufferScaleX();
 
         return scale > 0.0F ? scale : 1.0F;

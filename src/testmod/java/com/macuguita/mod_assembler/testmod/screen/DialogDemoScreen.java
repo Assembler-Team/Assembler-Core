@@ -1,13 +1,13 @@
-package com.macuguita.mod_assembler.testmod;
+package com.macuguita.mod_assembler.testmod.screen;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import com.macuguita.mod_assembler.client.api.ImGuiEntityView;
 import com.macuguita.mod_assembler.client.api.ImGuiScaling;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
-import com.macuguita.mod_assembler.client.api.ImGuiSprite;
-import com.macuguita.mod_assembler.client.api.ImGuiText;
+import com.macuguita.mod_assembler.client.api.render.ImGuiEntityView;
+import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
+import com.macuguita.mod_assembler.client.api.render.ImGuiText;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;

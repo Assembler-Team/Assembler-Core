@@ -1,10 +1,11 @@
-package com.macuguita.mod_assembler.client.impl;
+package com.macuguita.mod_assembler.client.impl.render;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-import com.macuguita.mod_assembler.client.api.ImGuiTexture;
+import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
+import com.macuguita.mod_assembler.client.impl.texture.ImGuiTextureImpl;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.Lighting;
@@ -34,6 +35,9 @@ import org.joml.Matrix4fStack;
 /*import com.mojang.blaze3d.vertex.PoseStack;
 *///?}
 
+//? if >=26.1
+//import com.macuguita.mod_assembler.client.impl.texture.MinecraftTextures;
+
 /**
  * A texture that Minecraft renders things into for an ImGui frame: items, text and entities. Each gets a slot of it,
  * handed out while the frame is built. ImGui is given a corrected copy, see {@link StraightAlphaTexture}. Slots are
@@ -45,7 +49,7 @@ public final class ImGuiRenderAtlas {
     private static final int START_SIZE = 2048;
     // Every graphics card Minecraft runs on manages this
     private static final int MAX_SIZE = 4096;
-    static final int FULL_BRIGHT = 0xF000F0;
+    public static final int FULL_BRIGHT = 0xF000F0;
 
     private static final List<Slot> QUEUE = new ArrayList<>();
 
@@ -82,20 +86,20 @@ public final class ImGuiRenderAtlas {
      * Fills one slot.
      */
     @FunctionalInterface
-    interface Painter {
+    public interface Painter {
         void paint(Canvas canvas);
     }
 
     // The area to paint into, in pixels from the top left corner of the atlas
     //? if >=26.1 {
-    /*record Canvas(PoseStack pose, FeatureRenderDispatcher features, int x, int y, int width, int height) {}
+    /*public record Canvas(PoseStack pose, FeatureRenderDispatcher features, int x, int y, int width, int height) {}
     *///?} else {
-    record Canvas(GuiGraphics graphics, int x, int y, int width, int height) {}
+    public record Canvas(GuiGraphics graphics, int x, int y, int width, int height) {}
     //?}
 
     private record Slot(int x, int y, int width, int height, Painter painter) {}
 
-    static void beginFrame() {
+    public static void beginFrame() {
         if (overflowed && size < MAX_SIZE) grow();
 
         QUEUE.clear();
@@ -107,7 +111,7 @@ public final class ImGuiRenderAtlas {
     }
 
     // Painted at the end of the frame, together with the others
-    static Optional<ImGuiTexture> queue(int width, int height, Painter painter) {
+    public static Optional<ImGuiTexture> queue(int width, int height, Painter painter) {
         Optional<Slot> slot = allocate(width, height, painter);
         slot.ifPresent(QUEUE::add);
 
@@ -115,14 +119,14 @@ public final class ImGuiRenderAtlas {
     }
 
     // Painted before returning, so what is painted is captured as it is now
-    static Optional<ImGuiTexture> paintNow(int width, int height, Painter painter) {
+    public static Optional<ImGuiTexture> paintNow(int width, int height, Painter painter) {
         Optional<Slot> slot = allocate(width, height, painter);
         slot.ifPresent(value -> paint(List.of(value)));
 
         return slot.map(ImGuiRenderAtlas::textureOf);
     }
 
-    static void endFrame() {
+    public static void endFrame() {
         if (!QUEUE.isEmpty()) paint(QUEUE);
 
         if (cleared) straight().copyTopRows(renderedTextureId(), nextY + rowHeight);

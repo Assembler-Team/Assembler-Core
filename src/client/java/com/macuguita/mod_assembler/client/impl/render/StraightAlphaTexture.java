@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.client.impl;
+package com.macuguita.mod_assembler.client.impl.render;
 
 import java.nio.ByteBuffer;
 

@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.client.impl;
+package com.macuguita.mod_assembler.client.impl.texture;
 
 import java.util.Map;
 import java.util.Optional;

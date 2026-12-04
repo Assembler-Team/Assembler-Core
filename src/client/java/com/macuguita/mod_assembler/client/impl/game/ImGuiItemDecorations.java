@@ -1,5 +1,7 @@
-package com.macuguita.mod_assembler.client.impl;
+package com.macuguita.mod_assembler.client.impl.game;
 
+import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
+import com.macuguita.mod_assembler.client.impl.texture.MinecraftTextures;
 import imgui.ImDrawList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;

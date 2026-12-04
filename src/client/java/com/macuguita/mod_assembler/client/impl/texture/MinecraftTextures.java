@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.client.impl;
+package com.macuguita.mod_assembler.client.impl.texture;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -8,6 +8,9 @@ import org.jetbrains.annotations.ApiStatus;
 /*import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.textures.GpuTexture;
 *///?}
+
+//? if >=26.1
+//import com.macuguita.mod_assembler.client.impl.render.PixelFiltering;
 
 /**
  * Turns Minecraft textures into the OpenGL names that Dear ImGui draws.
@@ -27,7 +30,7 @@ public final class MinecraftTextures {
     }
 
     //? if >=26.1 {
-    /*static int id(GpuTexture texture) {
+    /*public static int id(GpuTexture texture) {
         int id = ((GlTexture) texture).glId();
         PixelFiltering.add(id);
         return id;

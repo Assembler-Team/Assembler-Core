@@ -2,12 +2,15 @@ package com.macuguita.mod_assembler.testmod;
 
 import java.util.Optional;
 
-import com.macuguita.mod_assembler.client.api.ImGuiComponents;
-import com.macuguita.mod_assembler.client.api.ImGuiItems;
-import com.macuguita.mod_assembler.client.api.ImGuiParticles;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
-import com.macuguita.mod_assembler.client.api.ImGuiTexture;
-import com.macuguita.mod_assembler.client.api.ImGuiTextures;
+import com.macuguita.mod_assembler.client.api.render.ImGuiComponents;
+import com.macuguita.mod_assembler.client.api.render.ImGuiItems;
+import com.macuguita.mod_assembler.client.api.render.ImGuiParticles;
+import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
+import com.macuguita.mod_assembler.client.api.render.ImGuiTextures;
+import com.macuguita.mod_assembler.testmod.screen.DialogDemoScreen;
+import com.macuguita.mod_assembler.testmod.screen.ItemPickerScreen;
+import com.macuguita.mod_assembler.testmod.screen.ParticlePickerScreen;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;

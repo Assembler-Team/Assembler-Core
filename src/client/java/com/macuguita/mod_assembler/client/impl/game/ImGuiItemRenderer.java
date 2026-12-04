@@ -1,8 +1,9 @@
-package com.macuguita.mod_assembler.client.impl;
+package com.macuguita.mod_assembler.client.impl.game;
 
 import java.util.Optional;
 
-import com.macuguita.mod_assembler.client.api.ImGuiTexture;
+import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
+import com.macuguita.mod_assembler.client.impl.render.ImGuiRenderAtlas;
 import imgui.ImGui;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;

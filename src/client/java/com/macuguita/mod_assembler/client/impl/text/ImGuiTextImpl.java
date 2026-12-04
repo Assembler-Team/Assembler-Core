@@ -1,11 +1,16 @@
-package com.macuguita.mod_assembler.client.impl;
+package com.macuguita.mod_assembler.client.impl.text;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import com.macuguita.mod_assembler.client.api.ImGuiText;
-import com.macuguita.mod_assembler.client.api.ImGuiTexture;
+import com.macuguita.mod_assembler.client.api.render.ImGuiText;
+import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
+import com.macuguita.mod_assembler.client.impl.Checks;
+import com.macuguita.mod_assembler.client.impl.GuiScales;
+import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
+import com.macuguita.mod_assembler.client.impl.Tints;
+import com.macuguita.mod_assembler.client.impl.render.ImGuiRenderAtlas;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import net.minecraft.client.Minecraft;

@@ -1,7 +1,9 @@
 package com.macuguita.mod_assembler.client.api;
 
-import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
+import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
+import com.macuguita.mod_assembler.client.api.render.ImGuiText;
 import com.macuguita.mod_assembler.client.impl.GuiScales;
+import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 
 /**
  * Converts between Minecraft's GUI units, which follow the "GUI Scale" video setting, and Dear ImGui's coordinates,

@@ -1,11 +1,13 @@
-package com.macuguita.mod_assembler.client.api;
+package com.macuguita.mod_assembler.client.api.render;
 
 import java.util.Objects;
 import java.util.Optional;
 
+import com.macuguita.mod_assembler.client.api.ImGuiHudEvents;
+import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
-import com.macuguita.mod_assembler.client.impl.ImGuiItemDecorations;
-import com.macuguita.mod_assembler.client.impl.ImGuiItemRenderer;
+import com.macuguita.mod_assembler.client.impl.game.ImGuiItemDecorations;
+import com.macuguita.mod_assembler.client.impl.game.ImGuiItemRenderer;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.flag.ImGuiCol;
