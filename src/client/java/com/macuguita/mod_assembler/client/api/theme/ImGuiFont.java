@@ -24,15 +24,17 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * <p>Usage, inside {@link ImGuiScreen#renderImGui()} or {@link ImGuiHudEvents#RENDER}:
  * <pre>
- * 1. once, during client initialization: ImGuiFont.addFallback(yourmod:font/cjk.ttf), if wanted
+ * 1. once, during client initialization, if wanted:
+ *    ImGuiFont.addFallback(yourmod:font/cjk.ttf, ImGui.getIO().getFonts().getGlyphRangesChineseSimplifiedCommon())
  * 2. keep the font in a constant: ImGuiFont TITLE = ImGuiFont.of(yourmod:font/title.ttf, 20)
  * 3. every frame: TITLE.push(), submit widgets, ImGui.popFont()
  * </pre>
  *
  * <p>All fonts share one texture, which is rebuilt when a font is first used, so a new font appears one frame late.
  * Every size of every font is a copy of its characters in that texture: stick to a few sizes, and mind that fonts with
- * thousands of characters, as for Chinese, take tens of megabytes of video memory per size. A file that is missing or
- * not a TrueType font is reported in the log, and the font in use stays in its place.
+ * thousands of characters, as for Chinese, take tens of megabytes of video memory per size, which a fallback limited to
+ * the common ones avoids. A file that is missing or not a TrueType font is reported in the log, and the font in use stays
+ * in its place.
  */
 @ApiStatus.NonExtendable
 public interface ImGuiFont {
@@ -75,6 +77,25 @@ public interface ImGuiFont {
         Objects.requireNonNull(file, "file");
 
         ImGuiFontAtlas.addFallback(file);
+    }
+
+    /**
+     * Like {@link #addFallback(ResourceLocation)}, but takes only some characters of the file, which saves video memory
+     * and time with large fonts. Dear ImGui has lists of the common ones of several languages, such as
+     * {@code ImGui.getIO().getFonts().getGlyphRangesChineseSimplifiedCommon()} or
+     * {@code getGlyphRangesJapanese()}; characters left out are not shown unless another font supplies them.
+     *
+     * <p>A file is added once: the characters asked for first stay.
+     *
+     * @param file        the font file
+     * @param glyphRanges pairs of first and last character, optionally ended by zero; copied
+     * @throws IllegalArgumentException if the ranges are empty, unpaired or the wrong way round
+     */
+    static void addFallback(ResourceLocation file, short[] glyphRanges) {
+        Objects.requireNonNull(file, "file");
+        Objects.requireNonNull(glyphRanges, "glyphRanges");
+
+        ImGuiFontAtlas.addFallback(file, glyphRanges);
     }
 
     /**

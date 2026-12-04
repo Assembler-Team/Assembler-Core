@@ -40,7 +40,8 @@ public final class FontDemoScreen extends ImGuiScreen {
     // Fallbacks affect every interface, so this one is only added where the file exists
     static void addFallback() {
         if (Minecraft.getInstance().getResourceManager().getResource(FALLBACK).isPresent()) {
-            ImGuiFont.addFallback(FALLBACK);
+            // Only the common characters, as all of a Chinese font take much video memory
+            ImGuiFont.addFallback(FALLBACK, ImGui.getIO().getFonts().getGlyphRangesChineseSimplifiedCommon());
         }
     }
 

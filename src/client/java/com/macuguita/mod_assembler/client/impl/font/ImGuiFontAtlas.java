@@ -64,7 +64,8 @@ public final class ImGuiFontAtlas {
     private static final int[] SIGNATURES = {0x00010000, 0x74727565, 0x4F54544F, 0x74746366};
 
     private static final Set<ImGuiFontImpl> FONTS = new LinkedHashSet<>();
-    private static final Set<ResourceLocation> FALLBACKS = new LinkedHashSet<>();
+    // Each fallback with the characters wanted from it, in the order they were added
+    private static final Map<ResourceLocation, short[]> FALLBACKS = new LinkedHashMap<>();
     private static final Map<ImGuiFontImpl, ImFont> LOADED = new HashMap<>();
     // The contents the texture was built from; files that could not be used are left out
     private static final Map<ResourceLocation, byte[]> FILES = new HashMap<>();
@@ -87,7 +88,34 @@ public final class ImGuiFontAtlas {
     private ImGuiFontAtlas() {}
 
     public static void addFallback(ResourceLocation file) {
-        if (FALLBACKS.add(file)) outdated = true;
+        add(file, ALL_CHARACTERS);
+    }
+
+    public static void addFallback(ResourceLocation file, short[] glyphRanges) {
+        add(file, checkRanges(glyphRanges));
+    }
+
+    private static void add(ResourceLocation file, short[] ranges) {
+        if (FALLBACKS.putIfAbsent(file, ranges) == null) outdated = true;
+    }
+
+    // A copy ended by zero. Dear ImGui reads until that zero, so a wrong list would have it read past the end
+    private static short[] checkRanges(short[] ranges) {
+        int length = ranges.length;
+
+        if (length > 0 && ranges[length - 1] == 0) length--;
+
+        if (length == 0 || length % 2 != 0) {
+            throw new IllegalArgumentException("Glyph ranges must be pairs of first and last character");
+        }
+
+        for (int i = 0; i < length; i += 2) {
+            if (ranges[i] == 0 || Short.toUnsignedInt(ranges[i]) > Short.toUnsignedInt(ranges[i + 1])) {
+                throw new IllegalArgumentException("Invalid glyph range at index " + i);
+            }
+        }
+
+        return Arrays.copyOf(ranges, length + 1);
     }
 
     static Optional<ImFont> get(ImGuiFontImpl font) {
@@ -162,7 +190,7 @@ public final class ImGuiFontAtlas {
 
             if (data == null) continue;
 
-            LOADED.put(font, add(atlas, data, font.size(), density, false));
+            LOADED.put(font, add(atlas, data, font.size(), density, false, ALL_CHARACTERS));
             addFallbacks(atlas, font.size(), density);
         }
 
@@ -247,20 +275,21 @@ public final class ImGuiFontAtlas {
     }
 
     private static void addFallbacks(ImFontAtlas atlas, float size, float density) {
-        for (ResourceLocation file : FALLBACKS) {
+        FALLBACKS.forEach((file, ranges) -> {
             byte[] data = FILES.get(file);
 
-            if (data != null) add(atlas, data, size, density, true);
-        }
+            if (data != null) add(atlas, data, size, density, true, ranges);
+        });
     }
 
-    private static ImFont add(ImFontAtlas atlas, byte[] data, float size, float density, boolean merged) {
+    private static ImFont add(ImFontAtlas atlas, byte[] data, float size, float density, boolean merged,
+            short[] ranges) {
         ImFontConfig config = new ImFontConfig();
         config.setMergeMode(merged);
         config.setRasterizerDensity(density);
         // Oversampling helps small text on low resolution screens only, and doubles the room taken
         config.setOversampleH(density > 1.0F ? 1 : 2);
-        ImFont font = atlas.addFontFromMemoryTTF(data, size, config, ALL_CHARACTERS);
+        ImFont font = atlas.addFontFromMemoryTTF(data, size, config, ranges);
         config.destroy();
 
         return font;
@@ -335,7 +364,7 @@ public final class ImGuiFontAtlas {
 
     private static Map<ResourceLocation, byte[]> readFiles() {
         // Several sizes often share a file, which is read, and complained about, once
-        Set<ResourceLocation> wanted = new LinkedHashSet<>(FALLBACKS);
+        Set<ResourceLocation> wanted = new LinkedHashSet<>(FALLBACKS.keySet());
         FONTS.forEach(font -> wanted.add(font.file()));
 
         Map<ResourceLocation, byte[]> files = new HashMap<>();
