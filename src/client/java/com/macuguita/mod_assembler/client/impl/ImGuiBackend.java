@@ -42,6 +42,7 @@ public final class ImGuiBackend {
     private final double[] cursorX = new double[1];
     private final double[] cursorY = new double[1];
     private boolean capturingInput;
+    private boolean inFrame;
 
     private ImGuiBackend(long window) {
         this.window = window;
@@ -104,7 +105,7 @@ public final class ImGuiBackend {
         return mc.level != null && mc.screen == null && mc.getOverlay() == null && !mc.options.hideGui;
     }
 
-    private static float partialTick(Minecraft mc) {
+    static float partialTick(Minecraft mc) {
         //? if >=26.1 {
         /*return mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         *///?} elif >=1.21 {
@@ -116,6 +117,13 @@ public final class ImGuiBackend {
 
     public static boolean isEditingText() {
         return backend != null && backend.capturingInput && ImGui.getIO().getWantTextInput();
+    }
+
+    public static void requireFrame() {
+        if (backend == null || !backend.inFrame) {
+            throw new IllegalStateException("Only possible while Mod Assembler is building an ImGui frame, "
+                    + "in ImGuiScreen#renderImGui or ImGuiHudEvents.RENDER");
+        }
     }
 
     private void captureInput() {
@@ -160,18 +168,30 @@ public final class ImGuiBackend {
         glBackend.newFrame();
         glfwBackend.newFrame();
         ImGui.newFrame();
+        ImGuiRenderAtlas.beginFrame();
+        //? if >=26.1
+        //PixelFiltering.clear();
+        inFrame = true;
     }
 
     private void endFrame() {
         ImGui.render();
+        inFrame = false;
         ImDrawData drawData = ImGui.getDrawData();
 
         if (drawData.getCmdListsCount() == 0) return;
 
+        // The draw data refers to slots that Minecraft has yet to fill
+        ImGuiRenderAtlas.endFrame();
+
         // The GL backend restores its own state, but not the framebuffer
         int previousFramebuffer = GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, 0);
+        //? if >=26.1
+        //PixelFiltering.apply();
         glBackend.renderDrawData(drawData);
+        //? if >=26.1
+        //PixelFiltering.restore();
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousFramebuffer);
     }
 }

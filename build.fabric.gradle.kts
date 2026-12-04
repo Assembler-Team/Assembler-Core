@@ -88,7 +88,8 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
 
     val testmodModImplementation = if (sc.current.parsed < "26.1") "modTestmodImplementation" else "testmodImplementation"
-    for (module in listOf("fabric-lifecycle-events-v1", sc.properties["deps.key_api"])) {
+    // The resource loader is what makes the test mod's own assets load
+    for (module in listOf("fabric-lifecycle-events-v1", "fabric-resource-loader-v0", sc.properties["deps.key_api"])) {
         testmodModImplementation(fabricApi.module(module, sc.properties["deps.fabric_api"]))
     }
 

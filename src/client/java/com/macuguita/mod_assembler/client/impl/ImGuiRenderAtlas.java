@@ -1,0 +1,297 @@
+package com.macuguita.mod_assembler.client.impl;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import com.macuguita.mod_assembler.client.api.ImGuiTexture;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
+import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.Nullable;
+//? if >=26.1 {
+/*import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.Projection;
+import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import org.joml.Matrix4fStack;
+*///?} else {
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.vertex.VertexSorting;
+import net.minecraft.client.gui.GuiGraphics;
+import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+//?}
+//? if >=1.21 && <26.1 {
+import org.joml.Matrix4fStack;
+//?} elif <1.21 {
+/*import com.mojang.blaze3d.vertex.PoseStack;
+*///?}
+
+/**
+ * A texture that Minecraft renders things into for an ImGui frame: items, text and entities. Each gets a slot of it,
+ * handed out while the frame is built. ImGui is given a corrected copy, see {@link StraightAlphaTexture}. Slots are
+ * painted at the end of the frame, or right away for things that may change before then. When a frame does not fit,
+ * the texture grows for the next one. Render thread only.
+ */
+@ApiStatus.Internal
+public final class ImGuiRenderAtlas {
+    private static final int START_SIZE = 2048;
+    // Every graphics card Minecraft runs on manages this
+    private static final int MAX_SIZE = 4096;
+    static final int FULL_BRIGHT = 0xF000F0;
+
+    private static final List<Slot> QUEUE = new ArrayList<>();
+
+    private static int size = START_SIZE;
+    @Nullable
+    private static RenderTarget target;
+    // What ImGui shows: the rendered slots, with their translucency corrected
+    @Nullable
+    private static StraightAlphaTexture straight;
+    // Slots are packed into rows, from left to right
+    private static int nextX;
+    private static int nextY;
+    private static int rowHeight;
+    private static boolean cleared;
+    private static boolean overflowed;
+
+    //? if >=26.1 {
+    /*// Far enough both ways for the largest entity
+    private static final float DEPTH_RANGE = 5000.0F;
+    private static final Projection PROJECTION = new Projection();
+    @Nullable
+    private static ProjectionMatrixBuffer projectionBuffer;
+    *///?} else {
+    // Minecraft's GUI projection, with room for large entities
+    private static final float NEAR = 1000.0F;
+    private static final float FAR = 21000.0F;
+    private static final float CAMERA_DISTANCE = 11000.0F;
+    private static final int[] PREVIOUS_VIEWPORT = new int[4];
+    //?}
+
+    private ImGuiRenderAtlas() {}
+
+    /**
+     * Fills one slot.
+     */
+    @FunctionalInterface
+    interface Painter {
+        void paint(Canvas canvas);
+    }
+
+    // The area to paint into, in pixels from the top left corner of the atlas
+    //? if >=26.1 {
+    /*record Canvas(PoseStack pose, FeatureRenderDispatcher features, int x, int y, int width, int height) {}
+    *///?} else {
+    record Canvas(GuiGraphics graphics, int x, int y, int width, int height) {}
+    //?}
+
+    private record Slot(int x, int y, int width, int height, Painter painter) {}
+
+    static void beginFrame() {
+        if (overflowed && size < MAX_SIZE) grow();
+
+        QUEUE.clear();
+        nextX = 0;
+        nextY = 0;
+        rowHeight = 0;
+        cleared = false;
+        overflowed = false;
+    }
+
+    // Painted at the end of the frame, together with the others
+    static Optional<ImGuiTexture> queue(int width, int height, Painter painter) {
+        Optional<Slot> slot = allocate(width, height, painter);
+        slot.ifPresent(QUEUE::add);
+
+        return slot.map(ImGuiRenderAtlas::textureOf);
+    }
+
+    // Painted before returning, so what is painted is captured as it is now
+    static Optional<ImGuiTexture> paintNow(int width, int height, Painter painter) {
+        Optional<Slot> slot = allocate(width, height, painter);
+        slot.ifPresent(value -> paint(List.of(value)));
+
+        return slot.map(ImGuiRenderAtlas::textureOf);
+    }
+
+    static void endFrame() {
+        if (!QUEUE.isEmpty()) paint(QUEUE);
+
+        if (cleared) straight().copyTopRows(renderedTextureId(), nextY + rowHeight);
+    }
+
+    private static Optional<Slot> allocate(int width, int height, Painter painter) {
+        int slotWidth = Math.max(1, Math.min(size, width));
+        int slotHeight = Math.max(1, Math.min(size, height));
+
+        if (nextX + slotWidth > size) {
+            nextX = 0;
+            nextY += rowHeight;
+            rowHeight = 0;
+        }
+
+        if (nextY + slotHeight > size) {
+            overflowed = true;
+            return Optional.empty();
+        }
+
+        Slot slot = new Slot(nextX, nextY, slotWidth, slotHeight, painter);
+        nextX += slotWidth;
+        rowHeight = Math.max(rowHeight, slotHeight);
+
+        return Optional.of(slot);
+    }
+
+    private static ImGuiTexture textureOf(Slot slot) {
+        // OpenGL textures start at the bottom, so the vertical coordinates are flipped
+        return new ImGuiTextureImpl(straight().id(), (float) slot.x() / size, 1.0F - (float) slot.y() / size,
+                (float) (slot.x() + slot.width()) / size, 1.0F - (float) (slot.y() + slot.height()) / size);
+    }
+
+    private static void grow() {
+        size *= 2;
+
+        if (target != null) {
+            target.destroyBuffers();
+            target = null;
+        }
+
+        if (straight != null) {
+            straight.close();
+            straight = null;
+        }
+    }
+
+    private static RenderTarget target() {
+        if (target == null) {
+            //? if >=26.1 {
+            /*target = new TextureTarget("Mod Assembler ImGui atlas", size, size, true);
+            *///?} else {
+            target = new TextureTarget(size, size, true, Minecraft.ON_OSX);
+            target.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
+            //?}
+        }
+
+        return target;
+    }
+
+    private static StraightAlphaTexture straight() {
+        if (straight == null) straight = new StraightAlphaTexture(size);
+
+        return straight;
+    }
+
+    private static int renderedTextureId() {
+        //? if >=26.1 {
+        /*return MinecraftTextures.id(target().getColorTexture());
+        *///?} else {
+        return target().getColorTextureId();
+        //?}
+    }
+
+    //? if >=26.1 {
+    /*private static void paint(List<Slot> slots) {
+        Minecraft mc = Minecraft.getInstance();
+        RenderTarget atlas = target();
+        FeatureRenderDispatcher features = mc.gameRenderer.getFeatureRenderDispatcher();
+
+        if (projectionBuffer == null) projectionBuffer = new ProjectionMatrixBuffer("Mod Assembler ImGui atlas");
+
+        if (!cleared) {
+            RenderSystem.getDevice().createCommandEncoder()
+                    .clearColorAndDepthTextures(atlas.getColorTexture(), 0, atlas.getDepthTexture(), 1.0);
+            cleared = true;
+        }
+
+        PROJECTION.setupOrtho(-DEPTH_RANGE, DEPTH_RANGE, size, size, true);
+        RenderSystem.backupProjectionMatrix();
+        RenderSystem.setProjectionMatrix(projectionBuffer.getBuffer(PROJECTION), ProjectionType.ORTHOGRAPHIC);
+        Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.identity();
+        GpuTextureView previousColor = RenderSystem.outputColorTextureOverride;
+        GpuTextureView previousDepth = RenderSystem.outputDepthTextureOverride;
+        RenderSystem.outputColorTextureOverride = atlas.getColorTextureView();
+        RenderSystem.outputDepthTextureOverride = atlas.getDepthTextureView();
+
+        // The same steps Minecraft takes to fill its own GUI item atlas
+        for (Slot slot : slots) {
+            RenderSystem.enableScissorForRenderTypeDraws(slot.x(), size - slot.y() - slot.height(), slot.width(),
+                    slot.height());
+            slot.painter()
+                    .paint(new Canvas(new PoseStack(), features, slot.x(), slot.y(), slot.width(), slot.height()));
+            features.renderAllFeatures();
+            mc.renderBuffers().bufferSource().endBatch();
+            RenderSystem.disableScissorForRenderTypeDraws();
+        }
+
+        RenderSystem.outputColorTextureOverride = previousColor;
+        RenderSystem.outputDepthTextureOverride = previousDepth;
+        modelView.popMatrix();
+        RenderSystem.restoreProjectionMatrix();
+    }
+    *///?} else {
+    private static void paint(List<Slot> slots) {
+        Minecraft mc = Minecraft.getInstance();
+        // Read first, as creating and clearing the atlas already rebinds
+        int previousFramebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        GL11.glGetIntegerv(GL11.GL_VIEWPORT, PREVIOUS_VIEWPORT);
+        RenderTarget atlas = target();
+
+        if (!cleared) {
+            atlas.clear(Minecraft.ON_OSX);
+            cleared = true;
+        }
+
+        atlas.bindWrite(true);
+
+        // Set up like Minecraft's GUI pass, with one unit per pixel of the atlas
+        RenderSystem.backupProjectionMatrix();
+        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0.0F, size, size, 0.0F, NEAR, FAR),
+                VertexSorting.ORTHOGRAPHIC_Z);
+        //? if >=1.21 {
+        Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.translation(0.0F, 0.0F, -CAMERA_DISTANCE);
+        //?} else {
+        /*PoseStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushPose();
+        modelView.setIdentity();
+        modelView.translate(0.0F, 0.0F, -CAMERA_DISTANCE);
+        *///?}
+        RenderSystem.applyModelViewMatrix();
+        Lighting.setupFor3DItems();
+
+        GuiGraphics graphics = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+
+        for (Slot slot : slots) {
+            // GuiGraphics#enableScissor assumes the window's GUI scale, which the atlas does not have
+            RenderSystem.enableScissor(slot.x(), size - slot.y() - slot.height(), slot.width(), slot.height());
+            graphics.pose().pushPose();
+            slot.painter().paint(new Canvas(graphics, slot.x(), slot.y(), slot.width(), slot.height()));
+            graphics.flush();
+            graphics.pose().popPose();
+            RenderSystem.disableScissor();
+        }
+
+        //? if >=1.21 {
+        modelView.popMatrix();
+        //?} else {
+        /*modelView.popPose();
+        *///?}
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.restoreProjectionMatrix();
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, previousFramebuffer);
+        GlStateManager._viewport(PREVIOUS_VIEWPORT[0], PREVIOUS_VIEWPORT[1], PREVIOUS_VIEWPORT[2],
+                PREVIOUS_VIEWPORT[3]);
+    }
+    //?}
+}

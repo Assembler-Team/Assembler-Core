@@ -168,7 +168,7 @@ The supported Minecraft versions and loaders are defined in `settings.gradle.kts
 
 - Avoid the `Api.INSTANCE` pattern in favor of static methods where appropriate. Internal platform abstractions are not public API and may use an instance when needed.
 - Avoid unnecessary use of generics, unless vanilla or the underlying library mandates them or there is a good reason.
-- Avoid optionals in return values, fields and parameters; prefer `@Nullable` (see [coding rules](#coding-rules)). If vanilla exposes optionals in return types, returning an optional is fine.
+- Return `Optional` for values that may be missing (see [coding rules](#coding-rules)). For fields, parameters and similar, prefer `@Nullable` over `Optional`.
 - Avoid requiring the user to cast to a subtype if possible.
 - Avoid exposing Java `record`s as public API: records expose more than necessary and are hard to evolve. Prefer an interface implemented by an implementation record.
 - Always make constructors `private` in utility classes (final class, private constructor).
@@ -201,7 +201,7 @@ These house rules apply to all Java code in the mod:
 
 - **No reflection.** Never use `java.lang.reflect.*` or introspect classes at runtime; pass values explicitly through constructors, builders or records. The only allowed `.class` uses are those required by frameworks, such as `@Mixin(TargetClass.class)`, event class tokens passed to a loader's event bus, and `Class<T>` parameters of class-keyed registration APIs.
 - **Use the appropriate serialization system.** When working with Minecraft JSON or NBT data, prefer Mojang's `Codec`, `MapCodec` and `RecordCodecBuilder` APIs with `JsonOps.INSTANCE` or `NbtOps.INSTANCE`. Do not manually walk JSON trees or perform string round-trips when a codec is suitable.
-- **No `null` returns.** A missing value must be expressed in the type system: return `Optional<T>`. Only when `Optional` is genuinely impossible, such as an override of a fixed platform signature, annotate the method `@Nullable` (JSpecify), and do not touch its other annotations.
+- **No `null` returns.** A missing value must be expressed in the type system: return `Optional<T>`. The exception is a signature you do not control, such as an override of a vanilla, loader or library method that already returns `null`, an implementation of such an interface or callback, or a similar case. Annotate those `@Nullable` (JSpecify), and do not touch their other annotations. This rule is about return values only: for fields, parameters and similar, prefer `@Nullable`.
 - **No boolean flag parameters.** Do not write methods whose `boolean` parameter changes what the method does; callers cannot tell what `true` means. Use separate well-named methods or an enum/record parameter. Booleans as data (fields, record components, constructor parameters that are just stored) are fine.
 - **No inline fully-qualified names.** Always add an `import` and use the simple name in signatures, bodies, casts, `instanceof` expressions and generics. Exceptions: when two types share a simple name, qualify only the clashing one; Javadoc `{@link}` and `{@linkplain}` references may be fully qualified when the class is not imported.
 - **Readable variable names.** Names must be understandable regardless of context: `packet`, not `p`; `graphics`, not `g`. Well-known modding abbreviations are fine: `mc`, `ctx`, `buf`, `id`, `pos`, coordinates `x`/`y`/`z`/`w`/`h`/`u`/`v` in GUI and math code, catch parameter `e`, loop counters `i`/`j`/`k` in tiny obvious loops, and single-letter generic type parameters.

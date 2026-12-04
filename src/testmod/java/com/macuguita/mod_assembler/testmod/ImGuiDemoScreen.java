@@ -1,16 +1,33 @@
 package com.macuguita.mod_assembler.testmod;
 
+import java.util.Optional;
+
+import com.macuguita.mod_assembler.client.api.ImGuiComponents;
+import com.macuguita.mod_assembler.client.api.ImGuiItems;
+import com.macuguita.mod_assembler.client.api.ImGuiParticles;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
+import com.macuguita.mod_assembler.client.api.ImGuiTexture;
+import com.macuguita.mod_assembler.client.api.ImGuiTextures;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public final class ImGuiDemoScreen extends ImGuiScreen {
     private static final float WINDOW_OFFSET = 40.0F;
+    private static final float PREVIEW = 48.0F;
+    private static final ResourceLocation DIAMOND = ResourceLocation.tryParse("minecraft:textures/item/diamond.png");
+    private static final ResourceLocation STEVE =
+            ResourceLocation.tryParse("minecraft:textures/entity/player/wide/steve.png");
 
     private int clicks;
     private String clickText = "Clicks: 0";
+    private ResourceLocation particle = ResourceLocation.tryParse("minecraft:flame");
+    private ItemStack item = new ItemStack(Items.DIAMOND_SWORD);
 
     public ImGuiDemoScreen() {
         super(Component.translatable("screen.mod_assembler_testmod.demo"));
@@ -33,9 +50,61 @@ public final class ImGuiDemoScreen extends ImGuiScreen {
 
             if (ImGui.checkbox("Show demo HUD", ImGuiDemoHud.isShown())) ImGuiDemoHud.toggle();
 
+            ImGui.separator();
+            textures();
+            ImGui.separator();
+            particle();
+            ImGui.separator();
+            item();
+            ImGui.separator();
+
+            if (ImGui.button("Dialog with entities and Minecraft text...")) {
+                Minecraft.getInstance().setScreen(new DialogDemoScreen(this));
+            }
+
+            ImGui.separator();
+
             if (ImGui.button("Close")) onClose();
         }
 
         ImGui.end();
+    }
+
+    private void textures() {
+        ImGui.text("A texture, and a part of one");
+        ImGuiTextures.of(DIAMOND).image(PREVIEW, PREVIEW);
+        ImGui.sameLine();
+        // The face on a 64 by 64 player skin
+        ImGuiTextures.region(STEVE, 8.0F / 64.0F, 8.0F / 64.0F, 16.0F / 64.0F, 16.0F / 64.0F).image(PREVIEW, PREVIEW);
+    }
+
+    private void particle() {
+        ImGui.text("Particle: " + particle);
+        Optional<ImGuiTexture> preview = ImGuiParticles.texture(particle);
+
+        if (preview.isPresent()) {
+            preview.get().image(PREVIEW, PREVIEW);
+        } else {
+            ImGui.dummy(PREVIEW, PREVIEW);
+        }
+
+        ImGui.sameLine();
+
+        if (ImGui.button("Pick a particle...")) {
+            Minecraft.getInstance().setScreen(new ParticlePickerScreen(this, picked -> particle = picked));
+        }
+    }
+
+    private void item() {
+        ImGuiComponents.text(item.getHoverName());
+        ImGuiItems.image(item, PREVIEW);
+
+        if (ImGui.isItemHovered()) ImGuiItems.tooltip(item);
+
+        ImGui.sameLine();
+
+        if (ImGui.button("Pick an item...")) {
+            Minecraft.getInstance().setScreen(new ItemPickerScreen(this, picked -> item = picked));
+        }
     }
 }

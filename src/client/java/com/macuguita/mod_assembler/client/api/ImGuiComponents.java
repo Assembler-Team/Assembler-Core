@@ -1,0 +1,61 @@
+package com.macuguita.mod_assembler.client.api;
+
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
+import imgui.ImGui;
+import imgui.flag.ImGuiCol;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
+
+/**
+ * Shows Minecraft text components with Dear ImGui.
+ *
+ * <p>Translations and text colors are applied. Other formatting, such as bold or italics, is not, and characters the
+ * current ImGui font lacks show as a replacement character; the default font covers little more than Latin script.
+ */
+public final class ImGuiComponents {
+    private ImGuiComponents() {}
+
+    /**
+     * Submits a line of text showing a component. Parts without a color of their own use the style's text color.
+     *
+     * @param component the component, which should not contain line breaks
+     * @throws IllegalStateException if called outside an ImGui frame
+     */
+    public static void text(Component component) {
+        Objects.requireNonNull(component, "component");
+        ImGuiBackend.requireFrame();
+
+        AtomicBoolean continuing = new AtomicBoolean();
+        component.visit((style, part) -> {
+            if (part.isEmpty()) return Optional.empty();
+            if (continuing.get()) ImGui.sameLine(0.0F, 0.0F);
+
+            part(style, part);
+            continuing.set(true);
+            return Optional.empty();
+        }, Style.EMPTY);
+
+        // An empty component still takes up its line
+        if (!continuing.get()) ImGui.newLine();
+    }
+
+    private static void part(Style style, String text) {
+        TextColor color = style.getColor();
+
+        if (color == null) {
+            ImGui.textUnformatted(text);
+            return;
+        }
+
+        int rgb = color.getValue();
+        ImGui.pushStyleColor(ImGuiCol.Text, (rgb >> 16 & 0xFF) / 255.0F, (rgb >> 8 & 0xFF) / 255.0F,
+                (rgb & 0xFF) / 255.0F, 1.0F);
+        ImGui.textUnformatted(text);
+        ImGui.popStyleColor();
+    }
+}

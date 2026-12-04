@@ -1,13 +1,19 @@
 package com.macuguita.mod_assembler.testmod;
 
+import com.macuguita.mod_assembler.client.api.ImGuiEntityView;
 import com.macuguita.mod_assembler.client.api.ImGuiHudEvents;
+import com.macuguita.mod_assembler.client.api.ImGuiItems;
+import com.macuguita.mod_assembler.client.api.ImGuiText;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 
 public final class ImGuiDemoHud {
     private static final float WIDTH = 420.0F;
     private static final float BOTTOM_MARGIN = 80.0F;
+    private static final float HELD_ITEM = 32.0F;
     private static final int FLAGS = ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs
             | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing;
 
@@ -42,6 +48,20 @@ public final class ImGuiDemoHud {
             ImGui.separator();
             ImGui.textWrapped("This box is drawn by Dear ImGui on top of the game. You can keep walking around, "
                     + "as the mouse and keyboard still control Minecraft.");
+
+            LocalPlayer player = Minecraft.getInstance().player;
+
+            if (player != null) {
+                ImGuiItems.image(player.getMainHandItem(), HELD_ITEM);
+                ImGui.sameLine();
+
+                if (!player.getMainHandItem().isEmpty()) {
+                    ImGuiText.of(player.getMainHandItem().getHoverName()).withShadow().submit();
+                    ImGui.sameLine();
+                }
+
+                ImGuiEntityView.of(player).image(HELD_ITEM, HELD_ITEM * 2.0F);
+            }
         }
 
         ImGui.end();

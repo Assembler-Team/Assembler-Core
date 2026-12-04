@@ -1,0 +1,23 @@
+package com.macuguita.mod_assembler.client.impl;
+
+import org.jetbrains.annotations.ApiStatus;
+
+/**
+ * Input validation shared by the drawing classes.
+ */
+@ApiStatus.Internal
+final class Checks {
+    private Checks() {}
+
+    static void requirePositive(float value, String name) {
+        if (!(value > 0.0F)) {
+            throw new IllegalArgumentException(name + " must be positive, was " + value);
+        }
+    }
+
+    static void requireOpacity(float alpha) {
+        if (!(alpha >= 0.0F && alpha <= 1.0F)) {
+            throw new IllegalArgumentException("Opacity must be from 0 to 1, was " + alpha);
+        }
+    }
+}
