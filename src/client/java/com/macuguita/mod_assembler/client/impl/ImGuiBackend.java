@@ -11,10 +11,12 @@ import com.macuguita.mod_assembler.client.api.ImGuiScreenEvents;
 import com.macuguita.mod_assembler.client.api.theme.ImGuiTheme;
 import com.macuguita.mod_assembler.client.impl.font.ImGuiFontAtlas;
 import com.macuguita.mod_assembler.client.impl.gpu.GpuBackend;
-import com.macuguita.mod_assembler.client.impl.platform.WindowBackend;
-import com.macuguita.mod_assembler.client.impl.render.ImGuiRenderAtlas;
-import com.macuguita.mod_assembler.client.impl.text.ImGuiTextCache;
+import com.macuguita.mod_assembler.client.impl.input.InputBlocker;
+import com.macuguita.mod_assembler.client.impl.input.TypedText;
+import com.macuguita.mod_assembler.client.impl.render.RenderAtlas;
+import com.macuguita.mod_assembler.client.impl.text.TextCache;
 import com.macuguita.mod_assembler.client.impl.theme.ImGuiThemeImpl;
+import com.macuguita.mod_assembler.client.impl.window.WindowBackend;
 import imgui.ImDrawData;
 import imgui.ImGui;
 import imgui.ImGuiIO;
@@ -87,7 +89,7 @@ public final class ImGuiBackend {
             return;
         }
 
-        ImGuiInputBlocker.setOverScreen(false);
+        InputBlocker.setOverScreen(false);
 
         if (backend != null) backend.drewOverScreen = false;
 
@@ -104,7 +106,7 @@ public final class ImGuiBackend {
             getOrCreate().renderHud(partialTick(mc));
         } else {
             // Whatever is shown instead may change the fonts
-            ImGuiTextCache.clear();
+            TextCache.clear();
         }
     }
 
@@ -187,10 +189,10 @@ public final class ImGuiBackend {
         beginFrame();
         ImGuiScreenEvents.RENDER.invoker().onRenderImGuiOverScreen(screen, partialTick);
         drewOverScreen = endFrame();
-        ImGuiInputBlocker.setOverScreen(drewOverScreen && window.isCapturingInput());
+        InputBlocker.setOverScreen(drewOverScreen && window.isCapturingInput());
 
         // The screen may change the fonts
-        if (!drewOverScreen) ImGuiTextCache.clear();
+        if (!drewOverScreen) TextCache.clear();
     }
 
     private void renderHud(float partialTick) {
@@ -205,15 +207,15 @@ public final class ImGuiBackend {
         window.newFrame();
         ImGuiFontAtlas.update(gpu);
         ImGui.newFrame();
-        ImGuiRenderAtlas.beginFrame();
-        ImGuiTextCache.beginFrame();
+        RenderAtlas.beginFrame();
+        TextCache.beginFrame();
         inFrame = true;
         ImGuiThemeImpl.captureBaseStyle();
     }
 
     // Whether there was anything to draw
     private boolean endFrame() {
-        ImGuiTypedText.clear();
+        TypedText.clear();
         ImGui.render();
         inFrame = false;
         window.endFrame();
@@ -222,7 +224,7 @@ public final class ImGuiBackend {
         if (drawData.getCmdListsCount() == 0) return false;
 
         // The draw data refers to slots that Minecraft has yet to fill
-        ImGuiRenderAtlas.endFrame();
+        RenderAtlas.endFrame();
         gpu.render(drawData);
 
         return true;

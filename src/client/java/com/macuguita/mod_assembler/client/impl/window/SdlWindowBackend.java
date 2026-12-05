@@ -1,9 +1,9 @@
-package com.macuguita.mod_assembler.client.impl.platform;
+package com.macuguita.mod_assembler.client.impl.window;
 
 //? if >=26.4 {
 /*import java.nio.FloatBuffer;
 
-import com.macuguita.mod_assembler.client.impl.ImGuiTypedText;
+import com.macuguita.mod_assembler.client.impl.input.TypedText;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
 import imgui.ImGui;
@@ -78,7 +78,7 @@ public final class SdlWindowBackend implements WindowBackend {
             io.addMousePosEvent(x.get(0), y.get(0));
         }
 
-        ImGuiTypedText.clear();
+        TypedText.clear();
         capturing = this;
     }
 
@@ -87,7 +87,7 @@ public final class SdlWindowBackend implements WindowBackend {
         if (capturing != this) return;
 
         capturing = null;
-        ImGuiTypedText.clear();
+        TypedText.clear();
         Minecraft.getInstance().textInputManager().stopTextInput(this);
 
         returnCursor();
@@ -207,7 +207,7 @@ public final class SdlWindowBackend implements WindowBackend {
     public static void onText(long handle, String text) {
         if (!isFor(handle)) return;
 
-        text.codePoints().forEach(ImGuiTypedText::append);
+        text.codePoints().forEach(TypedText::append);
         ImGui.getIO().addInputCharactersUTF8(text);
     }
 

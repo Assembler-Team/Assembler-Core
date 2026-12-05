@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.client.impl.platform;
+package com.macuguita.mod_assembler.client.impl.window;
 
 //? if >=26.4 {
 /*import com.mojang.blaze3d.platform.InputConstants;

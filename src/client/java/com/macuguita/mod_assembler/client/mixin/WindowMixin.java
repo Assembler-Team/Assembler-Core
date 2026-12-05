@@ -1,7 +1,7 @@
 package com.macuguita.mod_assembler.client.mixin;
 
 //? if >=26.4 {
-/*import com.macuguita.mod_assembler.client.impl.platform.SdlWindowBackend;
+/*import com.macuguita.mod_assembler.client.impl.window.SdlWindowBackend;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.platform.cursor.CursorType;
 import org.spongepowered.asm.mixin.Mixin;

@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.client.impl.platform;
+package com.macuguita.mod_assembler.client.impl.window;
 
 import org.jetbrains.annotations.ApiStatus;
 

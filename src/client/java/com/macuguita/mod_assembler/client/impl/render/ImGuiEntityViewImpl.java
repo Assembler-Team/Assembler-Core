@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.client.impl.game;
+package com.macuguita.mod_assembler.client.impl.render;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -9,7 +9,6 @@ import com.macuguita.mod_assembler.client.impl.Checks;
 import com.macuguita.mod_assembler.client.impl.GuiScales;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.Tints;
-import com.macuguita.mod_assembler.client.impl.render.ImGuiRenderAtlas;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import net.minecraft.client.Minecraft;
@@ -127,7 +126,7 @@ public record ImGuiEntityViewImpl(Entity entity, @Nullable Float blockSize, floa
         float size = (blockSize != null ? blockSize : fit(width, height)) * zoom;
         Look look = target != null ? look(target, x + width / 2.0F, y + height / 2.0F) : new Look(0.0F, 0.0F);
 
-        Optional<ImGuiTexture> slot = ImGuiRenderAtlas.paintNow(Math.round(width * pixelsPerUnit),
+        Optional<ImGuiTexture> slot = RenderAtlas.paintNow(Math.round(width * pixelsPerUnit),
                 Math.round(height * pixelsPerUnit), canvas -> {
                     float centerX = canvas.x() + canvas.width() / 2.0F + offsetX * pixelsPerUnit;
                     float centerY = canvas.y() + canvas.height() / 2.0F + offsetY * pixelsPerUnit;
@@ -164,7 +163,7 @@ public record ImGuiEntityViewImpl(Entity entity, @Nullable Float blockSize, floa
     }
 
     //? if >=26.1 {
-    /*private void paint(ImGuiRenderAtlas.Canvas canvas, float centerX, float centerY, float scale, Look look) {
+    /*private void paint(RenderAtlas.Canvas canvas, float centerX, float centerY, float scale, Look look) {
         Minecraft mc = Minecraft.getInstance();
         EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
         EntityRenderState state = dispatcher.getRenderer(entity).createRenderState(entity, 1.0F);
@@ -197,7 +196,7 @@ public record ImGuiEntityViewImpl(Entity entity, @Nullable Float blockSize, floa
         dispatcher.submit(state, camera, 0.0, 0.0, 0.0, canvas.pose(), canvas.submits());
     }
     *///?} else {
-    private void paint(ImGuiRenderAtlas.Canvas canvas, float centerX, float centerY, float scale, Look look) {
+    private void paint(RenderAtlas.Canvas canvas, float centerX, float centerY, float scale, Look look) {
         if (!(entity instanceof LivingEntity living)) {
             render(canvas, centerX, centerY, scale, look);
             return;
@@ -228,7 +227,7 @@ public record ImGuiEntityViewImpl(Entity entity, @Nullable Float blockSize, floa
 
     // runAsFancy is deprecated, but it is what the inventory screen uses to keep translucent parts in this target
     @SuppressWarnings("deprecation")
-    private void render(ImGuiRenderAtlas.Canvas canvas, float centerX, float centerY, float scale, Look look) {
+    private void render(RenderAtlas.Canvas canvas, float centerX, float centerY, float scale, Look look) {
         PoseStack pose = canvas.graphics().pose();
         Quaternionf tilt = tilt(look);
         pose.translate(centerX, centerY, DEPTH);
@@ -249,7 +248,7 @@ public record ImGuiEntityViewImpl(Entity entity, @Nullable Float blockSize, floa
         *///?}
         dispatcher.setRenderShadow(false);
         RenderSystem.runAsFancy(() -> dispatcher.render(entity, 0.0, 0.0, 0.0, 0.0F, 1.0F, pose,
-                canvas.graphics().bufferSource(), ImGuiRenderAtlas.FULL_BRIGHT));
+                canvas.graphics().bufferSource(), RenderAtlas.FULL_BRIGHT));
         canvas.graphics().flush();
         dispatcher.setRenderShadow(true);
         Lighting.setupFor3DItems();

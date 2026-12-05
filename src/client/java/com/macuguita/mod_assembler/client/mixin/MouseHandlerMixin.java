@@ -1,6 +1,6 @@
 package com.macuguita.mod_assembler.client.mixin;
 
-import com.macuguita.mod_assembler.client.impl.ImGuiInputBlocker;
+import com.macuguita.mod_assembler.client.impl.input.InputBlocker;
 import net.minecraft.client.MouseHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /*import net.minecraft.client.input.MouseButtonInfo;
 *///?}
 //? if >=26.4 {
-/*import com.macuguita.mod_assembler.client.impl.platform.SdlWindowBackend;
+/*import com.macuguita.mod_assembler.client.impl.window.SdlWindowBackend;
 *///?}
 
 @Mixin(MouseHandler.class)
@@ -30,12 +30,12 @@ class MouseHandlerMixin {
         //? if >=26.4
         //SdlWindowBackend.onMouseButton(handle, button.button(), action);
 
-        if (ImGuiInputBlocker.blocksButton(button.button(), action)) info.cancel();
+        if (InputBlocker.blocksButton(button.button(), action)) info.cancel();
     }
     *///?} else {
     @Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
     private void mod_assembler$button(long handle, int button, int action, int modifiers, CallbackInfo info) {
-        if (ImGuiInputBlocker.blocksButton(button, action)) info.cancel();
+        if (InputBlocker.blocksButton(button, action)) info.cancel();
     }
     //?}
 
@@ -44,6 +44,6 @@ class MouseHandlerMixin {
         //? if >=26.4
         //SdlWindowBackend.onScroll(handle, x, y);
 
-        if (ImGuiInputBlocker.blocksScroll()) info.cancel();
+        if (InputBlocker.blocksScroll()) info.cancel();
     }
 }

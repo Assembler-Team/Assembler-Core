@@ -104,7 +104,7 @@ public final class GuiCanvas {
 
         double guiScale = window.getGuiScale();
 
-        return ImGuiRenderAtlas.copyNow(areaWidth, areaHeight, (atlas, x, bottom, slotWidth, slotHeight) -> {
+        return RenderAtlas.copyNow(areaWidth, areaHeight, (atlas, x, bottom, slotWidth, slotHeight) -> {
             RenderTarget canvas = target(window.getWidth(), window.getHeight());
             render(canvas, painter, Mth.ceil(slotWidth / guiScale), Mth.ceil(slotHeight / guiScale));
             // Textures start at the bottom, and the area is at the top of the canvas

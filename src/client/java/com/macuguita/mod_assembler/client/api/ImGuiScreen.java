@@ -3,7 +3,7 @@ package com.macuguita.mod_assembler.client.api;
 import com.macuguita.mod_assembler.client.api.theme.ImGuiTheme;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiWidgets;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
-import com.macuguita.mod_assembler.client.impl.ImGuiTypedText;
+import com.macuguita.mod_assembler.client.impl.input.TypedText;
 
 //? if >=26.1 {
 /*import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -74,7 +74,7 @@ public abstract class ImGuiScreen extends Screen {
      * @throws IllegalStateException if called outside an ImGui frame
      */
     public static String typedText() {
-        return ImGuiTypedText.get();
+        return TypedText.get();
     }
 
     /**

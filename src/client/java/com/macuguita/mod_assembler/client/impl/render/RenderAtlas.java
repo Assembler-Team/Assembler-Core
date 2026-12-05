@@ -7,7 +7,7 @@ import java.util.Optional;
 import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
 import com.macuguita.mod_assembler.client.impl.gpu.GpuBackend;
 import com.macuguita.mod_assembler.client.impl.gpu.StraightAlphaTexture;
-import com.macuguita.mod_assembler.client.impl.text.ImGuiTextCache;
+import com.macuguita.mod_assembler.client.impl.text.TextCache;
 import com.macuguita.mod_assembler.client.impl.texture.ImGuiTextureImpl;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
@@ -57,11 +57,11 @@ import org.joml.Matrix4fStack;
  * A texture that Minecraft renders things into for an ImGui frame: items, text and entities. Each gets a slot of it,
  * handed out while the frame is built. ImGui is given a corrected copy, see {@link StraightAlphaTexture}. Slots are
  * painted at the end of the frame, or right away for things that may change before then. When a frame does not fit,
- * the texture grows for the next one. Slots only last for their frame; text is kept longer by {@link ImGuiTextCache}.
+ * the texture grows for the next one. Slots only last for their frame; text is kept longer by {@link TextCache}.
  * Render thread only.
  */
 @ApiStatus.Internal
-public final class ImGuiRenderAtlas {
+public final class RenderAtlas {
     private static final int START_SIZE = 2048;
     // Every graphics card Minecraft runs on manages this
     private static final int MAX_SIZE = 4096;
@@ -96,7 +96,7 @@ public final class ImGuiRenderAtlas {
     private static final int[] PREVIOUS_VIEWPORT = new int[4];
     //?}
 
-    private ImGuiRenderAtlas() {}
+    private RenderAtlas() {}
 
     /**
      * Fills one slot.
@@ -126,7 +126,7 @@ public final class ImGuiRenderAtlas {
 
     // Painted at the end of the frame, together with the others
     public static Optional<ImGuiTexture> queue(int width, int height, Painter painter) {
-        return queueSlot(width, height, painter).map(ImGuiRenderAtlas::textureOf);
+        return queueSlot(width, height, painter).map(RenderAtlas::textureOf);
     }
 
     public static Optional<Slot> queueSlot(int width, int height, Painter painter) {
@@ -146,7 +146,7 @@ public final class ImGuiRenderAtlas {
         Optional<Slot> slot = allocate(width, height, painter);
         slot.ifPresent(value -> paint(List.of(value)));
 
-        return slot.map(ImGuiRenderAtlas::textureOf);
+        return slot.map(RenderAtlas::textureOf);
     }
 
     // Fills a slot right away by copying into the atlas, for what cannot be painted into it directly
@@ -159,7 +159,7 @@ public final class ImGuiRenderAtlas {
             copier.copyInto(target(), value.x(), bottomOf(value), value.width(), value.height());
         });
 
-        return slot.map(ImGuiRenderAtlas::textureOf);
+        return slot.map(RenderAtlas::textureOf);
     }
 
     // The slot is given in pixels of the atlas, counted from its bottom
@@ -174,7 +174,7 @@ public final class ImGuiRenderAtlas {
         if (!cleared) return;
 
         straight().copyTopRows(target(), PACKER.usedHeight());
-        ImGuiTextCache.endFrame(target());
+        TextCache.endFrame(target());
     }
 
     private static Optional<Slot> allocate(int width, int height, Painter painter) {

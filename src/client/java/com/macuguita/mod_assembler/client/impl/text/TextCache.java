@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
-import com.macuguita.mod_assembler.client.impl.render.ImGuiRenderAtlas;
+import com.macuguita.mod_assembler.client.impl.render.RenderAtlas;
 import com.macuguita.mod_assembler.client.impl.render.ShelfPacker;
 import com.macuguita.mod_assembler.client.impl.gpu.GpuBackend;
 import com.macuguita.mod_assembler.client.impl.gpu.StraightAlphaTexture;
@@ -25,7 +25,7 @@ import org.jetbrains.annotations.ApiStatus;
 /**
  * Keeps rendered lines of text between frames, so a line is only rendered again when it looks different.
  *
- * <p>A new line is rendered into the {@link ImGuiRenderAtlas} like everything else, then copied onto a page of this
+ * <p>A new line is rendered into the {@link RenderAtlas} like everything else, then copied onto a page of this
  * cache, where it stays:
  * <pre>
  * 1. request a line: if an identical one is on a page, use that and mark the page as used
@@ -39,7 +39,7 @@ import org.jetbrains.annotations.ApiStatus;
  * change on their own, are never kept. Render thread only.
  */
 @ApiStatus.Internal
-public final class ImGuiTextCache {
+public final class TextCache {
     private static final int PAGE_SIZE = 2048;
     // Each page takes 16 MiB of video memory
     private static final int MAX_PAGES = 8;
@@ -52,7 +52,7 @@ public final class ImGuiTextCache {
     private static long frame;
     private static boolean full;
 
-    private ImGuiTextCache() {}
+    private TextCache() {}
 
     // Everything besides its glyphs that decides how a line is rendered
     record Look(int color, boolean shadow, float pixelsPerFontPixel) {}
@@ -92,12 +92,12 @@ public final class ImGuiTextCache {
     }
 
     static Optional<ImGuiTexture> request(FormattedCharSequence line, Look look, int width, int height,
-            ImGuiRenderAtlas.Painter painter) {
-        if (width > PAGE_SIZE || height > PAGE_SIZE) return ImGuiRenderAtlas.queue(width, height, painter);
+            RenderAtlas.Painter painter) {
+        if (width > PAGE_SIZE || height > PAGE_SIZE) return RenderAtlas.queue(width, height, painter);
 
         Optional<Key> key = key(line, look);
 
-        if (key.isEmpty()) return ImGuiRenderAtlas.queue(width, height, painter);
+        if (key.isEmpty()) return RenderAtlas.queue(width, height, painter);
 
         Entry entry = ENTRIES.get(key.get());
 
@@ -106,7 +106,7 @@ public final class ImGuiTextCache {
             return Optional.of(entry.texture());
         }
 
-        return ImGuiRenderAtlas.queueSlot(width, height, painter).map(slot -> keep(key.get(), slot));
+        return RenderAtlas.queueSlot(width, height, painter).map(slot -> keep(key.get(), slot));
     }
 
     public static void endFrame(RenderTarget atlas) {
@@ -116,20 +116,20 @@ public final class ImGuiTextCache {
         PENDING.clear();
     }
 
-    private static ImGuiTexture keep(Key key, ImGuiRenderAtlas.Slot slot) {
+    private static ImGuiTexture keep(Key key, RenderAtlas.Slot slot) {
         Optional<Room> room = findRoom(slot.width(), slot.height());
 
         // Without room, the line is shown straight from the atlas
         if (room.isEmpty()) {
             full = true;
-            return ImGuiRenderAtlas.textureOf(slot);
+            return RenderAtlas.textureOf(slot);
         }
 
         Page page = room.get().page();
         int x = room.get().position().x();
         int y = room.get().position().y();
         int bottom = PAGE_SIZE - y - slot.height();
-        PENDING.add(new StraightAlphaTexture.Copy(page.texture, slot.x(), ImGuiRenderAtlas.bottomOf(slot), x, bottom,
+        PENDING.add(new StraightAlphaTexture.Copy(page.texture, slot.x(), RenderAtlas.bottomOf(slot), x, bottom,
                 slot.width(), slot.height()));
         page.lastUsed = frame;
 

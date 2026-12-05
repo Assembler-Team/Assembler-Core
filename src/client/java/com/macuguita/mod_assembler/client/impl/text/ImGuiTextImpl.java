@@ -10,7 +10,7 @@ import com.macuguita.mod_assembler.client.impl.Checks;
 import com.macuguita.mod_assembler.client.impl.GuiScales;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.Tints;
-import com.macuguita.mod_assembler.client.impl.render.ImGuiRenderAtlas;
+import com.macuguita.mod_assembler.client.impl.render.RenderAtlas;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import net.minecraft.client.Minecraft;
@@ -20,7 +20,7 @@ import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * Each line is painted on its own, at the resolution it is shown in, and kept by {@link ImGuiTextCache} unless it is to
+ * Each line is painted on its own, at the resolution it is shown in, and kept by {@link TextCache} unless it is to
  * be redrawn every frame.
  */
 @ApiStatus.Internal
@@ -145,10 +145,10 @@ public record ImGuiTextImpl(FormattedText text, int color, float alpha, float sc
 
             int width = (int) Math.ceil((lineWidth + OVERFLOW * 2) * pixelsPerFontPixel);
             int height = (int) Math.ceil((FONT_LINE_HEIGHT + OVERFLOW * 2) * pixelsPerFontPixel);
-            ImGuiRenderAtlas.Painter painter = canvas -> paint(canvas, line, pixelsPerFontPixel);
+            RenderAtlas.Painter painter = canvas -> paint(canvas, line, pixelsPerFontPixel);
             Optional<ImGuiTexture> slot = redrawing
-                    ? ImGuiRenderAtlas.queue(width, height, painter)
-                    : ImGuiTextCache.request(line, new ImGuiTextCache.Look(color, shadow, pixelsPerFontPixel), width,
+                    ? RenderAtlas.queue(width, height, painter)
+                    : TextCache.request(line, new TextCache.Look(color, shadow, pixelsPerFontPixel), width,
                             height, painter);
 
             if (slot.isEmpty()) continue;
@@ -183,15 +183,15 @@ public record ImGuiTextImpl(FormattedText text, int color, float alpha, float sc
     }
 
     //? if >=26.1 {
-    /*private void paint(ImGuiRenderAtlas.Canvas canvas, FormattedCharSequence line, float pixelsPerFontPixel) {
+    /*private void paint(RenderAtlas.Canvas canvas, FormattedCharSequence line, float pixelsPerFontPixel) {
         canvas.pose().translate(canvas.x() + OVERFLOW * pixelsPerFontPixel, canvas.y() + OVERFLOW * pixelsPerFontPixel,
                 0.0F);
         canvas.pose().scale(pixelsPerFontPixel, pixelsPerFontPixel, pixelsPerFontPixel);
         canvas.submits().submitText(canvas.pose(), 0.0F, 0.0F, line, shadow,
-                Font.DisplayMode.NORMAL, ImGuiRenderAtlas.FULL_BRIGHT, OPAQUE | color, 0, 0);
+                Font.DisplayMode.NORMAL, RenderAtlas.FULL_BRIGHT, OPAQUE | color, 0, 0);
     }
     *///?} else {
-    private void paint(ImGuiRenderAtlas.Canvas canvas, FormattedCharSequence line, float pixelsPerFontPixel) {
+    private void paint(RenderAtlas.Canvas canvas, FormattedCharSequence line, float pixelsPerFontPixel) {
         canvas.graphics().pose().translate(canvas.x() + OVERFLOW * pixelsPerFontPixel,
                 canvas.y() + OVERFLOW * pixelsPerFontPixel, 0.0F);
         canvas.graphics().pose().scale(pixelsPerFontPixel, pixelsPerFontPixel, 1.0F);

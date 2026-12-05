@@ -1,7 +1,7 @@
-package com.macuguita.mod_assembler.client.impl.platform;
+package com.macuguita.mod_assembler.client.impl.window;
 
 //? if <26.4 {
-import com.macuguita.mod_assembler.client.impl.ImGuiTypedText;
+import com.macuguita.mod_assembler.client.impl.input.TypedText;
 import imgui.ImGui;
 import imgui.ImGuiIO;
 import imgui.flag.ImGuiConfigFlags;
@@ -56,7 +56,7 @@ final class GlfwWindowBackend implements WindowBackend {
         io.clearInputMouse();
         GLFW.glfwGetCursorPos(window, cursorX, cursorY);
         io.addMousePosEvent((float) cursorX[0], (float) cursorY[0]);
-        ImGuiTypedText.clear();
+        TypedText.clear();
         capturingInput = true;
     }
 
@@ -69,7 +69,7 @@ final class GlfwWindowBackend implements WindowBackend {
         if (own != null) own.free();
 
         nextCharCallback = null;
-        ImGuiTypedText.clear();
+        TypedText.clear();
         glfwBackend.restoreCallbacks(window);
         // Reset ImGui's cursor shape
         GLFW.glfwSetCursor(window, 0L);
@@ -98,7 +98,7 @@ final class GlfwWindowBackend implements WindowBackend {
     }
 
     private void onChar(long window, int codePoint) {
-        ImGuiTypedText.append(codePoint);
+        TypedText.append(codePoint);
 
         if (nextCharCallback != null) nextCharCallback.invoke(window, codePoint);
     }

@@ -6,8 +6,8 @@ import java.util.Optional;
 import com.macuguita.mod_assembler.client.api.ImGuiHudEvents;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
-import com.macuguita.mod_assembler.client.impl.game.ImGuiItemDecorations;
-import com.macuguita.mod_assembler.client.impl.game.ImGuiItemRenderer;
+import com.macuguita.mod_assembler.client.impl.render.ItemDecorations;
+import com.macuguita.mod_assembler.client.impl.render.ItemPainter;
 import com.macuguita.mod_assembler.client.impl.widget.Tooltips;
 import imgui.ImDrawList;
 import imgui.ImGui;
@@ -51,7 +51,7 @@ public final class ImGuiItems {
     public static Optional<ImGuiTexture> icon(ItemStack stack, float size) {
         validate(stack, size);
 
-        return ImGuiItemRenderer.request(stack, size);
+        return ItemPainter.request(stack, size);
     }
 
     /**
@@ -71,11 +71,11 @@ public final class ImGuiItems {
 
         if (stack.isEmpty()) return;
 
-        Optional<ImGuiTexture> icon = ImGuiItemRenderer.request(stack, size);
+        Optional<ImGuiTexture> icon = ItemPainter.request(stack, size);
 
         if (icon.isPresent()) {
             icon.get().draw(drawList, x, y, size, size);
-            ImGuiItemDecorations.draw(drawList, stack, x, y, size);
+            ItemDecorations.draw(drawList, stack, x, y, size);
         }
     }
 

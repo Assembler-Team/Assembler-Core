@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 
-import com.macuguita.mod_assembler.client.impl.platform.FileDialogBackend;
+import com.macuguita.mod_assembler.client.impl.dialog.FileDialogBackend;
 import com.mojang.blaze3d.systems.RenderSystem;
 import org.jspecify.annotations.Nullable;
 

@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.client.impl.game;
+package com.macuguita.mod_assembler.client.impl.render;
 
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.texture.MinecraftTextures;
@@ -14,7 +14,7 @@ import org.jetbrains.annotations.ApiStatus;
  * ImGui, as since 26.1 Minecraft cannot draw them outside its own GUI pass.
  */
 @ApiStatus.Internal
-public final class ImGuiItemDecorations {
+public final class ItemDecorations {
     private static final ResourceLocation FONT = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/font/ascii.png");
     // Colors are in ImGui's order: alpha, blue, green, red
     private static final int BLACK = 0xFF000000;
@@ -28,7 +28,7 @@ public final class ImGuiItemDecorations {
     // All digits are equally wide
     private static final float DIGIT_ADVANCE = 6.0F;
 
-    private ImGuiItemDecorations() {}
+    private ItemDecorations() {}
 
     public static void draw(ImDrawList drawList, ItemStack stack, float x, float y, float size) {
         // One pixel of the item

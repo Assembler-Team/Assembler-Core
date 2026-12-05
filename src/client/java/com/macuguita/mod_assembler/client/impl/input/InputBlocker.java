@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.client.impl;
+package com.macuguita.mod_assembler.client.impl.input;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -14,16 +14,16 @@ import org.jetbrains.annotations.ApiStatus;
  * did not gets neither. Render thread only.
  */
 @ApiStatus.Internal
-public final class ImGuiInputBlocker {
+public final class InputBlocker {
     private static final Set<Integer> BUTTONS = new HashSet<>();
     private static final Set<Integer> KEYS = new HashSet<>();
 
     private static boolean overScreen;
 
-    private ImGuiInputBlocker() {}
+    private InputBlocker() {}
 
     // Whether Dear ImGui is drawn over a screen that is not its own, which is the only time anything is blocked
-    static void setOverScreen(boolean over) {
+    public static void setOverScreen(boolean over) {
         overScreen = over;
     }
 

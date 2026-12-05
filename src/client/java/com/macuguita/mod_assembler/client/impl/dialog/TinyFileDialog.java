@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.client.impl.platform;
+package com.macuguita.mod_assembler.client.impl.dialog;
 
 //? if <26.4 {
 import java.util.List;

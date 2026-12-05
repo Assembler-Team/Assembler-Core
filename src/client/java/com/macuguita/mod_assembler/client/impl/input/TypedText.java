@@ -1,5 +1,6 @@
-package com.macuguita.mod_assembler.client.impl;
+package com.macuguita.mod_assembler.client.impl.input;
 
+import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -7,10 +8,10 @@ import org.jetbrains.annotations.ApiStatus;
  * read ImGui's own. The window backend adds them while it captures input. Render thread only.
  */
 @ApiStatus.Internal
-public final class ImGuiTypedText {
+public final class TypedText {
     private static final StringBuilder TYPED = new StringBuilder();
 
-    private ImGuiTypedText() {}
+    private TypedText() {}
 
     public static String get() {
         ImGuiBackend.requireFrame();
