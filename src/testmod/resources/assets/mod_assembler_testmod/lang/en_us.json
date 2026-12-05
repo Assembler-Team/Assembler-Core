@@ -6,5 +6,6 @@
   "screen.mod_assembler_testmod.dialog": "Dialog demo",
   "screen.mod_assembler_testmod.fonts": "Fonts",
   "screen.mod_assembler_testmod.look": "Assembler look",
-  "screen.mod_assembler_testmod.text_editor": "Text editor"
+  "screen.mod_assembler_testmod.text_editor": "Text editor",
+  "screen.mod_assembler_testmod.tools": "Tools"
 }

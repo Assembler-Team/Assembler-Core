@@ -15,6 +15,7 @@ import com.macuguita.mod_assembler.testmod.screen.ItemPickerScreen;
 import com.macuguita.mod_assembler.testmod.screen.LookDemoScreen;
 import com.macuguita.mod_assembler.testmod.screen.ParticlePickerScreen;
 import com.macuguita.mod_assembler.testmod.screen.TextEditorDemoScreen;
+import com.macuguita.mod_assembler.testmod.screen.ToolsDemoScreen;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
@@ -83,6 +84,10 @@ public final class ImGuiDemoScreen extends ImGuiScreen {
             ImGui.sameLine();
 
             if (ImGui.button("The Assembler look...")) Screens.open(new LookDemoScreen(this));
+
+            ImGui.sameLine();
+
+            if (ImGui.button("Tools...")) Screens.open(new ToolsDemoScreen(this));
 
             ImGui.sameLine();
 
