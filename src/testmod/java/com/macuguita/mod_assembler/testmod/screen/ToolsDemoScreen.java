@@ -2,7 +2,7 @@ package com.macuguita.mod_assembler.testmod.screen;
 
 import java.nio.file.Path;
 
-import com.macuguita.mod_assembler.client.api.ImGuiFileDialogs;
+import com.macuguita.mod_assembler.client.api.FileDialogs;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.render.ImGuiCanvas;
 import com.macuguita.mod_assembler.testmod.Screens;
@@ -72,14 +72,14 @@ public final class ToolsDemoScreen extends ImGuiScreen {
         Path folder = Minecraft.getInstance().gameDirectory.toPath();
 
         if (ImGui.button("Open a file...")) {
-            ImGuiFileDialogs.open("Open a file", folder, "Images", "png", "jpg")
+            FileDialogs.open("Open a file", folder, "Images", "png", "jpg")
                     .thenAccept(path -> chosen = path.map(Path::toString).orElse("Cancelled"));
         }
 
         ImGui.sameLine();
 
         if (ImGui.button("Save a file...")) {
-            ImGuiFileDialogs.save("Save a file", folder.resolve("notes.txt"), "Text", "txt")
+            FileDialogs.save("Save a file", folder.resolve("notes.txt"), "Text", "txt")
                     .thenAccept(path -> chosen = path.map(Path::toString).orElse("Cancelled"));
         }
 

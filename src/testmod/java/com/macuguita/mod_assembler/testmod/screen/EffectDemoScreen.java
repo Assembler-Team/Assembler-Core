@@ -2,8 +2,8 @@ package com.macuguita.mod_assembler.testmod.screen;
 
 import java.util.List;
 
-import com.macuguita.mod_assembler.api.text.ImGuiTextEffect;
-import com.macuguita.mod_assembler.api.text.ImGuiTextEffects;
+import com.macuguita.mod_assembler.api.text.TextEffect;
+import com.macuguita.mod_assembler.api.text.TextEffects;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
 import com.macuguita.mod_assembler.testmod.Screens;
@@ -19,20 +19,20 @@ import net.minecraft.network.chat.Style;
  */
 public final class EffectDemoScreen extends ImGuiScreen {
     private static final List<Component> LINES = List.of(
-            line("wave + rainbow + outline", ImGuiTextEffects.WAVE, ImGuiTextEffects.RAINBOW,
-                    ImGuiTextEffects.OUTLINE),
-            line("fast green wave", ImGuiTextEffects.WAVE.withValue("SPEED", 3.0F),
-                    ImGuiTextEffects.GRADIENT.withColor("FROM", 0x80FF80).withColor("TO", 0x008040)),
-            line("shake", ImGuiTextEffects.SHAKE),
-            line("wave", ImGuiTextEffects.WAVE),
-            line("grow", ImGuiTextEffects.GROW),
-            line("rainbow", ImGuiTextEffects.RAINBOW),
-            line("gradient", ImGuiTextEffects.GRADIENT),
-            line("outline", ImGuiTextEffects.OUTLINE),
-            line("glow", ImGuiTextEffects.GLOW),
-            line("fade", ImGuiTextEffects.FADE),
-            line("blink", ImGuiTextEffects.BLINK),
-            line("vertical_shadow", ImGuiTextEffects.VERTICAL_SHADOW));
+            line("wave + rainbow + outline", TextEffects.WAVE, TextEffects.RAINBOW,
+                    TextEffects.OUTLINE),
+            line("fast green wave", TextEffects.WAVE.withValue("SPEED", 3.0F),
+                    TextEffects.GRADIENT.withColor("FROM", 0x80FF80).withColor("TO", 0x008040)),
+            line("shake", TextEffects.SHAKE),
+            line("wave", TextEffects.WAVE),
+            line("grow", TextEffects.GROW),
+            line("rainbow", TextEffects.RAINBOW),
+            line("gradient", TextEffects.GRADIENT),
+            line("outline", TextEffects.OUTLINE),
+            line("glow", TextEffects.GLOW),
+            line("fade", TextEffects.FADE),
+            line("blink", TextEffects.BLINK),
+            line("vertical_shadow", TextEffects.VERTICAL_SHADOW));
     private static final float WINDOW_OFFSET = 20.0F;
     private static final float WIDTH = 320.0F;
     private static final float HEIGHT = 420.0F;
@@ -44,7 +44,7 @@ public final class EffectDemoScreen extends ImGuiScreen {
         this.parent = parent;
     }
 
-    private static Component line(String name, ImGuiTextEffect... effects) {
+    private static Component line(String name, TextEffect... effects) {
         return Component.literal(name).setStyle(Style.EMPTY.mod_assembler$withTextEffects(effects));
     }
 

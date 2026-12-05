@@ -3,8 +3,8 @@ package com.macuguita.mod_assembler.api.text;
 import java.util.List;
 import java.util.Objects;
 
-import com.macuguita.mod_assembler.impl.text.effect.ImGuiTextEffectImpl;
 import com.macuguita.mod_assembler.impl.text.effect.StyleEffects;
+import com.macuguita.mod_assembler.impl.text.effect.TextEffectImpl;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
@@ -24,7 +24,7 @@ import org.jetbrains.annotations.ApiStatus;
  *
  * <p>Usage:
  * <pre>
- * Style style = ImGuiTextEffect.apply(Style.EMPTY, ImGuiTextEffects.WAVE, ImGuiTextEffects.RAINBOW)
+ * Style style = TextEffect.apply(Style.EMPTY, TextEffects.WAVE, TextEffects.RAINBOW)
  * Component.literal("Hello").setStyle(style)
  * </pre>
  *
@@ -40,17 +40,17 @@ import org.jetbrains.annotations.ApiStatus;
  * space of each letter.
  */
 @ApiStatus.NonExtendable
-public interface ImGuiTextEffect {
+public interface TextEffect {
     /**
      * Refers to an effect of a resource pack or mod.
      *
      * @param id the effect, read from {@code assets/<namespace>/text_effects/<path>.glsl}
      * @return the effect
      */
-    static ImGuiTextEffect of(ResourceLocation id) {
+    static TextEffect of(ResourceLocation id) {
         Objects.requireNonNull(id, "id");
 
-        return ImGuiTextEffectImpl.create(id);
+        return TextEffectImpl.create(id);
     }
 
     /**
@@ -59,7 +59,7 @@ public interface ImGuiTextEffect {
      * @param style the style
      * @param effects the effects, in the order they run; none removes them
      */
-    static Style apply(Style style, ImGuiTextEffect... effects) {
+    static Style apply(Style style, TextEffect... effects) {
         Objects.requireNonNull(style, "style");
 
         return StyleEffects.with(style, List.of(effects));
@@ -70,7 +70,7 @@ public interface ImGuiTextEffect {
      *
      * @param style the style
      */
-    static List<ImGuiTextEffect> effectsOf(Style style) {
+    static List<TextEffect> effectsOf(Style style) {
         Objects.requireNonNull(style, "style");
 
         return StyleEffects.of(style);
@@ -88,7 +88,7 @@ public interface ImGuiTextEffect {
      * @param value the number
      * @throws IllegalArgumentException if the name is not of that form, or the number is not finite
      */
-    ImGuiTextEffect withValue(String name, float value);
+    TextEffect withValue(String name, float value);
 
     /**
      * Like {@link #withValue} for a color, defined as a {@code vec3}.
@@ -98,5 +98,5 @@ public interface ImGuiTextEffect {
      * @return the copy
      * @throws IllegalArgumentException if the name is not of that form
      */
-    ImGuiTextEffect withColor(String name, int rgb);
+    TextEffect withColor(String name, int rgb);
 }

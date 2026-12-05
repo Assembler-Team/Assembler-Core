@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
-import com.macuguita.mod_assembler.api.text.ImGuiTextEffects;
+import com.macuguita.mod_assembler.api.text.TextEffects;
 import com.macuguita.mod_assembler.client.api.ImGuiScaling;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiButton;
@@ -41,8 +41,8 @@ public final class TextEditorDemoScreen extends ImGuiScreen {
             Markup.of("__", Style.EMPTY.withUnderlined(true)),
             Markup.of("~~", Style.EMPTY.withStrikethrough(true)),
             Markup.of("\\|\\|", Style.EMPTY.withObfuscated(true)),
-            Markup.of("==", Style.EMPTY.mod_assembler$withTextEffects(ImGuiTextEffects.WAVE,
-                    ImGuiTextEffects.RAINBOW)));
+            Markup.of("==", Style.EMPTY.mod_assembler$withTextEffects(TextEffects.WAVE,
+                    TextEffects.RAINBOW)));
     private static final Pattern VARIABLE = Pattern.compile("\\$\\{\\w*}");
 
     private final Screen parent;

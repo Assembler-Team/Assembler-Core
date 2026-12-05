@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import com.macuguita.mod_assembler.api.text.ImGuiTextEffect;
+import com.macuguita.mod_assembler.api.text.TextEffect;
 import com.macuguita.mod_assembler.client.mixin.RenderTypeInvoker;
 import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
 import com.mojang.blaze3d.buffers.Std140Builder;
@@ -97,9 +97,9 @@ public final class TextEffectPipelines {
 
     private record Font(ResourceLocation texture, boolean intensity, Place place) {}
 
-    private record Program(List<ImGuiTextEffect> effects, Place place, boolean intensity) {}
+    private record Program(List<TextEffect> effects, Place place, boolean intensity) {}
 
-    private record Use(RenderType base, List<ImGuiTextEffect> effects) {}
+    private record Use(RenderType base, List<TextEffect> effects) {}
 
     public static void register(GlyphRenderTypes types, ResourceLocation texture, boolean intensity) {
         FONTS.put(types.normal(), new Font(texture, intensity, Place.WORLD));
@@ -108,7 +108,7 @@ public final class TextEffectPipelines {
     }
 
     // The type itself if the effects cannot be compiled
-    public static RenderType renderType(RenderType base, List<ImGuiTextEffect> effects) {
+    public static RenderType renderType(RenderType base, List<TextEffect> effects) {
         Font font = FONTS.get(base);
 
         if (font == null) return base;
@@ -136,7 +136,7 @@ public final class TextEffectPipelines {
 
     // For the text of screens, which is not drawn through render types
     //? if >=26.4 {
-    /^public static GuiPipeline screenPipeline(GuiPipeline base, List<ImGuiTextEffect> effects) {
+    /^public static GuiPipeline screenPipeline(GuiPipeline base, List<TextEffect> effects) {
         return pipeline(new Program(effects, Place.SCREEN, base == GuiPipeline.TEXT_GRAYSCALE))
                 .map(pipeline -> SCREEN_PIPELINES.computeIfAbsent(pipeline, made -> GuiPipeline.of(() -> made)))
                 .orElse(base);
@@ -152,7 +152,7 @@ public final class TextEffectPipelines {
         return type == ShaderType.VERTEX ? sources.vertex() : sources.fragment();
     }
     ^///?} else {
-    public static RenderPipeline screenPipeline(RenderPipeline base, List<ImGuiTextEffect> effects) {
+    public static RenderPipeline screenPipeline(RenderPipeline base, List<TextEffect> effects) {
         return pipeline(new Program(effects, Place.SCREEN, base == RenderPipelines.GUI_TEXT_INTENSITY))
                 .orElse(base);
     }

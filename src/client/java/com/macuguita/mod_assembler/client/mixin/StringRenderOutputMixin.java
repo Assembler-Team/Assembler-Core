@@ -6,7 +6,7 @@ import java.util.List;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.macuguita.mod_assembler.api.text.ImGuiTextEffect;
+import com.macuguita.mod_assembler.api.text.TextEffect;
 import com.macuguita.mod_assembler.client.impl.text.effect.TextEffectShaders;
 import com.macuguita.mod_assembler.impl.text.effect.StyleEffects;
 import net.minecraft.client.gui.Font;
@@ -32,7 +32,7 @@ class StringRenderOutputMixin {
     private RenderType mod_assembler$applyEffects(BakedGlyph glyph, Font.DisplayMode mode,
             Operation<RenderType> original, @Local(argsOnly = true) Style style) {
         RenderType type = original.call(glyph, mode);
-        List<ImGuiTextEffect> effects = StyleEffects.of(style);
+        List<TextEffect> effects = StyleEffects.of(style);
 
         return effects.isEmpty() ? type : TextEffectShaders.renderType(type, effects, dropShadow, pose);
     }

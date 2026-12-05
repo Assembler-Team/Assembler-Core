@@ -7,9 +7,9 @@ import java.util.List;
 import java.util.SortedMap;
 import java.util.regex.Pattern;
 
-import com.macuguita.mod_assembler.api.text.ImGuiTextEffect;
+import com.macuguita.mod_assembler.api.text.TextEffect;
 import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
-import com.macuguita.mod_assembler.impl.text.effect.ImGuiTextEffectImpl;
+import com.macuguita.mod_assembler.impl.text.effect.TextEffectImpl;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -30,7 +30,7 @@ final class TextEffectSources {
     private TextEffectSources() {}
 
     // The declarations say how the shader learns whether it draws a shadow
-    static String code(List<ImGuiTextEffect> effects, String declarations, boolean intensity) throws IOException {
+    static String code(List<TextEffect> effects, String declarations, boolean intensity) throws IOException {
         StringBuilder code = new StringBuilder()
                 .append(declarations)
                 .append("vec4 sampleFont(vec2 uv) {\n    return texture(Sampler0, uv)")
@@ -40,8 +40,8 @@ final class TextEffectSources {
         StringBuilder colors = new StringBuilder();
         int index = 0;
 
-        for (ImGuiTextEffect effect : effects) {
-            ImGuiTextEffectImpl impl = (ImGuiTextEffectImpl) effect;
+        for (TextEffect effect : effects) {
+            TextEffectImpl impl = (TextEffectImpl) effect;
             String source = read(location(impl.id().getNamespace(), "text_effects/" + impl.id().getPath() + ".glsl"));
             String bare = COMMENTS.matcher(source).replaceAll("");
             SortedMap<String, String> macros = impl.macros();

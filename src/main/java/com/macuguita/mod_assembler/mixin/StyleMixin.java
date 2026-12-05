@@ -4,7 +4,7 @@ import java.util.List;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.macuguita.mod_assembler.api.text.ImGuiTextEffect;
+import com.macuguita.mod_assembler.api.text.TextEffect;
 import com.macuguita.mod_assembler.impl.text.effect.StyleEffects;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.HoverEvent;
@@ -43,20 +43,20 @@ class StyleMixin implements StyleEffects {
     //?}
 
     @Unique
-    private List<ImGuiTextEffect> mod_assembler$effects = List.of();
+    private List<TextEffect> mod_assembler$effects = List.of();
 
     @Override
-    public List<ImGuiTextEffect> mod_assembler$effects() {
+    public List<TextEffect> mod_assembler$effects() {
         return mod_assembler$effects;
     }
 
     @Override
-    public void mod_assembler$initEffects(List<ImGuiTextEffect> effects) {
+    public void mod_assembler$initEffects(List<TextEffect> effects) {
         mod_assembler$effects = effects;
     }
 
     @Override
-    public Style mod_assembler$withEffects(List<ImGuiTextEffect> effects) {
+    public Style mod_assembler$withEffects(List<TextEffect> effects) {
         if (effects.equals(mod_assembler$effects)) return (Style) (Object) this;
 
         //? if >=26.1 {
@@ -93,7 +93,7 @@ class StyleMixin implements StyleEffects {
 
     @ModifyReturnValue(method = "applyTo", at = @At("RETURN"))
     private Style mod_assembler$inheritEffects(Style result, @Local(argsOnly = true) Style parent) {
-        List<ImGuiTextEffect> effects =
+        List<TextEffect> effects =
                 mod_assembler$effects.isEmpty() ? StyleEffects.of(parent) : mod_assembler$effects;
 
         return effects.isEmpty() ? result : StyleEffects.with(result, effects);

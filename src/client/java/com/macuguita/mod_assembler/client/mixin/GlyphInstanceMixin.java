@@ -6,7 +6,7 @@ package com.macuguita.mod_assembler.client.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.macuguita.mod_assembler.api.text.ImGuiTextEffect;
+import com.macuguita.mod_assembler.api.text.TextEffect;
 import com.macuguita.mod_assembler.client.impl.text.effect.TextEffectPipelines;
 import com.macuguita.mod_assembler.client.impl.text.effect.TextEffectVertices;
 import com.macuguita.mod_assembler.impl.text.effect.StyleEffects;
@@ -34,7 +34,7 @@ class GlyphInstanceMixin {
             method = "renderType(Lnet/minecraft/client/gui/Font$DisplayMode;)Lnet/minecraft/client/renderer/rendertype/RenderType;",
             at = @At("RETURN"))
     private RenderType mod_assembler$effectType(RenderType type, Font.DisplayMode mode) {
-        List<ImGuiTextEffect> effects = StyleEffects.of(style);
+        List<TextEffect> effects = StyleEffects.of(style);
 
         // The type already is that of the mode, and every mode takes the effects, as name tags draw their text in two
         return effects.isEmpty() ? type : TextEffectPipelines.renderType(type, effects);
@@ -46,7 +46,7 @@ class GlyphInstanceMixin {
     ^///?} else {
     private RenderPipeline mod_assembler$effectPipeline(RenderPipeline pipeline) {
     //?}
-        List<ImGuiTextEffect> effects = StyleEffects.of(style);
+        List<TextEffect> effects = StyleEffects.of(style);
 
         return effects.isEmpty() ? pipeline : TextEffectPipelines.screenPipeline(pipeline, effects);
     }

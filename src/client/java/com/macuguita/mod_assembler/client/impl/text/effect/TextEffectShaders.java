@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import com.macuguita.mod_assembler.api.text.ImGuiTextEffect;
+import com.macuguita.mod_assembler.api.text.TextEffect;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -71,7 +71,7 @@ public final class TextEffectShaders {
 
     private TextEffectShaders() {}
 
-    private record Program(List<ImGuiTextEffect> effects, boolean shadow, boolean intensity) {}
+    private record Program(List<TextEffect> effects, boolean shadow, boolean intensity) {}
 
     private record Use(RenderType base, Program program, float pixelWidth, float pixelHeight) {}
 
@@ -88,7 +88,7 @@ public final class TextEffectShaders {
     }
 
     // The type itself if the effects cannot be compiled
-    public static RenderType renderType(RenderType base, List<ImGuiTextEffect> effects, boolean shadow, Matrix4f pose) {
+    public static RenderType renderType(RenderType base, List<TextEffect> effects, boolean shadow, Matrix4f pose) {
         // TrueType fonts keep opacity in the red channel
         Program program = new Program(effects, shadow, base.toString().contains("text_intensity"));
         // Room can only be made around letters of upright text, where a font pixel has a size along each axis

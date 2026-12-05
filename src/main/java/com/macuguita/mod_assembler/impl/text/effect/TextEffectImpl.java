@@ -9,7 +9,7 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 
-import com.macuguita.mod_assembler.api.text.ImGuiTextEffect;
+import com.macuguita.mod_assembler.api.text.TextEffect;
 import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
@@ -21,8 +21,8 @@ import org.jetbrains.annotations.ApiStatus;
 
 // Only holds names and numbers, never GLSL, as styles also come from servers and commands
 @ApiStatus.Internal
-public record ImGuiTextEffectImpl(ResourceLocation id, SortedMap<String, Float> values,
-        SortedMap<String, Integer> colors) implements ImGuiTextEffect {
+public record TextEffectImpl(ResourceLocation id, SortedMap<String, Float> values,
+        SortedMap<String, Integer> colors) implements TextEffect {
     // Where a serialized style keeps its effects
     public static final String KEY = ModAssemblerConstants.MOD_ID + ":effects";
     // Each combination is a shader of its own, so styles from outside cannot ask for any number
@@ -30,46 +30,46 @@ public record ImGuiTextEffectImpl(ResourceLocation id, SortedMap<String, Float> 
     private static final Pattern NAME = Pattern.compile("[A-Z][A-Z0-9_]*");
 
     private static final Codec<String> NAME_CODEC = Codec.STRING.flatXmap(
-            ImGuiTextEffectImpl::checkName, ImGuiTextEffectImpl::checkName);
+            TextEffectImpl::checkName, TextEffectImpl::checkName);
     private static final Codec<Float> VALUE_CODEC = Codec.FLOAT.flatXmap(
-            ImGuiTextEffectImpl::checkValue, ImGuiTextEffectImpl::checkValue);
-    private static final Codec<ImGuiTextEffectImpl> FULL_CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.fieldOf("id").forGetter(ImGuiTextEffectImpl::id),
+            TextEffectImpl::checkValue, TextEffectImpl::checkValue);
+    private static final Codec<TextEffectImpl> FULL_CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            ResourceLocation.CODEC.fieldOf("id").forGetter(TextEffectImpl::id),
             Codec.unboundedMap(NAME_CODEC, VALUE_CODEC).optionalFieldOf("values", Map.of())
                     .forGetter(effect -> effect.values()),
             Codec.unboundedMap(NAME_CODEC, TextColor.CODEC).optionalFieldOf("colors", Map.of())
-                    .forGetter(ImGuiTextEffectImpl::textColors)
-    ).apply(instance, ImGuiTextEffectImpl::read));
+                    .forGetter(TextEffectImpl::textColors)
+    ).apply(instance, TextEffectImpl::read));
     // An effect without values can be given as its id alone. It is always written in full, as lists in NBT could not
     // mix the two on older versions
-    private static final Codec<ImGuiTextEffect> CODEC = Codec.either(ResourceLocation.CODEC, FULL_CODEC).xmap(
-            either -> either.map(ImGuiTextEffectImpl::create, effect -> effect),
-            effect -> Either.right((ImGuiTextEffectImpl) effect));
-    public static final Codec<List<ImGuiTextEffect>> LIST_CODEC = CODEC.listOf().flatXmap(
-            ImGuiTextEffectImpl::checkCount, ImGuiTextEffectImpl::checkCount);
+    private static final Codec<TextEffect> CODEC = Codec.either(ResourceLocation.CODEC, FULL_CODEC).xmap(
+            either -> either.map(TextEffectImpl::create, effect -> effect),
+            effect -> Either.right((TextEffectImpl) effect));
+    public static final Codec<List<TextEffect>> LIST_CODEC = CODEC.listOf().flatXmap(
+            TextEffectImpl::checkCount, TextEffectImpl::checkCount);
 
-    public static ImGuiTextEffect create(ResourceLocation id) {
-        return new ImGuiTextEffectImpl(id, Collections.emptySortedMap(), Collections.emptySortedMap());
+    public static TextEffect create(ResourceLocation id) {
+        return new TextEffectImpl(id, Collections.emptySortedMap(), Collections.emptySortedMap());
     }
 
-    public static ImGuiTextEffect builtin(String name) {
+    public static TextEffect builtin(String name) {
         return create(ResourceLocation.fromNamespaceAndPath(ModAssemblerConstants.MOD_ID, name));
     }
 
     @Override
-    public ImGuiTextEffect withValue(String name, float value) {
+    public TextEffect withValue(String name, float value) {
         if (!Float.isFinite(value)) throw new IllegalArgumentException("Value must be finite: " + value);
 
         requireName(name);
 
-        return new ImGuiTextEffectImpl(id, put(values, name, value), remove(colors, name));
+        return new TextEffectImpl(id, put(values, name, value), remove(colors, name));
     }
 
     @Override
-    public ImGuiTextEffect withColor(String name, int rgb) {
+    public TextEffect withColor(String name, int rgb) {
         requireName(name);
 
-        return new ImGuiTextEffectImpl(id, remove(values, name), put(colors, name, rgb & 0xFFFFFF));
+        return new TextEffectImpl(id, remove(values, name), put(colors, name, rgb & 0xFFFFFF));
     }
 
     // The values as the GLSL macros the effect file reads
@@ -89,7 +89,7 @@ public record ImGuiTextEffectImpl(ResourceLocation id, SortedMap<String, Float> 
         return result;
     }
 
-    private static ImGuiTextEffectImpl read(ResourceLocation id, Map<String, Float> values,
+    private static TextEffectImpl read(ResourceLocation id, Map<String, Float> values,
             Map<String, TextColor> colors) {
         SortedMap<String, Integer> rgb = new TreeMap<>();
         colors.forEach((name, color) -> rgb.put(name, color.getValue()));
@@ -97,7 +97,7 @@ public record ImGuiTextEffectImpl(ResourceLocation id, SortedMap<String, Float> 
         // A name can only mean one thing
         rgb.keySet().forEach(numbers::remove);
 
-        return new ImGuiTextEffectImpl(id, Collections.unmodifiableSortedMap(numbers),
+        return new TextEffectImpl(id, Collections.unmodifiableSortedMap(numbers),
                 Collections.unmodifiableSortedMap(rgb));
     }
 
@@ -119,7 +119,7 @@ public record ImGuiTextEffectImpl(ResourceLocation id, SortedMap<String, Float> 
                 : DataResult.error(() -> "Value must be finite: " + value);
     }
 
-    private static DataResult<List<ImGuiTextEffect>> checkCount(List<ImGuiTextEffect> effects) {
+    private static DataResult<List<TextEffect>> checkCount(List<TextEffect> effects) {
         return effects.size() <= MAX_SERIALIZED
                 ? DataResult.success(effects)
                 : DataResult.error(() -> "More than " + MAX_SERIALIZED + " text effects");

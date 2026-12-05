@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Usage:
  * <pre>
- * ImGuiFileDialogs.open("Load a structure", folder, "Structures", "nbt")
+ * FileDialogs.open("Load a structure", folder, "Structures", "nbt")
  *         .thenAccept(chosen -&gt; chosen.ifPresent(this::load));
  * </pre>
  *
@@ -27,10 +27,10 @@ import org.jspecify.annotations.Nullable;
  * is no filter on macOS, where it could keep every file from being selected. All methods must be called on the render
  * thread.
  */
-public final class ImGuiFileDialogs {
+public final class FileDialogs {
     private static final Pattern EXTENSION = Pattern.compile("[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*");
 
-    private ImGuiFileDialogs() {}
+    private FileDialogs() {}
 
     /**
      * Asks for an existing file, of any kind.
