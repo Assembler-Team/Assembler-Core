@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
@@ -119,9 +120,9 @@ public final class BlazeGpuBackend implements GpuBackend {
     }
 
     private static RenderPipeline pipeline(String name, ColorTargetState target, @Nullable String define) {
-        ResourceLocation shader = ResourceLocation.fromNamespaceAndPath("mod_assembler", "imgui");
+        ResourceLocation shader = ResourceLocation.fromNamespaceAndPath(ModAssemblerConstants.MOD_ID, "imgui");
         RenderPipeline.Builder builder = RenderPipeline.builder()
-                .withLocation(ResourceLocation.fromNamespaceAndPath("mod_assembler", "pipeline/" + name))
+                .withLocation(ResourceLocation.fromNamespaceAndPath(ModAssemblerConstants.MOD_ID, "pipeline/" + name))
                 .withVertexShader(shader)
                 .withFragmentShader(shader)
                 .withBindGroupLayout(BindGroupLayout.builder()
