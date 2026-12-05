@@ -74,7 +74,11 @@ void main() {
     column = FontPixel.x > 0.0 ? widened.x / FontPixel.x : glyphIndex * 6.0;
     cornerUv = UV0;
     vertexColor = Color;
+#ifdef FULL_BRIGHT
+    vertexLight = vec4(1.0);
+#else
     vertexLight = texelFetch(Sampler2, light / 16, 0);
+#endif
 #ifdef PIPELINE
     sphericalDistance = fog_spherical_distance(widened);
     cylindricalDistance = fog_cylindrical_distance(widened);

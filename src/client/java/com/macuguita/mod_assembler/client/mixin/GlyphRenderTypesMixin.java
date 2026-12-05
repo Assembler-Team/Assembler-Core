@@ -16,14 +16,14 @@ class GlyphRenderTypesMixin {
     @ModifyReturnValue(method = "createForIntensityTexture", at = @At("RETURN"))
     //?}
     private static GlyphRenderTypes mod_assembler$noteIntensity(GlyphRenderTypes types, ResourceLocation texture) {
-        TextEffectPipelines.register(types.normal(), texture, true);
+        TextEffectPipelines.register(types, texture, true);
 
         return types;
     }
 
     @ModifyReturnValue(method = "createForColorTexture", at = @At("RETURN"))
     private static GlyphRenderTypes mod_assembler$noteColor(GlyphRenderTypes types, ResourceLocation texture) {
-        TextEffectPipelines.register(types.normal(), texture, false);
+        TextEffectPipelines.register(types, texture, false);
 
         return types;
     }

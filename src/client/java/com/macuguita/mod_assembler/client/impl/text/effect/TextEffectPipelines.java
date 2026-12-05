@@ -17,6 +17,7 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.logging.LogUtils;
+import net.minecraft.client.gui.font.GlyphRenderTypes;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.ResourceLocation;
@@ -32,6 +33,7 @@ import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
@@ -45,6 +47,7 @@ import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.shaders.ShaderType;
 import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.GpuDevice;
@@ -57,7 +60,7 @@ import net.minecraft.client.renderer.RenderPipelines;
  * Makes the render pipelines of text effects, which text is drawn with since 26.1. Render thread only.
  *
  * <pre>
- * for each combination of effects, for screens or the world, and kind of font, once:
+ * for each combination of effects, place text is drawn in, and kind of font, once:
  *     put the library's GLSL and the effect files into the shader templates
  *     compile them into a pipeline
  * once a frame: write the time into a uniform buffer, which is bound along with Minecraft's own
@@ -73,8 +76,7 @@ public final class TextEffectPipelines {
     private static final long TIME_SPAN_MILLIS = 3_600_000L;
 
     // The textures of Minecraft's text render types, which do not tell them themselves
-    private static final Map<RenderType, ResourceLocation> TEXTURES = new IdentityHashMap<>();
-    private static final Map<RenderType, Boolean> INTENSITY = new IdentityHashMap<>();
+    private static final Map<RenderType, Font> FONTS = new IdentityHashMap<>();
     private static final Map<Program, Optional<RenderPipeline>> PIPELINES = new HashMap<>();
     private static final Map<Use, RenderType> TYPES = new HashMap<>();
     @Nullable
@@ -90,34 +92,40 @@ public final class TextEffectPipelines {
 
     private TextEffectPipelines() {}
 
-    private record Program(List<ImGuiTextEffect> effects, boolean screen, boolean intensity) {}
+    // Where text is drawn, which each need depth handled their own way
+    private enum Place { SCREEN, WORLD, SEE_THROUGH, POLYGON_OFFSET }
+
+    private record Font(ResourceLocation texture, boolean intensity, Place place) {}
+
+    private record Program(List<ImGuiTextEffect> effects, Place place, boolean intensity) {}
 
     private record Use(RenderType base, List<ImGuiTextEffect> effects) {}
 
-    public static void register(RenderType type, ResourceLocation texture, boolean intensity) {
-        TEXTURES.put(type, texture);
-        INTENSITY.put(type, intensity);
+    public static void register(GlyphRenderTypes types, ResourceLocation texture, boolean intensity) {
+        FONTS.put(types.normal(), new Font(texture, intensity, Place.WORLD));
+        FONTS.put(types.seeThrough(), new Font(texture, intensity, Place.SEE_THROUGH));
+        FONTS.put(types.polygonOffset(), new Font(texture, intensity, Place.POLYGON_OFFSET));
     }
 
     // The type itself if the effects cannot be compiled
     public static RenderType renderType(RenderType base, List<ImGuiTextEffect> effects) {
-        ResourceLocation texture = TEXTURES.get(base);
+        Font font = FONTS.get(base);
 
-        if (texture == null) return base;
+        if (font == null) return base;
 
         Use use = new Use(base, effects);
         RenderType type = TYPES.get(use);
 
         if (type != null) return type;
 
-        type = pipeline(new Program(effects, false, INTENSITY.get(base)))
+        type = pipeline(new Program(effects, font.place(), font.intensity()))
                 .map(pipeline -> RenderTypeInvoker.mod_assembler$create("mod_assembler_text_effect",
                         //? if >=26.4 {
                         /^RenderSetup.nonOitBuilder(pipeline)
                         ^///?} else {
                         RenderSetup.builder(pipeline)
                         //?}
-                                .withTexture("Sampler0", texture)
+                                .withTexture("Sampler0", font.texture())
                                 .useLightmap()
                                 .createRenderSetup()))
                 .orElse(base);
@@ -129,7 +137,7 @@ public final class TextEffectPipelines {
     // For the text of screens, which is not drawn through render types
     //? if >=26.4 {
     /^public static GuiPipeline screenPipeline(GuiPipeline base, List<ImGuiTextEffect> effects) {
-        return pipeline(new Program(effects, true, base == GuiPipeline.TEXT_GRAYSCALE))
+        return pipeline(new Program(effects, Place.SCREEN, base == GuiPipeline.TEXT_GRAYSCALE))
                 .map(pipeline -> SCREEN_PIPELINES.computeIfAbsent(pipeline, made -> GuiPipeline.of(() -> made)))
                 .orElse(base);
     }
@@ -145,7 +153,8 @@ public final class TextEffectPipelines {
     }
     ^///?} else {
     public static RenderPipeline screenPipeline(RenderPipeline base, List<ImGuiTextEffect> effects) {
-        return pipeline(new Program(effects, true, base == RenderPipelines.GUI_TEXT_INTENSITY)).orElse(base);
+        return pipeline(new Program(effects, Place.SCREEN, base == RenderPipelines.GUI_TEXT_INTENSITY))
+                .orElse(base);
     }
     //?}
 
@@ -219,11 +228,18 @@ public final class TextEffectPipelines {
                 //?}
                 .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT));
 
-        // Screens are drawn in order, without depth
-        if (program.screen()) {
-            builder.withDepthStencilState(Optional.empty());
-        } else {
-            builder.withDepthStencilState(DepthStencilState.DEFAULT);
+        // As Minecraft's own text pipelines do
+        switch (program.place()) {
+            // Screens are drawn in order, without depth
+            case SCREEN, SEE_THROUGH -> builder.withDepthStencilState(Optional.empty());
+            case WORLD -> builder.withDepthStencilState(DepthStencilState.DEFAULT);
+            //? if >=26.4 {
+            /^case POLYGON_OFFSET -> builder.withDepthStencilState(
+                    new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true, 1.0F, 10.0F));
+            ^///?} else {
+            case POLYGON_OFFSET -> builder.withDepthStencilState(
+                    new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true, -1.0F, -10.0F));
+            //?}
         }
 
         RenderPipeline pipeline = builder.build();
@@ -231,13 +247,16 @@ public final class TextEffectPipelines {
         try {
             String code = TextEffectSources.code(program.effects(), "#define SHADOW_PASS (shadowFlag > 0.5)\n",
                     program.intensity());
-            String vertex = template("text.vsh", include("projection") + include("dynamictransforms") + include("fog"));
+            // See-through text is not darkened by the light around it
+            String light = program.place() == Place.SEE_THROUGH ? "#define FULL_BRIGHT\n" : "";
+            String vertex = template("text.vsh",
+                    light + include("projection") + include("dynamictransforms") + include("fog"));
             String fragment = template("text.fsh", include("dynamictransforms") + include("fog"))
                     .replace(TextEffectSources.MARKER, code);
 
             //? if >=26.4 {
             /^SOURCES.put(name, new Sources(vertex, fragment));
-            RenderPassLayout layout = program.screen() ? RenderPassLayouts.COLOR_ONLY : RenderPassLayouts.COLOR_DEPTH;
+            RenderPassLayout layout = program.place() == Place.SCREEN ? RenderPassLayouts.COLOR_ONLY : RenderPassLayouts.COLOR_DEPTH;
 
             if (RenderSystem.getCompiledPipelineNullable(pipeline, layout.subpass(0)) != null) {
                 return Optional.of(pipeline);

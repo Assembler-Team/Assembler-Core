@@ -25,7 +25,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 //?}
 
-// See-through and offset text, as on name tags and signs, keeps Minecraft's own look in those passes
 @Mixin(targets = "net.minecraft.client.gui.font.glyphs.BakedSheetGlyph$GlyphInstance")
 class GlyphInstanceMixin {
     @Shadow @Final private Style style;
@@ -37,9 +36,8 @@ class GlyphInstanceMixin {
     private RenderType mod_assembler$effectType(RenderType type, Font.DisplayMode mode) {
         List<ImGuiTextEffect> effects = StyleEffects.of(style);
 
-        if (effects.isEmpty() || mode != Font.DisplayMode.NORMAL) return type;
-
-        return TextEffectPipelines.renderType(type, effects);
+        // The type already is that of the mode, and every mode takes the effects, as name tags draw their text in two
+        return effects.isEmpty() ? type : TextEffectPipelines.renderType(type, effects);
     }
 
     @ModifyReturnValue(method = "guiPipeline", at = @At("RETURN"))
