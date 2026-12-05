@@ -8,6 +8,7 @@ import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffect;
+import com.macuguita.mod_assembler.client.impl.ModAssemblerConstants;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -20,7 +21,7 @@ public record ImGuiTextEffectImpl(ResourceLocation id, SortedMap<String, String>
     }
 
     public static ImGuiTextEffect builtin(String name) {
-        return create(ResourceLocation.fromNamespaceAndPath("mod_assembler", name));
+        return create(ResourceLocation.fromNamespaceAndPath(ModAssemblerConstants.MOD_ID, name));
     }
 
     @Override

@@ -5,6 +5,7 @@ import java.util.Objects;
 import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
 import com.macuguita.mod_assembler.client.impl.GuiScales;
+import com.macuguita.mod_assembler.client.impl.ModAssemblerConstants;
 import imgui.ImDrawList;
 import imgui.flag.ImGuiCol;
 import imgui.internal.ImGui;
@@ -19,7 +20,6 @@ import org.jetbrains.annotations.ApiStatus;
  */
 @ApiStatus.Internal
 public final class Skin {
-    private static final String NAMESPACE = "mod_assembler";
     private static final float SHADOW_OFFSET = 2.0F;
     private static final float SHADOW_OPACITY = 0.5F;
     // Minecraft's glyphs are this tall within their nine pixel line
@@ -29,7 +29,7 @@ public final class Skin {
     private Skin() {}
 
     public static ResourceLocation sprite(String name) {
-        return Objects.requireNonNull(ResourceLocation.tryBuild(NAMESPACE, name), name);
+        return Objects.requireNonNull(ResourceLocation.tryBuild(ModAssemblerConstants.MOD_ID, name), name);
     }
 
     // Whether the widget just submitted is between ImGui's beginDisabled and endDisabled. ImGui only tells this of

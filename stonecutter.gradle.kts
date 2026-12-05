@@ -35,6 +35,9 @@ stonecutter parameters {
             replace("ResourceLocation", "Identifier")
         }
     }
+
+    swaps["mod_version"] = "\"${sc.properties["mod.version"]}\";"
+    swaps["mod_id"] = "\"${sc.properties["mod.id"]}\";"
 }
 
 publishMods {

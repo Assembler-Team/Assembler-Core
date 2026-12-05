@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffect;
+import com.macuguita.mod_assembler.client.impl.ModAssemblerConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -80,7 +81,7 @@ final class TextEffectSources {
     }
 
     static ResourceLocation library(String file) {
-        return location("mod_assembler", "shaders/text/" + file);
+        return location(ModAssemblerConstants.MOD_ID, "shaders/text/" + file);
     }
 
     private static ResourceLocation location(String namespace, String path) {

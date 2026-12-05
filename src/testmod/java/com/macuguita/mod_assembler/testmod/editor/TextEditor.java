@@ -9,6 +9,7 @@ import com.macuguita.mod_assembler.client.api.ImGuiScaling;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
+import com.macuguita.mod_assembler.client.impl.ModAssemblerConstants;
 import imgui.ImDrawList;
 import imgui.ImGuiIO;
 import imgui.flag.ImGuiCol;
@@ -274,7 +275,7 @@ public final class TextEditor {
     }
 
     private static ImGuiSprite sprite(String name) {
-        return ImGuiSprite.of(ResourceLocation.fromNamespaceAndPath("mod_assembler", name));
+        return ImGuiSprite.of(ResourceLocation.fromNamespaceAndPath(ModAssemblerConstants.MOD_ID, name));
     }
 
     private static boolean isMac() {

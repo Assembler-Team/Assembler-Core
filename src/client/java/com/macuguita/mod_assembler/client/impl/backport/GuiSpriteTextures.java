@@ -3,6 +3,7 @@ package com.macuguita.mod_assembler.client.impl.backport;
 //? if <1.21 {
 /*import java.io.IOException;
 
+import com.macuguita.mod_assembler.client.impl.ModAssemblerConstants;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.SimpleTexture;
@@ -18,7 +19,7 @@ import org.slf4j.Logger;
 public final class GuiSpriteTextures {
     private static final Logger LOGGER = LogUtils.getLogger();
     // Never registered, so that getting it back means nothing is registered under a name
-    private static final AbstractTexture ABSENT = new SimpleTexture(ResourceLocation.fromNamespaceAndPath("mod_assembler", "absent"));
+    private static final AbstractTexture ABSENT = new SimpleTexture(ResourceLocation.fromNamespaceAndPath(ModAssemblerConstants.MOD_ID, "absent"));
 
     private GuiSpriteTextures() {}
 

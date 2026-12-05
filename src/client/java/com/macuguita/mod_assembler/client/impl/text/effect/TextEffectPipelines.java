@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffect;
+import com.macuguita.mod_assembler.client.impl.ModAssemblerConstants;
 import com.macuguita.mod_assembler.client.mixin.RenderTypeInvoker;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.Std140Builder;
@@ -144,7 +145,7 @@ public final class TextEffectPipelines {
             updateTime();
         }
 
-        ResourceLocation name = ResourceLocation.fromNamespaceAndPath("mod_assembler", "text_effect/" + made++);
+        ResourceLocation name = ResourceLocation.fromNamespaceAndPath(ModAssemblerConstants.MOD_ID, "text_effect/" + made++);
         RenderPipeline.Builder builder = RenderPipeline.builder()
                 .withLocation(name)
                 .withVertexShader(name)
