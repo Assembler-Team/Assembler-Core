@@ -278,13 +278,12 @@ public final class TextEffectPipelines {
 
     private static String template(String file, String includes) throws IOException {
         //? if >=26.4 {
-        /^// Compiled for Vulkan, which wants every input and output numbered and names the index of a vertex differently
+        /^// Compiled for Vulkan, which wants every input and output numbered
         String header = """
                 #version 330
                 #extension GL_ARB_separate_shader_objects : require
                 #define PIPELINE
-                #define LOCATIONS
-                #define VERTEX_INDEX gl_VertexIndex""";
+                #define LOCATIONS""";
         ^///?} else {
         String header = "#version 330\n#define PIPELINE";
         //?}

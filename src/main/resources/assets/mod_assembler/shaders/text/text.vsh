@@ -9,10 +9,6 @@
 #define AT(number)
 #endif
 
-#ifndef VERTEX_INDEX
-#define VERTEX_INDEX gl_VertexID
-#endif
-
 #ifdef PIPELINE
 //!includes
 #endif
@@ -59,12 +55,13 @@ void main() {
     ivec2 light = UV2 & 240;
     shadowFlag = float(UV2.x & 1);
     fontPixel = FontPixel;
-#else
-    float index = float(VERTEX_INDEX / 4);
-    ivec2 light = UV2;
-#endif
     // Corners go top left, bottom left, bottom right, top right
-    int corner = VERTEX_INDEX % 4;
+    int corner = (UV2.x >> 1) & 3;
+#else
+    float index = float(gl_VertexID / 4);
+    ivec2 light = UV2;
+    int corner = gl_VertexID % 4;
+#endif
     vec2 outward = vec2(corner < 2 ? -1.0 : 1.0, corner == 0 || corner == 3 ? -1.0 : 1.0);
     vec3 widened = Position + vec3(outward * MARGIN * FontPixel, 0.0);
 
@@ -77,7 +74,8 @@ void main() {
 #ifdef FULL_BRIGHT
     vertexLight = vec4(1.0);
 #else
-    vertexLight = texelFetch(Sampler2, light / 16, 0);
+    // Sampled at the middle of a texel rather than fetched, as screens bind a lightmap of a single one since 26.1
+    vertexLight = texture(Sampler2, (vec2(light / 16) + 0.5) / 16.0);
 #endif
 #ifdef PIPELINE
     sphericalDistance = fog_spherical_distance(widened);

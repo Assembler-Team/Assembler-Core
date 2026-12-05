@@ -4,8 +4,8 @@ package com.macuguita.mod_assembler.client.impl.text.effect;
 /*import org.joml.Matrix4fc;
 import org.jetbrains.annotations.ApiStatus;
 
-// What the pipelines of effects read from UV2 besides the light: whether the vertex belongs to a shadow, the place of
-// its glyph in the line, and the size of a font pixel
+// What the pipelines of effects read from UV2 besides the light: whether the vertex belongs to a shadow, which corner of
+// its glyph it is, the place of the glyph in the line, and the size of a font pixel
 @ApiStatus.Internal
 public final class TextEffectVertices {
     // Set while a glyph with effects is drawn, as other glyphs have to keep their light as it is
@@ -25,6 +25,11 @@ public final class TextEffectVertices {
         int place = Math.floorMod((int) Math.floor(x / 3.0F), 256);
 
         return light & 0x00F000F0 | (shadow ? 1 : 0) | place << 8 | pixel << 24;
+    }
+
+    // Shaders cannot tell the corner from the number of a vertex, as since 26.4 quads start at any of them
+    public static int corner(int light, int corner) {
+        return marking ? light | corner << 1 : light;
     }
 }
 *///?}
