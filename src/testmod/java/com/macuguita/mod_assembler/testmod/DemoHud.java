@@ -10,7 +10,7 @@ import imgui.flag.ImGuiWindowFlags;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
-public final class ImGuiDemoHud {
+public final class DemoHud {
     private static final float WIDTH = 420.0F;
     private static final float BOTTOM_MARGIN = 80.0F;
     private static final float HELD_ITEM = 32.0F;
@@ -19,17 +19,17 @@ public final class ImGuiDemoHud {
 
     private static boolean shown;
 
-    private ImGuiDemoHud() {}
+    private DemoHud() {}
 
     public static void register() {
-        ImGuiHudEvents.RENDER.register(ImGuiDemoHud::render);
+        ImGuiHudEvents.RENDER.register(DemoHud::render);
     }
 
-    static boolean isShown() {
+    public static boolean isShown() {
         return shown;
     }
 
-    static void toggle() {
+    public static void toggle() {
         shown = !shown;
     }
 

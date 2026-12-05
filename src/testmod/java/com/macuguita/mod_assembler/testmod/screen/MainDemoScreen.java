@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.testmod;
+package com.macuguita.mod_assembler.testmod.screen;
 
 import java.util.Optional;
 
@@ -8,14 +8,9 @@ import com.macuguita.mod_assembler.client.api.render.ImGuiItems;
 import com.macuguita.mod_assembler.client.api.render.ImGuiParticles;
 import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
 import com.macuguita.mod_assembler.client.api.render.ImGuiTextures;
-import com.macuguita.mod_assembler.testmod.screen.DialogDemoScreen;
-import com.macuguita.mod_assembler.testmod.screen.EffectDemoScreen;
-import com.macuguita.mod_assembler.testmod.screen.FontDemoScreen;
-import com.macuguita.mod_assembler.testmod.screen.ItemPickerScreen;
-import com.macuguita.mod_assembler.testmod.screen.LookDemoScreen;
-import com.macuguita.mod_assembler.testmod.screen.ParticlePickerScreen;
-import com.macuguita.mod_assembler.testmod.screen.TextEditorDemoScreen;
-import com.macuguita.mod_assembler.testmod.screen.ToolsDemoScreen;
+import com.macuguita.mod_assembler.testmod.DemoHud;
+import com.macuguita.mod_assembler.testmod.ScreenDebugWindow;
+import com.macuguita.mod_assembler.testmod.Screens;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
@@ -25,7 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public final class ImGuiDemoScreen extends ImGuiScreen {
+public final class MainDemoScreen extends ImGuiScreen {
     private static final float WINDOW_OFFSET = 40.0F;
     private static final float PREVIEW = 48.0F;
     private static final ResourceLocation DIAMOND = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/item/diamond.png");
@@ -37,7 +32,7 @@ public final class ImGuiDemoScreen extends ImGuiScreen {
     private ResourceLocation particle = ResourceLocation.fromNamespaceAndPath("minecraft", "flame");
     private ItemStack item = new ItemStack(Items.DIAMOND_SWORD);
 
-    public ImGuiDemoScreen() {
+    public MainDemoScreen() {
         super(Component.translatable("screen.mod_assembler_testmod.demo"));
     }
 
@@ -56,10 +51,10 @@ public final class ImGuiDemoScreen extends ImGuiScreen {
             ImGui.sameLine();
             ImGui.text(clickText);
 
-            if (ImGui.checkbox("Show demo HUD", ImGuiDemoHud.isShown())) ImGuiDemoHud.toggle();
+            if (ImGui.checkbox("Show demo HUD", DemoHud.isShown())) DemoHud.toggle();
 
-            if (ImGui.checkbox("Debug window over other screens", ImGuiDemoScreenDebug.isShown())) {
-                ImGuiDemoScreenDebug.toggle();
+            if (ImGui.checkbox("Debug window over other screens", ScreenDebugWindow.isShown())) {
+                ScreenDebugWindow.toggle();
             }
 
             ImGui.separator();

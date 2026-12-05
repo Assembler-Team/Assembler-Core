@@ -12,10 +12,10 @@ import net.neoforged.neoforge.common.NeoForge;
 @Mod(value = "mod_assembler_testmod", dist = Dist.CLIENT)
 public class ModAssemblerTestmodNeoForge {
     public ModAssemblerTestmodNeoForge(IEventBus modEventBus) {
-        modEventBus.addListener(RegisterKeyMappingsEvent.class, event -> event.register(ImGuiDemoKey.KEY_MAPPING));
-        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> ImGuiDemoKey.tick(Minecraft.getInstance()));
-        ImGuiDemoHud.register();
-        ImGuiDemoScreenDebug.register();
+        modEventBus.addListener(RegisterKeyMappingsEvent.class, event -> event.register(DemoKey.KEY_MAPPING));
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> DemoKey.tick(Minecraft.getInstance()));
+        DemoHud.register();
+        ScreenDebugWindow.register();
     }
 }
 *///?}

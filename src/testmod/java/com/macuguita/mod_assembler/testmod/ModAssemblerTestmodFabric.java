@@ -13,13 +13,13 @@ public class ModAssemblerTestmodFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         //? if >=26.1 {
-        /*KeyMappingHelper.registerKeyMapping(ImGuiDemoKey.KEY_MAPPING);
+        /*KeyMappingHelper.registerKeyMapping(DemoKey.KEY_MAPPING);
         *///?} else {
-        KeyBindingHelper.registerKeyBinding(ImGuiDemoKey.KEY_MAPPING);
+        KeyBindingHelper.registerKeyBinding(DemoKey.KEY_MAPPING);
         //?}
-        ClientTickEvents.END_CLIENT_TICK.register(ImGuiDemoKey::tick);
-        ImGuiDemoHud.register();
-        ImGuiDemoScreenDebug.register();
+        ClientTickEvents.END_CLIENT_TICK.register(DemoKey::tick);
+        DemoHud.register();
+        ScreenDebugWindow.register();
     }
 }
 //?}

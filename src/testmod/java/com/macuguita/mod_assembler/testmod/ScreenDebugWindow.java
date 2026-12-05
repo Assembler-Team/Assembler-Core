@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 /**
  * A debugging window over Minecraft's screens and those of other mods, listing their widgets.
  */
-public final class ImGuiDemoScreenDebug {
+public final class ScreenDebugWindow {
     private static final float POSITION = 20.0F;
     private static final float WIDTH = 360.0F;
     private static final float HEIGHT = 320.0F;
@@ -19,17 +19,17 @@ public final class ImGuiDemoScreenDebug {
 
     private static boolean shown;
 
-    private ImGuiDemoScreenDebug() {}
+    private ScreenDebugWindow() {}
 
     public static void register() {
         ImGuiScreenEvents.RENDER.register((screen, partialTick) -> render(screen));
     }
 
-    static boolean isShown() {
+    public static boolean isShown() {
         return shown;
     }
 
-    static void toggle() {
+    public static void toggle() {
         shown = !shown;
     }
 

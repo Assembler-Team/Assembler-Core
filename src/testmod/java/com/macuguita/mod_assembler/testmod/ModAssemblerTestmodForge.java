@@ -16,9 +16,9 @@ public class ModAssemblerTestmodForge {
 
         @SubscribeEvent
         static void registerKeyMappings(RegisterKeyMappingsEvent event) {
-            event.register(ImGuiDemoKey.KEY_MAPPING);
-            ImGuiDemoHud.register();
-            ImGuiDemoScreenDebug.register();
+            event.register(DemoKey.KEY_MAPPING);
+            DemoHud.register();
+            ScreenDebugWindow.register();
         }
     }
 
@@ -28,7 +28,7 @@ public class ModAssemblerTestmodForge {
 
         @SubscribeEvent
         static void clientTick(TickEvent.ClientTickEvent event) {
-            if (event.phase == TickEvent.Phase.END) ImGuiDemoKey.tick(Minecraft.getInstance());
+            if (event.phase == TickEvent.Phase.END) DemoKey.tick(Minecraft.getInstance());
         }
     }
 }
