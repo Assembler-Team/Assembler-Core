@@ -3,13 +3,11 @@ package com.macuguita.mod_assembler.client.impl.text.effect;
 //? if <26.1 {
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffect;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -41,16 +39,11 @@ import org.slf4j.Logger;
 @ApiStatus.Internal
 public final class TextEffectShaders {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final String MARKER = "//!effects";
     private static final int BUFFER_SIZE = 1536;
     // The time of effects starts over after this long, before it loses precision
     private static final long TIME_SPAN_MILLIS = 3_600_000L;
     // Text that changes size gets a render type per size, so they are dropped now and then
     private static final int MAX_TYPES = 256;
-    // The functions an effect file may define
-    private static final List<String> HOOKS = List.of("shapeGlyph", "colorGlyph");
-    // Written with brackets, as Stonecutter comments this file out for newer versions
-    private static final Pattern COMMENTS = Pattern.compile("//[^\\n]*|/[*].*?[*]/", Pattern.DOTALL);
     private static final String JSON = """
             {
                 "vertex": "%1$s",
@@ -134,13 +127,14 @@ public final class TextEffectShaders {
         String name = "mod_assembler_text_effect_" + made++;
 
         try {
-            String code = effectCode(program);
+            String code = TextEffectSources.code(program.effects(),
+                    "const bool SHADOW_PASS = " + program.shadow() + ";\n", program.intensity());
             Map<String, String> files = Map.of(
                     name + ".json", String.format(JSON, name),
-                    name + ".vsh", read(library("text.vsh")),
-                    name + ".fsh", read(library("text.fsh")).replace(MARKER, code));
+                    name + ".vsh", TextEffectSources.read(TextEffectSources.library("text.vsh")),
+                    name + ".fsh", TextEffectSources.read(TextEffectSources.library("text.fsh")).replace(TextEffectSources.MARKER, code));
             ResourceProvider real = Minecraft.getInstance().getResourceManager();
-            Resource any = real.getResourceOrThrow(library("text.vsh"));
+            Resource any = real.getResourceOrThrow(TextEffectSources.library("text.vsh"));
             ResourceProvider provider = location -> {
                 String path = location.getPath();
                 String content = files.get(path.substring(path.lastIndexOf('/') + 1));
@@ -157,74 +151,6 @@ public final class TextEffectShaders {
             LOGGER.error("Failed to make the shader of the text effects {}", program.effects(), e);
 
             return Optional.empty();
-        }
-    }
-
-    private static String effectCode(Program program) throws IOException {
-        StringBuilder code = new StringBuilder()
-                .append("const bool SHADOW_PASS = ").append(program.shadow()).append(";\n")
-                .append("vec4 sampleFont(vec2 uv) {\n    return texture(Sampler0, uv)")
-                .append(program.intensity() ? ".rrrr" : "").append(";\n}\n")
-                .append(read(library("library.glsl")));
-        StringBuilder shapes = new StringBuilder();
-        StringBuilder colors = new StringBuilder();
-        int index = 0;
-
-        for (ImGuiTextEffect effect : program.effects()) {
-            ImGuiTextEffectImpl impl = (ImGuiTextEffectImpl) effect;
-            String source = read(location(impl.id().getNamespace(), "text_effects/" + impl.id().getPath() + ".glsl"));
-            String bare = COMMENTS.matcher(source).replaceAll("");
-            impl.macros().forEach((macro, value) -> code.append("#define ").append(macro).append(' ')
-                    .append(value).append('\n'));
-
-            // Every effect gets names of its own for its functions
-            for (String hook : HOOKS) code.append("#define ").append(hook).append(' ').append(hook).append(index)
-                    .append('\n');
-
-            code.append(source).append('\n');
-
-            for (String hook : HOOKS) code.append("#undef ").append(hook).append('\n');
-
-            // Neither these values nor the defaults the file set may reach the next one
-            impl.macros().keySet().forEach(macro -> code.append("#undef ").append(macro).append('\n'));
-            bare.lines()
-                    .map(String::strip)
-                    .filter(line -> line.startsWith("#define "))
-                    .forEach(line -> code.append("#undef ").append(line.split("[\\s(]+")[1]).append('\n'));
-
-            if (defines(bare, "shapeGlyph")) {
-                shapes.append("    shapeGlyph").append(index).append("(glyph);\n");
-            }
-
-            if (defines(bare, "colorGlyph")) {
-                colors.append("    colorGlyph").append(index).append("(glyph, color);\n");
-            }
-
-            index++;
-        }
-
-        return code.append("void shapeEffects(inout Glyph glyph) {\n").append(shapes).append("}\n")
-                .append("void colorEffects(inout Glyph glyph, inout vec4 color) {\n").append(colors).append("}\n")
-                .toString();
-    }
-
-    private static boolean defines(String source, String function) {
-        return Pattern.compile("\\bvoid\\s+" + function + "\\s*\\(").matcher(source).find();
-    }
-
-    private static ResourceLocation library(String file) {
-        return location("mod_assembler", "shaders/text/" + file);
-    }
-
-    private static ResourceLocation location(String namespace, String path) {
-        return ResourceLocation.fromNamespaceAndPath(namespace, path);
-    }
-
-    private static String read(ResourceLocation location) throws IOException {
-        Resource resource = Minecraft.getInstance().getResourceManager().getResourceOrThrow(location);
-
-        try (InputStream stream = resource.open()) {
-            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
 }

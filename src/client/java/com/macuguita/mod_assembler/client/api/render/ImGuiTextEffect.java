@@ -12,7 +12,7 @@ import org.jetbrains.annotations.ApiStatus;
 /**
  * A shader effect on text drawn by Minecraft, carried by the {@link Style} of a component. It shows wherever Minecraft
  * draws the text with its font, including {@link ImGuiText}. Effects are not sent to servers or saved with components.
- * They are drawn on Minecraft 1.20.1 and 1.21.1 only.
+ *
  *
  * <p>Usage:
  * <pre>

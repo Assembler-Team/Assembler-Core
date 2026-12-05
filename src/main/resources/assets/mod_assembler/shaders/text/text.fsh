@@ -1,12 +1,26 @@
 #version 150
 
-uniform sampler2D Sampler0;
+#ifdef PIPELINE
+//!includes
+layout(std140) uniform EffectInfo {
+    float EffectTime;
+};
+flat in float shadowFlag;
+flat in vec2 fontPixel;
+in float sphericalDistance;
+in float cylindricalDistance;
+#define FontPixel fontPixel
+#else
 uniform vec4 ColorModulator;
 uniform vec2 FontPixel;
 uniform float EffectTime;
 uniform float FogStart;
 uniform float FogEnd;
 uniform vec4 FogColor;
+in float cameraDistance;
+#endif
+
+uniform sampler2D Sampler0;
 
 const float MARGIN = 2.0;
 
@@ -16,7 +30,6 @@ in vec2 cornerUv;
 in vec4 topLeft;
 in vec4 bottomRight;
 in float column;
-in float cameraDistance;
 flat in float glyphIndex;
 
 out vec4 fragColor;
@@ -52,6 +65,11 @@ void main() {
 
     if (color.a < 0.01) discard;
 
+#ifdef PIPELINE
+    fragColor = apply_fog(color, sphericalDistance, cylindricalDistance, FogEnvironmentalStart, FogEnvironmentalEnd,
+            FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
+#else
     float fog = smoothstep(FogStart, max(FogEnd, FogStart + 0.001), cameraDistance) * FogColor.a;
     fragColor = vec4(mix(color.rgb, FogColor.rgb, fog), color.a);
+#endif
 }
