@@ -120,6 +120,7 @@ fletchingTable {
 
     // Registers classes annotated with `@Mixin` in the mixin config
     mixins.configure(sourceSets.main) {
+        mixin("mod_assembler.mixins.json")
         mixin("mod_assembler.client.mixins.json", "client") { env("CLIENT") }
     }
 }
@@ -220,6 +221,7 @@ publishMods {
         accessToken = curseforgeToken
         minecraftVersions.addAll(compatibleVersions)
         client = true
+        server = true
     }
 
     if (publishRelease) github {

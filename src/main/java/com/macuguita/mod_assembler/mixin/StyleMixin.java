@@ -1,11 +1,11 @@
-package com.macuguita.mod_assembler.client.mixin;
+package com.macuguita.mod_assembler.mixin;
 
 import java.util.List;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffect;
-import com.macuguita.mod_assembler.client.impl.text.effect.StyleEffects;
+import com.macuguita.mod_assembler.api.text.ImGuiTextEffect;
+import com.macuguita.mod_assembler.impl.text.effect.StyleEffects;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;

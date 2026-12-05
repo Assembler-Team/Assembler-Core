@@ -2,10 +2,10 @@ package com.macuguita.mod_assembler.testmod.screen;
 
 import java.util.List;
 
+import com.macuguita.mod_assembler.api.text.ImGuiTextEffect;
+import com.macuguita.mod_assembler.api.text.ImGuiTextEffects;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
-import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffect;
-import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffects;
 import com.macuguita.mod_assembler.testmod.Screens;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;

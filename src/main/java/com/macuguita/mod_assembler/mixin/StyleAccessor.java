@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.client.mixin;
+package com.macuguita.mod_assembler.mixin;
 
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.HoverEvent;

@@ -9,7 +9,7 @@ import com.macuguita.mod_assembler.client.api.ImGuiScaling;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
-import com.macuguita.mod_assembler.client.impl.ModAssemblerConstants;
+import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
 import imgui.ImDrawList;
 import imgui.ImGuiIO;
 import imgui.flag.ImGuiCol;

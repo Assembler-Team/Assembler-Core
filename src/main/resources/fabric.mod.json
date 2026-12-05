@@ -8,9 +8,10 @@
     "macuguita"
   ],
   "license": "${license}",
-  "environment": "client",
+  "environment": "*",
   "accessWidener": "mod_assembler.classtweaker",
   "mixins": [
+    "mod_assembler.mixins.json",
     {
       "config": "mod_assembler.client.mixins.json",
       "environment": "client"

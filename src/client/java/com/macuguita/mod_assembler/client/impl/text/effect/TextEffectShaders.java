@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffect;
+import com.macuguita.mod_assembler.api.text.ImGuiTextEffect;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;

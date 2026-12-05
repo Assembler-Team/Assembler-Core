@@ -4,10 +4,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.SortedMap;
 import java.util.regex.Pattern;
 
-import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffect;
-import com.macuguita.mod_assembler.client.impl.ModAssemblerConstants;
+import com.macuguita.mod_assembler.api.text.ImGuiTextEffect;
+import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
+import com.macuguita.mod_assembler.impl.text.effect.ImGuiTextEffectImpl;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -42,7 +44,8 @@ final class TextEffectSources {
             ImGuiTextEffectImpl impl = (ImGuiTextEffectImpl) effect;
             String source = read(location(impl.id().getNamespace(), "text_effects/" + impl.id().getPath() + ".glsl"));
             String bare = COMMENTS.matcher(source).replaceAll("");
-            impl.macros().forEach((macro, value) -> code.append("#define ").append(macro).append(' ')
+            SortedMap<String, String> macros = impl.macros();
+            macros.forEach((macro, value) -> code.append("#define ").append(macro).append(' ')
                     .append(value).append('\n'));
 
             // Every effect gets names of its own for its functions
@@ -54,7 +57,7 @@ final class TextEffectSources {
             for (String hook : HOOKS) code.append("#undef ").append(hook).append('\n');
 
             // Neither these values nor the defaults the file set may reach the next one
-            impl.macros().keySet().forEach(macro -> code.append("#undef ").append(macro).append('\n'));
+            macros.keySet().forEach(macro -> code.append("#undef ").append(macro).append('\n'));
             bare.lines()
                     .map(String::strip)
                     .filter(line -> line.startsWith("#define "))

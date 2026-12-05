@@ -63,7 +63,7 @@ loom {
         sourceSet.set(testmod.name)
     }
 
-    // The library is client-only, so there is no server to run
+    // Nothing of the test mod runs on a server
     runConfigs.removeIf { it.name == "server" }
 
     runConfigs.all {
@@ -84,6 +84,9 @@ if (sc.current.parsed < "26.1") loom.createRemapConfigurations(testmod)
 
 fletchingTable {
     // Registers classes annotated with `@Mixin` in the mixin config
+    mixins.configure("main") {
+        mixin("mod_assembler.mixins.json")
+    }
     mixins.configure("client") {
         mixin("mod_assembler.client.mixins.json") { env("CLIENT") }
     }
@@ -232,6 +235,7 @@ publishMods {
         accessToken = curseforgeToken
         minecraftVersions.addAll(compatibleVersions)
         client = true
+        server = true
     }
 
     if (publishRelease) github {

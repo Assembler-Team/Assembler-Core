@@ -11,6 +11,9 @@ authors = "macuguita"
 description = "${description}"
 
 [[mixins]]
+config = "mod_assembler.mixins.json"
+
+[[mixins]]
 config = "mod_assembler.client.mixins.json"
 
 [[dependencies.${id}]]
@@ -18,4 +21,4 @@ modId = "minecraft"
 type = "required"
 versionRange = "${minecraft}"
 ordering = "NONE"
-side = "CLIENT"
+side = "BOTH"

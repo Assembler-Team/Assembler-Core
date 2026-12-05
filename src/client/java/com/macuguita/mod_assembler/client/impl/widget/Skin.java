@@ -5,7 +5,7 @@ import java.util.Objects;
 import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
 import com.macuguita.mod_assembler.client.impl.GuiScales;
-import com.macuguita.mod_assembler.client.impl.ModAssemblerConstants;
+import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
 import imgui.ImDrawList;
 import imgui.flag.ImGuiCol;
 import imgui.internal.ImGui;

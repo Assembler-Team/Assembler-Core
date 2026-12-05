@@ -1,4 +1,4 @@
-package com.macuguita.mod_assembler.client.api.render;
+package com.macuguita.mod_assembler.api.text;
 
 import java.util.List;
 

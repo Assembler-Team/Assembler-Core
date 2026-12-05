@@ -111,6 +111,7 @@ dependencies {
 
 mixin {
     add(sourceSets.main.get(), "mod_assembler.refmap.json")
+    config("mod_assembler.mixins.json")
     config("mod_assembler.client.mixins.json")
 }
 
@@ -120,6 +121,7 @@ fletchingTable {
 
     // Registers classes annotated with `@Mixin` in the mixin config
     mixins.configure(sourceSets.main) {
+        mixin("mod_assembler.mixins.json")
         mixin("mod_assembler.client.mixins.json", "client") { env("CLIENT") }
     }
 }
@@ -172,7 +174,7 @@ tasks {
     }
 
     jar {
-        manifest.attributes("MixinConfigs" to "mod_assembler.client.mixins.json")
+        manifest.attributes("MixinConfigs" to "mod_assembler.mixins.json,mod_assembler.client.mixins.json")
     }
 
     named("createMinecraftArtifacts") {
@@ -235,6 +237,7 @@ publishMods {
         accessToken = curseforgeToken
         minecraftVersions.addAll(compatibleVersions)
         client = true
+        server = true
     }
 
     if (publishRelease) github {

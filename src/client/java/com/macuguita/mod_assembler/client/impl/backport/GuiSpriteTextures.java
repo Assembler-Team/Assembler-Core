@@ -3,7 +3,7 @@ package com.macuguita.mod_assembler.client.impl.backport;
 //? if <1.21 {
 /*import java.io.IOException;
 
-import com.macuguita.mod_assembler.client.impl.ModAssemblerConstants;
+import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.SimpleTexture;

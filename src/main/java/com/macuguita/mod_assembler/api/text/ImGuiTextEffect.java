@@ -1,18 +1,26 @@
-package com.macuguita.mod_assembler.client.api.render;
+package com.macuguita.mod_assembler.api.text;
 
 import java.util.List;
 import java.util.Objects;
 
-import com.macuguita.mod_assembler.client.impl.text.effect.ImGuiTextEffectImpl;
-import com.macuguita.mod_assembler.client.impl.text.effect.StyleEffects;
+import com.macuguita.mod_assembler.impl.text.effect.ImGuiTextEffectImpl;
+import com.macuguita.mod_assembler.impl.text.effect.StyleEffects;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
  * A shader effect on text drawn by Minecraft, carried by the {@link Style} of a component. It shows wherever Minecraft
- * draws the text with its font, including {@link ImGuiText}. Effects are not sent to servers or saved with components.
+ * draws the text with its font, including {@code ImGuiText}.
  *
+ * <p>Components are saved and sent with their effects, as {@code mod_assembler:effects} next to {@code color} and the
+ * like, so commands can give them too:
+ * <pre>
+ * {"text": "Hello", "mod_assembler:effects": ["mod_assembler:wave",
+ *         {"id": "mod_assembler:gradient", "colors": {"FROM": "#00FF00"}}]}
+ * </pre>
+ * This needs the library on the server, which is optional: without it, effects only exist where a client's own code puts
+ * them. Clients without the library show the text plain.
  *
  * <p>Usage:
  * <pre>

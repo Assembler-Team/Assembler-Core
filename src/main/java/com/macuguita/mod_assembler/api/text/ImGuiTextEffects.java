@@ -1,6 +1,6 @@
-package com.macuguita.mod_assembler.client.api.render;
+package com.macuguita.mod_assembler.api.text;
 
-import com.macuguita.mod_assembler.client.impl.text.effect.ImGuiTextEffectImpl;
+import com.macuguita.mod_assembler.impl.text.effect.ImGuiTextEffectImpl;
 
 /**
  * The effects that come with the library. Resource packs can replace each one, in

@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffect;
-import com.macuguita.mod_assembler.client.impl.ModAssemblerConstants;
+import com.macuguita.mod_assembler.api.text.ImGuiTextEffect;
 import com.macuguita.mod_assembler.client.mixin.RenderTypeInvoker;
+import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;

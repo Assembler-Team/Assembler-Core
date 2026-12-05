@@ -1,13 +1,13 @@
-package com.macuguita.mod_assembler.client.impl.text.effect;
+package com.macuguita.mod_assembler.impl.text.effect;
 
 import java.util.List;
 
-import com.macuguita.mod_assembler.client.api.render.ImGuiStyle;
-import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffect;
+import com.macuguita.mod_assembler.api.text.ImGuiStyle;
+import com.macuguita.mod_assembler.api.text.ImGuiTextEffect;
 import net.minecraft.network.chat.Style;
 import org.jetbrains.annotations.ApiStatus;
 
-// Implemented by Style through a mixin
+// Implemented by Style through a mixin, on clients and servers
 @ApiStatus.Internal
 public interface StyleEffects extends ImGuiStyle {
     // The casts through Object look redundant on older versions, but Style is final on 26.1
