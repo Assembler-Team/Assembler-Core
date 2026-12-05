@@ -6,6 +6,7 @@ import java.util.regex.Pattern;
 
 import com.macuguita.mod_assembler.client.api.ImGuiScaling;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
+import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffects;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiButton;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiIcon;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiPanel;
@@ -40,7 +41,8 @@ public final class TextEditorDemoScreen extends ImGuiScreen {
             Markup.of("__", Style.EMPTY.withUnderlined(true)),
             Markup.of("~~", Style.EMPTY.withStrikethrough(true)),
             Markup.of("\\|\\|", Style.EMPTY.withObfuscated(true)),
-            Markup.of("==", Style.EMPTY.withColor(ChatFormatting.GOLD)));
+            Markup.of("==", Style.EMPTY.mod_assembler$withTextEffects(ImGuiTextEffects.WAVE,
+                    ImGuiTextEffects.RAINBOW)));
     private static final Pattern VARIABLE = Pattern.compile("\\$\\{\\w*}");
 
     private final Screen parent;
@@ -61,7 +63,7 @@ public final class TextEditorDemoScreen extends ImGuiScreen {
         this.parent = parent;
 
         dialog.setText("Hello ${player}, **thanks** for your *work*!\n"
-                + "__Underlined__, ~~gone~~, ==golden== and ||secret|| words wrap onto as many lines as they need.");
+                + "__Underlined__, ~~gone~~, ==magic== and ||secret|| words wrap onto as many lines as they need.");
         dialog.setCharacterLimit(LIMIT);
         dialog.setFrame(TextEditor.Frame.TEXTURED);
         dialog.setPlaceholder(Component.literal("What should it say?"));
@@ -159,7 +161,7 @@ public final class TextEditorDemoScreen extends ImGuiScreen {
         wrapButton("U", "__", unit);
         wrapButton("S", "~~", unit);
         wrapButton("?", "||", unit);
-        wrapButton("Gold", "==", unit);
+        wrapButton("Wave", "==", unit);
     }
 
     private void wrapButton(String label, String marker, float unit) {
