@@ -2,9 +2,13 @@ package com.macuguita.mod_assembler.client.impl;
 
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.Optional;
 
-//? if <26.1
+//? if >=26.1 {
+/*import com.macuguita.mod_assembler.client.impl.text.effect.TextEffectPipelines;
+*///?} else {
 import com.macuguita.mod_assembler.client.impl.text.effect.TextEffectShaders;
+//?}
 import com.macuguita.mod_assembler.client.api.ImGuiHudEvents;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.ImGuiScreenEvents;
@@ -13,14 +17,18 @@ import com.macuguita.mod_assembler.client.impl.font.ImGuiFontAtlas;
 import com.macuguita.mod_assembler.client.impl.gpu.GpuBackend;
 import com.macuguita.mod_assembler.client.impl.input.InputBlocker;
 import com.macuguita.mod_assembler.client.impl.input.TypedText;
+import com.macuguita.mod_assembler.client.impl.render.GuiCanvas;
 import com.macuguita.mod_assembler.client.impl.render.RenderAtlas;
 import com.macuguita.mod_assembler.client.impl.text.TextCache;
 import com.macuguita.mod_assembler.client.impl.theme.ImGuiThemeImpl;
+import com.macuguita.mod_assembler.client.impl.widget.PanelWindows;
+import com.macuguita.mod_assembler.client.impl.widget.Tooltips;
 import com.macuguita.mod_assembler.client.impl.window.WindowBackend;
 import imgui.ImDrawData;
 import imgui.ImGui;
 import imgui.ImGuiIO;
 import imgui.flag.ImGuiConfigFlags;
+import imgui.flag.ImGuiPopupFlags;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.jetbrains.annotations.ApiStatus;
@@ -74,18 +82,19 @@ public final class ImGuiBackend {
     // Called once Minecraft has rendered its frame, right before it is shown
     public static void renderFrame() {
         Minecraft mc = Minecraft.getInstance();
+        boolean reloading = mc.getOverlay() != null;
 
         // The overlay covers resource reloads
-        if (isReloading(mc)) {
+        if (reloading) {
             ImGuiFontAtlas.markReloaded();
             //? if <26.1
             TextEffectShaders.clear();
         }
 
-        Screen shown = currentScreen(mc);
+        Optional<Screen> shown = currentScreen(mc);
 
-        if (shown != null && !(shown instanceof ImGuiScreen) && !isReloading(mc)) {
-            getOrCreate().renderOverScreen(shown, partialTick(mc));
+        if (shown.isPresent() && !(shown.get() instanceof ImGuiScreen) && !reloading) {
+            getOrCreate().renderOverScreen(shown.get(), partialTick(mc));
             return;
         }
 
@@ -93,7 +102,7 @@ public final class ImGuiBackend {
 
         if (backend != null) backend.drewOverScreen = false;
 
-        if (shown instanceof ImGuiScreen screen) {
+        if (shown.isPresent() && shown.get() instanceof ImGuiScreen screen) {
             ImGuiBackend current = getOrCreate();
             current.window.captureInput();
             current.renderScreen(screen);
@@ -102,12 +111,35 @@ public final class ImGuiBackend {
 
         if (backend != null) backend.window.releaseInput();
 
-        if (isHudVisible(mc)) {
+        if (isHudVisible(mc, shown.isPresent(), reloading)) {
             getOrCreate().renderHud(partialTick(mc));
         } else {
             // Whatever is shown instead may change the fonts
             TextCache.clear();
         }
+    }
+
+    public static void shutdown() {
+        GuiCanvas.close();
+        RenderAtlas.close();
+        TextCache.close();
+        //? if >=26.1 {
+        /*TextEffectPipelines.close();
+        *///?} else {
+        TextEffectShaders.close();
+        //?}
+        InputBlocker.setOverScreen(false);
+
+        if (backend == null) return;
+
+        ImGuiBackend current = backend;
+        backend = null;
+        current.inFrame = false;
+        current.window.releaseInput();
+        current.window.close();
+        current.gpu.close();
+        GpuBackend.reset();
+        ImGui.destroyContext();
     }
 
     private static ImGuiBackend getOrCreate() {
@@ -116,29 +148,26 @@ public final class ImGuiBackend {
         return backend;
     }
 
-    @Nullable
-    private static Screen currentScreen(Minecraft mc) {
+    private static Optional<Screen> currentScreen(Minecraft mc) {
         //? if >=26.4 {
-        /*return mc.gui.screen();
+        /*return Optional.ofNullable(mc.gui.screen());
         *///?} else {
-        return mc.screen;
+        return Optional.ofNullable(mc.screen);
         //?}
     }
 
-    private static boolean isHudVisible(Minecraft mc) {
+    private static boolean isHudVisible(Minecraft mc, boolean hasScreen, boolean reloading) {
         //? if >=26.4 {
         /*boolean hidden = mc.gui.hud.isHidden();
         *///?} else {
         boolean hidden = mc.options.hideGui;
         //?}
 
-        return mc.level != null && currentScreen(mc) == null && !isReloading(mc) && !hidden;
+        return mc.level != null && !hasScreen && !reloading && !hidden;
     }
 
     public static float partialTick(Minecraft mc) {
-        //? if >=26.1 {
-        /*return mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-        *///?} elif >=1.21 {
+        //? if >=1.21 {
         return mc.getTimer().getGameTimeDeltaPartialTick(true);
         //?} else {
         /*return mc.getFrameTime();
@@ -147,6 +176,13 @@ public final class ImGuiBackend {
 
     public static boolean isEditingText() {
         return backend != null && backend.window.isCapturingInput() && ImGui.getIO().getWantTextInput();
+    }
+
+    public static boolean shouldKeepOpenOnEsc() {
+        if (isEditingText()) return true;
+
+        return backend != null && backend.window.isCapturingInput()
+                && ImGui.isPopupOpen("", ImGuiPopupFlags.AnyPopupId);
     }
 
     public static void requireFrame() {
@@ -159,11 +195,20 @@ public final class ImGuiBackend {
     private void renderScreen(ImGuiScreen screen) {
         ImGui.getIO().removeConfigFlags(HUD_CONFIG_FLAGS);
         beginFrame();
-        ImGuiTheme theme = Objects.requireNonNull(screen.theme(), "theme");
-        theme.push();
-        screen.renderImGui();
-        theme.pop();
-        endFrame();
+        ImGuiTheme theme = null;
+
+        try {
+            theme = Objects.requireNonNull(screen.theme(), "theme");
+            theme.push();
+
+            try {
+                screen.renderImGui();
+            } finally {
+                theme.pop();
+            }
+        } finally {
+            endFrame();
+        }
     }
 
     // Input is only taken from the screen while there is something of Dear ImGui's on it, known a frame late
@@ -187,8 +232,13 @@ public final class ImGuiBackend {
         }
 
         beginFrame();
-        ImGuiScreenEvents.RENDER.invoker().onRenderImGuiOverScreen(screen, partialTick);
-        drewOverScreen = endFrame();
+
+        try {
+            ImGuiScreenEvents.RENDER.invoker().onRenderImGuiOverScreen(screen, partialTick);
+        } finally {
+            drewOverScreen = endFrame();
+        }
+
         InputBlocker.setOverScreen(drewOverScreen && window.isCapturingInput());
 
         // The screen may change the fonts
@@ -198,8 +248,12 @@ public final class ImGuiBackend {
     private void renderHud(float partialTick) {
         ImGui.getIO().addConfigFlags(HUD_CONFIG_FLAGS);
         beginFrame();
-        ImGuiHudEvents.RENDER.invoker().onRenderImGuiHud(partialTick);
-        endFrame();
+
+        try {
+            ImGuiHudEvents.RENDER.invoker().onRenderImGuiHud(partialTick);
+        } finally {
+            endFrame();
+        }
     }
 
     private void beginFrame() {
@@ -207,6 +261,8 @@ public final class ImGuiBackend {
         window.newFrame();
         ImGuiFontAtlas.update(gpu);
         ImGui.newFrame();
+        PanelWindows.resetFrame();
+        Tooltips.resetFrame();
         RenderAtlas.beginFrame();
         TextCache.beginFrame();
         inFrame = true;
@@ -216,8 +272,8 @@ public final class ImGuiBackend {
     // Whether there was anything to draw
     private boolean endFrame() {
         TypedText.clear();
-        ImGui.render();
         inFrame = false;
+        ImGui.render();
         window.endFrame();
         ImDrawData drawData = ImGui.getDrawData();
 
@@ -228,13 +284,5 @@ public final class ImGuiBackend {
         gpu.render(drawData);
 
         return true;
-    }
-
-    private static boolean isReloading(Minecraft mc) {
-        //? if >=26.4 {
-        /*return mc.gui.overlay() != null;
-        *///?} else {
-        return mc.getOverlay() != null;
-        //?}
     }
 }

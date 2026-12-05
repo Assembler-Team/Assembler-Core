@@ -92,8 +92,9 @@ public record ImGuiButtonImpl(Component label, @Nullable String id, ResourceLoca
         float buttonHeight = height != null ? height : HEIGHT * pixel;
         float x = ImGui.getCursorScreenPosX();
         float y = ImGui.getCursorScreenPosY();
-        boolean clicked = ImGui.invisibleButton("##" + (id != null ? id : label.getString()), buttonWidth,
-                buttonHeight);
+        String rawId = id != null && !id.isEmpty() ? id : label.getString();
+        String buttonId = rawId.isEmpty() ? "##button" : "##" + rawId;
+        boolean clicked = ImGui.invisibleButton(buttonId, buttonWidth, buttonHeight);
         boolean off = Skin.isLastItemDisabled();
 
         if (!ImGui.isItemVisible()) return clicked;
@@ -105,12 +106,13 @@ public record ImGuiButtonImpl(Component label, @Nullable String id, ResourceLoca
         float labelWidth = buttonWidth;
 
         if (icon != null) {
-            float inset = (buttonHeight - ICON_SIZE * pixel) / 2.0F;
+            float iconSize = Math.min(ICON_SIZE * pixel, Math.min(buttonWidth, buttonHeight));
+            float inset = Math.max(0.0F, (buttonHeight - iconSize) / 2.0F);
             ImGuiSprite.of(icon)
                     .withAlpha(off ? DISABLED_ICON_OPACITY : 1.0F)
-                    .draw(drawList, x + inset, y + inset, ICON_SIZE * pixel, ICON_SIZE * pixel);
-            labelX += inset + ICON_SIZE * pixel;
-            labelWidth -= inset + ICON_SIZE * pixel;
+                    .draw(drawList, x + inset, y + inset, iconSize, iconSize);
+            labelX += inset + iconSize;
+            labelWidth -= inset + iconSize;
         }
 
         Skin.drawLabel(drawList, label, labelX, y, labelWidth, buttonHeight, off ? DISABLED_TEXT : TEXT);

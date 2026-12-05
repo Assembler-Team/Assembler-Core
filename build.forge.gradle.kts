@@ -165,12 +165,13 @@ tasks {
         filesMatching("META-INF/mods.toml") { expand(props) }
 
         val mixinJava = "JAVA_${requiredJava.majorVersion}"
+        inputs.property("java", mixinJava)
         filesMatching("*.mixins.json") {
             expand("java" to mixinJava)
-            filter { if (it == "{") """{ "refmap": "mod_assembler.refmap.json",""" else it }
+            filter { if (it.trim() == "{") """{ "refmap": "mod_assembler.refmap.json",""" else it }
         }
 
-        exclude("fabric.mod.json", "META-INF/neoforge.mods.toml")
+        exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "*.classtweaker", "**/.DS_Store")
     }
 
     jar {
@@ -188,7 +189,7 @@ tasks {
         val props = mapOf("license" to sc.properties["mod.license"])
         inputs.properties(props)
         filesMatching("META-INF/mods.toml") { expand(props) }
-        exclude("fabric.mod.json", "META-INF/neoforge.mods.toml")
+        exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "**/.DS_Store")
     }
 
     register<Copy>("buildAndCollect") {
@@ -261,7 +262,7 @@ publishing {
 
     publications {
         register<MavenPublication>("maven") {
-            groupId = "com.macuguita"
+            groupId = sc.properties["mod.group"]
             artifactId = "${sc.properties["mod.id"]}-forge"
             from(components["java"])
         }

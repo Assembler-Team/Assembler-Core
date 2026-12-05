@@ -108,7 +108,7 @@ dependencies {
 
     // Dear ImGui
     bundleImGui("io.github.spair:imgui-java-binding:${sc.properties["deps.imgui"]}")
-    bundleImGui("io.github.spair:imgui-java-lwjgl3:${sc.properties["deps.imgui"]}")
+    if (sc.current.parsed < "26.4") bundleImGui("io.github.spair:imgui-java-lwjgl3:${sc.properties["deps.imgui"]}")
     bundleImGui("io.github.spair:imgui-java-natives-windows:${sc.properties["deps.imgui"]}")
     bundleImGui("io.github.spair:imgui-java-natives-linux:${sc.properties["deps.imgui"]}")
     bundleImGui("io.github.spair:imgui-java-natives-macos:${sc.properties["deps.imgui"]}")
@@ -156,9 +156,10 @@ tasks {
         filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
 
         val mixinJava = "JAVA_${requiredJava.majorVersion}"
+        inputs.property("java", mixinJava)
         filesMatching("*.mixins.json") { expand("java" to mixinJava) }
 
-        exclude("fabric.mod.json", "META-INF/mods.toml", "pack.mcmeta")
+        exclude("fabric.mod.json", "META-INF/mods.toml", "pack.mcmeta", "*.classtweaker", "**/.DS_Store")
     }
 
     named("createMinecraftArtifacts") {
@@ -172,7 +173,7 @@ tasks {
         val props = mapOf("license" to sc.properties["mod.license"])
         inputs.properties(props)
         filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
-        exclude("fabric.mod.json", "META-INF/mods.toml", "pack.mcmeta")
+        exclude("fabric.mod.json", "META-INF/mods.toml", "pack.mcmeta", "**/.DS_Store")
     }
 
     register<Copy>("buildAndCollect") {
@@ -245,7 +246,7 @@ publishing {
 
     publications {
         register<MavenPublication>("maven") {
-            groupId = "com.macuguita"
+            groupId = sc.properties["mod.group"]
             artifactId = "${sc.properties["mod.id"]}-neoforge"
             from(components["java"])
         }

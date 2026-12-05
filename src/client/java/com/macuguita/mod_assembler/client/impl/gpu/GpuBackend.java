@@ -57,6 +57,12 @@ public interface GpuBackend {
     // Replaces the font texture of Dear ImGui with one in full color. False if the graphics card refused it
     boolean uploadColorFonts(ImFontAtlas atlas);
 
+    default void close() {}
+
+    static void reset() {
+        Holder.backend = null;
+    }
+
     final class Holder {
         @Nullable
         private static GpuBackend backend;

@@ -8,12 +8,22 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 
 import com.macuguita.mod_assembler.api.text.TextEffect;
-import com.macuguita.mod_assembler.client.mixin.RenderTypeInvoker;
+import com.macuguita.mod_assembler.client.mixin.RenderTypeAccessor;
 import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
+import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.blaze3d.shaders.ShaderType;
+import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.systems.GpuDevice;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.logging.LogUtils;
@@ -27,31 +37,13 @@ import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryStack;
 import org.slf4j.Logger;
 //? if >=26.4 {
-/^import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.device.GpuDevice;
-import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
-import com.mojang.renderpearl.api.pipeline.BlendFunction;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.CompareOp;
-import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+/^import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
-import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.api.pipeline.UniformType;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.RenderPassLayouts;
 ^///?} else {
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.platform.CompareOp;
-import com.mojang.blaze3d.shaders.ShaderType;
-import com.mojang.blaze3d.shaders.UniformType;
-import com.mojang.blaze3d.systems.GpuDevice;
-import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.RenderPipelines;
 //?}
@@ -74,9 +66,10 @@ public final class TextEffectPipelines {
     private static final String INCLUDES = "//!includes";
     // The time of effects starts over after this long, before it loses precision
     private static final long TIME_SPAN_MILLIS = 3_600_000L;
+    private static final int MAX_PROGRAMS = 256;
 
     // The textures of Minecraft's text render types, which do not tell them themselves
-    private static final Map<RenderType, Font> FONTS = new IdentityHashMap<>();
+    private static final Map<RenderType, Font> FONTS = new WeakHashMap<>();
     private static final Map<Program, Optional<RenderPipeline>> PIPELINES = new HashMap<>();
     private static final Map<Use, RenderType> TYPES = new HashMap<>();
     @Nullable
@@ -95,16 +88,25 @@ public final class TextEffectPipelines {
     // Where text is drawn, which each need depth handled their own way
     private enum Place { SCREEN, WORLD, SEE_THROUGH, POLYGON_OFFSET }
 
-    private record Font(ResourceLocation texture, boolean intensity, Place place) {}
+    private record Font(ResourceLocation texture, TextEffectSources.FontKind fontKind, Place place) {}
 
-    private record Program(List<TextEffect> effects, Place place, boolean intensity) {}
+    private record Program(List<TextEffect> effects, Place place, TextEffectSources.FontKind fontKind) {}
 
     private record Use(RenderType base, List<TextEffect> effects) {}
 
-    public static void register(GlyphRenderTypes types, ResourceLocation texture, boolean intensity) {
-        FONTS.put(types.normal(), new Font(texture, intensity, Place.WORLD));
-        FONTS.put(types.seeThrough(), new Font(texture, intensity, Place.SEE_THROUGH));
-        FONTS.put(types.polygonOffset(), new Font(texture, intensity, Place.POLYGON_OFFSET));
+    public static void registerIntensity(GlyphRenderTypes types, ResourceLocation texture) {
+        register(types, texture, TextEffectSources.FontKind.INTENSITY);
+    }
+
+    public static void registerColor(GlyphRenderTypes types, ResourceLocation texture) {
+        register(types, texture, TextEffectSources.FontKind.COLOR);
+    }
+
+    private static void register(GlyphRenderTypes types, ResourceLocation texture,
+            TextEffectSources.FontKind fontKind) {
+        FONTS.put(types.normal(), new Font(texture, fontKind, Place.WORLD));
+        FONTS.put(types.seeThrough(), new Font(texture, fontKind, Place.SEE_THROUGH));
+        FONTS.put(types.polygonOffset(), new Font(texture, fontKind, Place.POLYGON_OFFSET));
     }
 
     // The type itself if the effects cannot be compiled
@@ -118,13 +120,9 @@ public final class TextEffectPipelines {
 
         if (type != null) return type;
 
-        type = pipeline(new Program(effects, font.place(), font.intensity()))
-                .map(pipeline -> RenderTypeInvoker.mod_assembler$create("mod_assembler_text_effect",
-                        //? if >=26.4 {
-                        /^RenderSetup.nonOitBuilder(pipeline)
-                        ^///?} else {
+        type = pipeline(new Program(effects, font.place(), font.fontKind()))
+                .map(pipeline -> RenderTypeAccessor.mod_assembler$create("mod_assembler_text_effect",
                         RenderSetup.builder(pipeline)
-                        //?}
                                 .withTexture("Sampler0", font.texture())
                                 .useLightmap()
                                 .createRenderSetup()))
@@ -137,23 +135,30 @@ public final class TextEffectPipelines {
     // For the text of screens, which is not drawn through render types
     //? if >=26.4 {
     /^public static GuiPipeline screenPipeline(GuiPipeline base, List<TextEffect> effects) {
-        return pipeline(new Program(effects, Place.SCREEN, base == GuiPipeline.TEXT_GRAYSCALE))
+        TextEffectSources.FontKind fontKind = base == GuiPipeline.TEXT_GRAYSCALE
+                ? TextEffectSources.FontKind.INTENSITY
+                : TextEffectSources.FontKind.COLOR;
+
+        return pipeline(new Program(effects, Place.SCREEN, fontKind))
                 .map(pipeline -> SCREEN_PIPELINES.computeIfAbsent(pipeline, made -> GuiPipeline.of(() -> made)))
                 .orElse(base);
     }
 
-    // The source of a shader of effects, or null for any other shader
-    @Nullable
-    public static String source(ResourceLocation id, ShaderType type) {
+    // The source of a shader of effects, or empty for any other shader
+    public static Optional<String> source(ResourceLocation id, ShaderType type) {
         Sources sources = SOURCES.get(id);
 
-        if (sources == null) return null;
+        if (sources == null) return Optional.empty();
 
-        return type == ShaderType.VERTEX ? sources.vertex() : sources.fragment();
+        return Optional.of(type == ShaderType.VERTEX ? sources.vertex() : sources.fragment());
     }
     ^///?} else {
     public static RenderPipeline screenPipeline(RenderPipeline base, List<TextEffect> effects) {
-        return pipeline(new Program(effects, Place.SCREEN, base == RenderPipelines.GUI_TEXT_INTENSITY))
+        TextEffectSources.FontKind fontKind = base == RenderPipelines.GUI_TEXT_INTENSITY
+                ? TextEffectSources.FontKind.INTENSITY
+                : TextEffectSources.FontKind.COLOR;
+
+        return pipeline(new Program(effects, Place.SCREEN, fontKind))
                 .orElse(base);
     }
     //?}
@@ -178,14 +183,33 @@ public final class TextEffectPipelines {
     public static void clear() {
         PIPELINES.clear();
         TYPES.clear();
-        //? if >=26.4
-        //SCREEN_PIPELINES.clear();
+        //? if >=26.4 {
+        /^SOURCES.clear();
+        SCREEN_PIPELINES.clear();
+        ^///?}
+    }
+
+    public static void close() {
+        clear();
+        FONTS.clear();
+
+        if (time != null) {
+            time.close();
+            time = null;
+        }
     }
 
     private static Optional<RenderPipeline> pipeline(Program program) {
         Optional<RenderPipeline> pipeline = PIPELINES.get(program);
 
         if (pipeline == null) {
+            if (PIPELINES.size() >= MAX_PROGRAMS) {
+                LOGGER.warn("Reached text effect pipeline cache limit ({}); skipping {}", MAX_PROGRAMS,
+                        program.effects());
+
+                return Optional.empty();
+            }
+
             pipeline = compile(program);
             PIPELINES.put(program, pipeline);
         }
@@ -246,7 +270,7 @@ public final class TextEffectPipelines {
 
         try {
             String code = TextEffectSources.code(program.effects(), "#define SHADOW_PASS (shadowFlag > 0.5)\n",
-                    program.intensity());
+                    program.fontKind());
             // See-through text is not darkened by the light around it
             String light = program.place() == Place.SEE_THROUGH ? "#define FULL_BRIGHT\n" : "";
             String vertex = template("text.vsh",
@@ -261,6 +285,8 @@ public final class TextEffectPipelines {
             if (RenderSystem.getCompiledPipelineNullable(pipeline, layout.subpass(0)) != null) {
                 return Optional.of(pipeline);
             }
+
+            SOURCES.remove(name);
             ^///?} else {
             if (device.precompilePipeline(pipeline, (id, type) -> type == ShaderType.VERTEX ? vertex : fragment)
                     .isValid()) {
@@ -289,7 +315,7 @@ public final class TextEffectPipelines {
         //?}
 
         return TextEffectSources.read(TextEffectSources.library(file))
-                .replace("#version 150", header)
+                .replaceFirst("#version 150(?: core)?", header)
                 .replace(INCLUDES, includes);
     }
 
@@ -299,7 +325,7 @@ public final class TextEffectPipelines {
         ^///?} else {
         // Sources handed to the device are not searched for imports, so Minecraft's are put in here
         return TextEffectSources.read(ResourceLocation.fromNamespaceAndPath("minecraft", "shaders/include/" + name + ".glsl"))
-                .replaceFirst("#version [0-9]+", "") + "\n";
+                .replaceFirst("#version [0-9]+(?: core)?", "") + "\n";
         //?}
     }
 }

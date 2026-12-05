@@ -12,9 +12,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GLCapabilities;
@@ -31,6 +34,7 @@ final class GlGpuBackend implements GpuBackend {
     private static final String GLSL_VERSION = "#version 150";
     // Shows a texture with a single channel as white of that opacity
     private static final int[] ALPHA_AS_WHITE = {GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_RED};
+    private static final ByteBuffer PREVIOUS_COLOR_MASK = BufferUtils.createByteBuffer(4);
 
     private final ImGuiImplGl3 glBackend = new ImGuiImplGl3();
     // The font texture uploaded here, or 0 while the backend's own is in use
@@ -51,15 +55,27 @@ final class GlGpuBackend implements GpuBackend {
 
     @Override
     public void render(ImDrawData drawData) {
-        // The GL backend restores its own state, but not the framebuffer
+        // The GL backend restores most of its own state, but not the framebuffer, color mask or logic op
         int previousFramebuffer = GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        GL11.glGetBooleanv(GL11.GL_COLOR_WRITEMASK, PREVIOUS_COLOR_MASK);
+        boolean logicOp = GL11.glIsEnabled(GL11.GL_COLOR_LOGIC_OP);
+
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, 0);
+        GL11.glColorMask(true, true, true, true);
+        if (logicOp) GL11.glDisable(GL11.GL_COLOR_LOGIC_OP);
         //? if >=26.1
         //PixelFiltering.apply();
-        glBackend.renderDrawData(drawData);
-        //? if >=26.1
-        //PixelFiltering.restore();
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousFramebuffer);
+
+        try {
+            glBackend.renderDrawData(drawData);
+        } finally {
+            //? if >=26.1
+            //PixelFiltering.restore();
+            if (logicOp) GL11.glEnable(GL11.GL_COLOR_LOGIC_OP);
+            GL11.glColorMask(PREVIOUS_COLOR_MASK.get(0) != 0, PREVIOUS_COLOR_MASK.get(1) != 0,
+                    PREVIOUS_COLOR_MASK.get(2) != 0, PREVIOUS_COLOR_MASK.get(3) != 0);
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousFramebuffer);
+        }
     }
 
     @Override
@@ -102,37 +118,64 @@ final class GlGpuBackend implements GpuBackend {
         deleteFonts();
 
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int previousUnpackBuffer = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
         int previousAlignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
         int previousRowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
         int previousSkippedPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
         int previousSkippedRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
-        setUnpacking(1, 0, 0, 0);
 
-        fonts = GL11.glGenTextures();
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, fonts);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 0);
-        GL11.glTexParameteriv(GL11.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_RGBA, ALPHA_AS_WHITE);
-        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R8, width, height, 0, GL11.GL_RED, GL11.GL_UNSIGNED_BYTE,
-                pixels);
+        try {
+            GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
+            setUnpacking(1, 0, 0, 0);
 
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
-        setUnpacking(previousAlignment, previousRowLength, previousSkippedPixels, previousSkippedRows);
+            fonts = GL11.glGenTextures();
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, fonts);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 0);
+            GL11.glTexParameteriv(GL11.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_RGBA, ALPHA_AS_WHITE);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R8, width, height, 0, GL11.GL_RED,
+                    GL11.GL_UNSIGNED_BYTE, pixels);
+        } finally {
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
+            setUnpacking(previousAlignment, previousRowLength, previousSkippedPixels, previousSkippedRows);
+            GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, previousUnpackBuffer);
+        }
+
         atlas.setTexID(fonts);
         // The pixels are on the graphics card now
         atlas.clearTexData();
 
-        return GL11.glGetError() == GL11.GL_NO_ERROR;
+        return drainErrors();
     }
 
     @Override
     public boolean uploadColorFonts(ImFontAtlas atlas) {
         deleteFonts();
-        glBackend.destroyFontsTexture();
-        glBackend.createFontsTexture();
+        int previousUnpackBuffer = GL11.glGetInteger(GL21.GL_PIXEL_UNPACK_BUFFER_BINDING);
+        int previousAlignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+        int previousRowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
+        int previousSkippedPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
+        int previousSkippedRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
 
-        return GL11.glGetError() == GL11.GL_NO_ERROR;
+        try {
+            GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
+            setUnpacking(4, 0, 0, 0);
+            glBackend.destroyFontsTexture();
+            glBackend.createFontsTexture();
+        } finally {
+            setUnpacking(previousAlignment, previousRowLength, previousSkippedPixels, previousSkippedRows);
+            GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, previousUnpackBuffer);
+        }
+
+        return drainErrors();
+    }
+
+    @Override
+    public void close() {
+        deleteFonts();
+        glBackend.shutdown();
+        GlStraightAlphaTexture.closeShared();
     }
 
     // The backend keeps the texture it made at the start, unused: without one, it would build its own again on the next
@@ -144,7 +187,17 @@ final class GlGpuBackend implements GpuBackend {
         }
 
         // Only errors of the upload that follows are of interest
-        GL11.glGetError();
+        drainErrors();
+    }
+
+    private static boolean drainErrors() {
+        boolean clean = true;
+
+        while (GL11.glGetError() != GL11.GL_NO_ERROR) {
+            clean = false;
+        }
+
+        return clean;
     }
 
     private static void setUnpacking(int alignment, int rowLength, int skippedPixels, int skippedRows) {

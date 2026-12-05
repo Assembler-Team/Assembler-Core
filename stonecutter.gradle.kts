@@ -25,14 +25,71 @@ stonecutter parameters {
     }
 
     replacements {
-        // 1.20.1 only has the constructor
+        // 1.20.1 only has the ResourceLocation constructor
         regex(current.parsed < "1.21") {
-            replace("ResourceLocation\\.fromNamespaceAndPath\\(", "new ResourceLocation(")
-            reverse("new ResourceLocation\\(", "ResourceLocation.fromNamespaceAndPath(")
+            replace(
+                "ResourceLocation\\.fromNamespaceAndPath\\(", "new ResourceLocation(",
+                "new ResourceLocation\\(", "ResourceLocation.fromNamespaceAndPath("
+            )
         }
 
-        string(current.parsed >= "1.21.11") {
-            replace("ResourceLocation", "Identifier")
+        // Backported GUI sprite metadata: on 1.20.1, rewrite vanilla FQCNs to our backport classes.
+        // Direction matches the `//? if <1.20.2` mask on the files in client/impl/backport.
+        string(current.parsed < "1.20.2") {
+            replace(
+                "net.minecraft.client.resources.metadata.gui.GuiSpriteScaling",
+                "com.macuguita.mod_assembler.client.impl.backport.GuiSpriteScaling"
+            )
+            replace(
+                "net.minecraft.client.resources.metadata.gui.GuiMetadataSection",
+                "com.macuguita.mod_assembler.client.impl.backport.GuiMetadataSection"
+            )
+        }
+
+        string(current.parsed >= "1.21.2") {
+            replace(".getPixelRGBA(", ".getPixel(")
+            replace(".getTimer()", ".getDeltaTracker()")
+        }
+
+        regex(current.parsed >= "1.21.11") {
+            replace("\\bResourceLocation\\b", "Identifier", "\\bIdentifier\\b", "ResourceLocation")
+        }
+
+        regex(current.parsed >= "26.1") {
+            replace("\\bGuiGraphics\\b", "GuiGraphicsExtractor", "\\bGuiGraphicsExtractor\\b", "GuiGraphics")
+            replace("\\brenderBackground\\(", "extractBackground(", "\\bextractBackground\\(", "renderBackground(")
+        }
+
+        string(current.parsed >= "26.1") {
+            replace(
+                "net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper",
+                "net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper"
+            )
+            replace("KeyBindingHelper.registerKeyBinding", "KeyMappingHelper.registerKeyMapping")
+        }
+
+        regex(current.parsed >= "26.4") {
+            replace("(?<!\\.gui)\\.setScreen\\(", ".gui.setScreen(", "\\.gui\\.setScreen\\(", ".setScreen(")
+        }
+
+        string(current.parsed >= "26.4") {
+            replace(".getOverlay()", ".gui.overlay()")
+            replace(".gameRenderer.getLighting()", ".gameRenderer.lighting()")
+            replace(".gameRenderer.getFeatureRenderDispatcher()", ".gameRenderer.featureRenderDispatcher()")
+            replace("createForIntensityTexture", "createForGrayscaleTexture")
+            replace("RenderSetup.builder(", "RenderSetup.nonOitBuilder(")
+            replace("InputConstants.Type.KEYSYM", "InputConstants.Type.KEYBOARD")
+            // Blaze3D classes moved into RenderPearl in 26.4 (semicolon-terminated to avoid prefix collisions like GpuBufferSlice)
+            replace("com.mojang.blaze3d.buffers.GpuBuffer;", "com.mojang.renderpearl.api.buffers.GpuBuffer;")
+            replace("com.mojang.blaze3d.systems.RenderPass;", "com.mojang.renderpearl.api.commands.RenderPass;")
+            replace("com.mojang.blaze3d.systems.GpuDevice;", "com.mojang.renderpearl.api.device.GpuDevice;")
+            replace("com.mojang.blaze3d.pipeline.BlendFunction;", "com.mojang.renderpearl.api.pipeline.BlendFunction;")
+            replace("com.mojang.blaze3d.pipeline.ColorTargetState;", "com.mojang.renderpearl.api.pipeline.ColorTargetState;")
+            replace("com.mojang.blaze3d.platform.CompareOp;", "com.mojang.renderpearl.api.pipeline.CompareOp;")
+            replace("com.mojang.blaze3d.pipeline.DepthStencilState;", "com.mojang.renderpearl.api.pipeline.DepthStencilState;")
+            replace("com.mojang.blaze3d.shaders.ShaderType;", "com.mojang.renderpearl.api.pipeline.ShaderType;")
+            replace("com.mojang.blaze3d.shaders.UniformType;", "com.mojang.renderpearl.api.pipeline.UniformType;")
+            replace("com.mojang.blaze3d.textures.GpuTextureView;", "com.mojang.renderpearl.api.textures.GpuTextureView;")
         }
     }
 
@@ -44,14 +101,14 @@ publishMods {
     val token: String? = env.fetchOrNull("GITHUB_TOKEN")
     dryRun = token == null || sc.properties.getAs<Boolean>("publish.dry_run")
 
-    type = ReleaseType.STABLE
+    type = ReleaseType.of(sc.properties["publish.status"])
     version = sc.properties["mod.version"]
     displayName = "${sc.properties["mod.name"]} ${sc.properties["mod.version"]}"
     changelog = providers.fileContents(layout.projectDirectory.file("CHANGELOG-latest.md")).asText
 
     github {
         accessToken = token
-        repository = "Owner/Repository"
+        repository = "Assembler-Team/Mod-Assembler"
         commitish = "main"
         tagName = "v${sc.properties["mod.version"]}"
         allowEmptyFiles = true

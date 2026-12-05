@@ -4,12 +4,7 @@ import com.macuguita.mod_assembler.client.api.theme.ImGuiTheme;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiWidgets;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.input.TypedText;
-
-//? if >=26.1 {
-/*import net.minecraft.client.gui.GuiGraphicsExtractor;
-*///?} else {
 import net.minecraft.client.gui.GuiGraphics;
-//?}
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -31,8 +26,8 @@ import net.minecraft.network.chat.Component;
  *
  * <p>ImGui positions and sizes are in window coordinates, so they are not affected by Minecraft's GUI scale. ImGui is
  * drawn on top of everything Minecraft renders. Minecraft still receives the input too, as it does for any screen,
- * except that Escape does not close the screen while an ImGui text field is being edited. To draw over screens that are
- * not an instance of this class, see {@link ImGuiScreenEvents}.
+ * except that Escape does not close the screen while an ImGui text field or popup is active. To draw over screens that
+ * are not an instance of this class, see {@link ImGuiScreenEvents}.
  *
  * <p>Like other screens, this one blurs or darkens the world behind it and pauses a singleplayer game. For a tool used
  * while watching the world, return false from {@link #drawsBackground()} and from {@code isPauseScreen()}.
@@ -93,13 +88,8 @@ public abstract class ImGuiScreen extends Screen {
 
     //? if >=26.4 {
     /*@Override
-    public void extractBackground(GuiGraphicsExtractor graphics) {
-        if (!showsWorld()) super.extractBackground(graphics);
-    }
-    *///?} elif >=26.1 {
-    /*@Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        if (!showsWorld()) super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void renderBackground(GuiGraphics graphics) {
+        if (!showsWorld()) super.renderBackground(graphics);
     }
     *///?} elif >=1.20.2 {
     @Override
@@ -118,6 +108,6 @@ public abstract class ImGuiScreen extends Screen {
 
     @Override
     public boolean shouldCloseOnEsc() {
-        return !ImGuiBackend.isEditingText();
+        return !ImGuiBackend.shouldKeepOpenOnEsc();
     }
 }

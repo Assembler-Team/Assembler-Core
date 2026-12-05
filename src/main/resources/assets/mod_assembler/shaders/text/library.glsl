@@ -18,7 +18,10 @@ struct Glyph {
 
 // The letter at a point, transparent outside of it
 vec4 glyphTexel(Glyph glyph, vec2 at) {
-    if (any(lessThan(at, vec2(0.0))) || any(greaterThanEqual(at, glyph.size))) return vec4(0.0);
+    if (any(lessThanEqual(glyph.size, vec2(0.0)))
+            || !(at.x >= 0.0 && at.y >= 0.0 && at.x < glyph.size.x && at.y < glyph.size.y)) {
+        return vec4(0.0);
+    }
 
     return sampleFont(mix(glyph.uv.xy, glyph.uv.zw, at / glyph.size));
 }

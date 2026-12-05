@@ -44,6 +44,7 @@ public final class TextEffectShaders {
     private static final long TIME_SPAN_MILLIS = 3_600_000L;
     // Text that changes size gets a render type per size, so they are dropped now and then
     private static final int MAX_TYPES = 256;
+    private static final int MAX_SHADERS = 256;
     private static final String JSON = """
             {
                 "vertex": "%1$s",
@@ -69,9 +70,11 @@ public final class TextEffectShaders {
     private static final Map<Use, RenderType> TYPES = new HashMap<>();
     private static int made;
 
+    public enum Pass { GLYPH, SHADOW }
+
     private TextEffectShaders() {}
 
-    private record Program(List<TextEffect> effects, boolean shadow, boolean intensity) {}
+    private record Program(List<TextEffect> effects, Pass pass, TextEffectSources.FontKind fontKind) {}
 
     private record Use(RenderType base, Program program, float pixelWidth, float pixelHeight) {}
 
@@ -88,11 +91,17 @@ public final class TextEffectShaders {
     }
 
     // The type itself if the effects cannot be compiled
-    public static RenderType renderType(RenderType base, List<TextEffect> effects, boolean shadow, Matrix4f pose) {
+    public static RenderType renderType(RenderType base, List<TextEffect> effects, Pass pass, Matrix4f pose) {
         // TrueType fonts keep opacity in the red channel
-        Program program = new Program(effects, shadow, base.toString().contains("text_intensity"));
+        TextEffectSources.FontKind fontKind = base.toString().contains("text_intensity")
+                ? TextEffectSources.FontKind.INTENSITY
+                : TextEffectSources.FontKind.COLOR;
+        Program program = new Program(effects, pass, fontKind);
         // Room can only be made around letters of upright text, where a font pixel has a size along each axis
-        boolean upright = pose.m00() > 0.0F && pose.m11() > 0.0F && pose.m01() == 0.0F && pose.m10() == 0.0F;
+        boolean upright = pose.m00() > 0.0F && pose.m11() > 0.0F
+                && pose.m01() == 0.0F && pose.m10() == 0.0F
+                && pose.m02() == 0.0F && pose.m12() == 0.0F
+                && pose.m20() == 0.0F && pose.m21() == 0.0F;
         Use use = new Use(base, program, upright ? pose.m00() : 0.0F, upright ? pose.m11() : 0.0F);
         RenderType type = TYPES.get(use);
 
@@ -101,6 +110,12 @@ public final class TextEffectShaders {
         Optional<ShaderInstance> shader = SHADERS.get(program);
 
         if (shader == null) {
+            if (SHADERS.size() >= MAX_SHADERS) {
+                LOGGER.warn("Reached text effect shader cache limit ({}); skipping {}", MAX_SHADERS, effects);
+
+                return base;
+            }
+
             shader = compile(program);
             SHADERS.put(program, shader);
         }
@@ -122,13 +137,17 @@ public final class TextEffectShaders {
         TYPES.clear();
     }
 
+    public static void close() {
+        clear();
+    }
+
     private static Optional<ShaderInstance> compile(Program program) {
         // Minecraft keeps programs by name, so a name is never used twice
         String name = "mod_assembler_text_effect_" + made++;
 
         try {
             String code = TextEffectSources.code(program.effects(),
-                    "const bool SHADOW_PASS = " + program.shadow() + ";\n", program.intensity());
+                    "const bool SHADOW_PASS = " + (program.pass() == Pass.SHADOW) + ";\n", program.fontKind());
             Map<String, String> files = Map.of(
                     name + ".json", String.format(JSON, name),
                     name + ".vsh", TextEffectSources.read(TextEffectSources.library("text.vsh")),

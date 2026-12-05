@@ -8,20 +8,15 @@ import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.render.GuiCanvas;
 import imgui.ImDrawList;
 import imgui.ImGui;
-//? if >=26.1 {
-/*import net.minecraft.client.gui.GuiGraphicsExtractor;
-*///?} else {
 import net.minecraft.client.gui.GuiGraphics;
-//?}
 
 /**
  * Shows in Dear ImGui whatever you draw the way Minecraft's screens draw, such as a model that another mod renders into
  * its own screens.
  *
- * <p>The painter draws with Minecraft's own graphics object, which is {@code GuiGraphics} before Minecraft 26.1 and
- * {@code GuiGraphicsExtractor} from then on. It draws in GUI units, with the top left corner of the area at 0, 0, onto
- * nothing: what it leaves empty shows what is behind the image, and what it draws outside the area is cut off. The
- * result is only a picture, so clicks and hovering are for Dear ImGui to handle.
+ * <p>The painter draws with Minecraft's own {@link GuiGraphics}. It draws in GUI units, with the top left corner of the
+ * area at 0, 0, onto nothing: what it leaves empty shows what is behind the image, and what it draws outside the area
+ * is cut off. The result is only a picture, so clicks and hovering are for Dear ImGui to handle.
  *
  * <p>Usage, inside an ImGui frame, every frame:
  * <pre>
@@ -39,7 +34,8 @@ public final class ImGuiCanvas {
      * @param width   the width in ImGui coordinates, of which no more than the width of the window is shown
      * @param height  the height in ImGui coordinates, of which no more than the height of the window is shown
      * @param painter draws the picture; not called while the widget is out of view
-     * @throws IllegalStateException if called outside an ImGui frame
+     * @throws IllegalArgumentException if {@code width} or {@code height} is not finite and positive
+     * @throws IllegalStateException    if called outside an ImGui frame
      */
     public static void image(float width, float height, Painter painter) {
         requireArea(width, height, painter);
@@ -61,7 +57,8 @@ public final class ImGuiCanvas {
      * @param width    the width in ImGui coordinates, of which no more than the width of the window is shown
      * @param height   the height in ImGui coordinates, of which no more than the height of the window is shown
      * @param painter  draws the picture
-     * @throws IllegalStateException if called outside an ImGui frame
+     * @throws IllegalArgumentException if {@code width} or {@code height} is not finite and positive
+     * @throws IllegalStateException    if called outside an ImGui frame
      */
     public static void draw(ImDrawList drawList, float x, float y, float width, float height, Painter painter) {
         Objects.requireNonNull(drawList, "drawList");
@@ -94,10 +91,6 @@ public final class ImGuiCanvas {
          * @param width    the width of the area in GUI units
          * @param height   the height of the area in GUI units
          */
-        //? if >=26.1 {
-        /*void paint(GuiGraphicsExtractor graphics, int width, int height);
-        *///?} else {
         void paint(GuiGraphics graphics, int width, int height);
-        //?}
     }
 }

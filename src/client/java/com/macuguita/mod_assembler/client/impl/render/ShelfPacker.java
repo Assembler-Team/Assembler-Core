@@ -17,6 +17,8 @@ public final class ShelfPacker {
     public record Position(int x, int y) {}
 
     public Optional<Position> add(int width, int height, int size) {
+        if (width <= 0 || height <= 0 || size <= 0) return Optional.empty();
+
         boolean newRow = nextX + width > size;
         int x = newRow ? 0 : nextX;
         int y = newRow ? nextY + rowHeight : nextY;

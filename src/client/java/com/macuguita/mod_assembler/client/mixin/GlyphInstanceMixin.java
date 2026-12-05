@@ -11,7 +11,6 @@ import com.macuguita.mod_assembler.client.impl.text.effect.TextEffectPipelines;
 import com.macuguita.mod_assembler.client.impl.text.effect.TextEffectVertices;
 import com.macuguita.mod_assembler.impl.text.effect.StyleEffects;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.network.chat.Style;
 import org.joml.Matrix4fc;
@@ -33,7 +32,7 @@ class GlyphInstanceMixin {
     @ModifyReturnValue(
             method = "renderType(Lnet/minecraft/client/gui/Font$DisplayMode;)Lnet/minecraft/client/renderer/rendertype/RenderType;",
             at = @At("RETURN"))
-    private RenderType mod_assembler$effectType(RenderType type, Font.DisplayMode mode) {
+    private RenderType mod_assembler$effectType(RenderType type) {
         List<TextEffect> effects = StyleEffects.of(style);
 
         // The type already is that of the mode, and every mode takes the effects, as name tags draw their text in two
@@ -54,12 +53,18 @@ class GlyphInstanceMixin {
     @WrapMethod(method = "render")
     private void mod_assembler$markVertices(Matrix4fc pose, VertexConsumer buffer, int light, boolean flat,
             Operation<Void> original) {
-        TextEffectVertices.setMarking(!StyleEffects.of(style).isEmpty());
+        if (StyleEffects.of(style).isEmpty()) {
+            original.call(pose, buffer, light, flat);
+
+            return;
+        }
+
+        TextEffectVertices.beginMarking();
 
         try {
             original.call(pose, buffer, light, flat);
         } finally {
-            TextEffectVertices.setMarking(false);
+            TextEffectVertices.endMarking();
         }
     }
 }

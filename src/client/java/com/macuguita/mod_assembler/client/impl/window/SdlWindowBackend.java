@@ -97,8 +97,11 @@ public final class SdlWindowBackend implements WindowBackend {
     private void returnCursor() {
         if (shownCursor == ImGuiMouseCursor.COUNT) return;
 
+        int previous = shownCursor;
         shownCursor = ImGuiMouseCursor.COUNT;
-        SDLMouse.SDL_ShowCursor();
+
+        if (previous == ImGuiMouseCursor.None) SDLMouse.SDL_ShowCursor();
+
         SDLMouse.SDL_SetCursor(SDLMouse.SDL_GetDefaultCursor());
     }
 
@@ -151,20 +154,37 @@ public final class SdlWindowBackend implements WindowBackend {
         }
     }
 
+    @Override
+    public void close() {
+        releaseInput();
+
+        for (int i = 0; i < cursors.length; i++) {
+            if (cursors[i] != 0L) {
+                SDLMouse.SDL_DestroyCursor(cursors[i]);
+                cursors[i] = 0L;
+            }
+        }
+    }
+
     private void showCursor(int cursor) {
-        if (cursor == shownCursor) return;
-
-        shownCursor = cursor;
-
         if (cursor < 0) {
+            if (shownCursor == ImGuiMouseCursor.None) return;
+
+            shownCursor = ImGuiMouseCursor.None;
             SDLMouse.SDL_HideCursor();
             return;
         }
 
-        if (cursors[cursor] == 0L) cursors[cursor] = SDLMouse.SDL_CreateSystemCursor(systemCursor(cursor));
+        int clamped = cursor < ImGuiMouseCursor.COUNT ? cursor : ImGuiMouseCursor.Arrow;
+
+        if (clamped == shownCursor) return;
+
+        shownCursor = clamped;
+
+        if (cursors[clamped] == 0L) cursors[clamped] = SDLMouse.SDL_CreateSystemCursor(systemCursor(clamped));
 
         SDLMouse.SDL_ShowCursor();
-        SDLMouse.SDL_SetCursor(cursors[cursor] != 0L ? cursors[cursor] : SDLMouse.SDL_GetDefaultCursor());
+        SDLMouse.SDL_SetCursor(cursors[clamped] != 0L ? cursors[clamped] : SDLMouse.SDL_GetDefaultCursor());
     }
 
     private static int systemCursor(int cursor) {

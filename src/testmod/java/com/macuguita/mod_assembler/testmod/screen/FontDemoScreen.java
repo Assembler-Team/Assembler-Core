@@ -32,6 +32,7 @@ public final class FontDemoScreen extends ImGuiScreen {
 
     private final Screen parent;
     private final ImString typed = new ImString(SAMPLE, TEXT_CAPACITY);
+    private boolean fallbackChecked;
 
     public FontDemoScreen(Screen parent) {
         super(Component.translatable("screen.mod_assembler_testmod.fonts"));
@@ -39,7 +40,11 @@ public final class FontDemoScreen extends ImGuiScreen {
     }
 
     // Fallbacks affect every interface, so this one is only added where the file exists
-    static void addFallback() {
+    private void ensureFallback() {
+        if (fallbackChecked) return;
+
+        fallbackChecked = true;
+
         if (Minecraft.getInstance().getResourceManager().getResource(FALLBACK).isPresent()) {
             // Only the common characters, as all of a Chinese font take much video memory
             ImGuiFont.addFallback(FALLBACK, ImGui.getIO().getFonts().getGlyphRangesChineseSimplifiedCommon());
@@ -48,7 +53,7 @@ public final class FontDemoScreen extends ImGuiScreen {
 
     @Override
     public void renderImGui() {
-        addFallback();
+        ensureFallback();
         ImGui.setNextWindowPos(WINDOW_OFFSET, WINDOW_OFFSET, ImGuiCond.FirstUseEver);
         ImGui.setNextWindowSize(WIDTH, 0.0F);
 

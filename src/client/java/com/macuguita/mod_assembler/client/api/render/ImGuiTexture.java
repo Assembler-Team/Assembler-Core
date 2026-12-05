@@ -2,6 +2,7 @@ package com.macuguita.mod_assembler.client.api.render;
 
 import java.util.Objects;
 
+import com.macuguita.mod_assembler.client.impl.Checks;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import imgui.ImDrawList;
 import imgui.ImGui;
@@ -50,9 +51,12 @@ public interface ImGuiTexture {
      *
      * @param width the width in ImGui coordinates
      * @param height the height in ImGui coordinates
+     * @throws IllegalArgumentException if width or height is not positive
      * @throws IllegalStateException if called outside an ImGui frame
      */
     default void image(float width, float height) {
+        Checks.requirePositive(width, "Width");
+        Checks.requirePositive(height, "Height");
         ImGuiBackend.requireFrame();
 
         ImGui.image(textureId(), width, height, u0(), v0(), u1(), v1());
@@ -65,10 +69,13 @@ public interface ImGuiTexture {
      * @param width the width of the image in ImGui coordinates
      * @param height the height of the image in ImGui coordinates
      * @return whether the button was clicked
+     * @throws IllegalArgumentException if width or height is not positive
      * @throws IllegalStateException if called outside an ImGui frame
      */
     default boolean button(String strId, float width, float height) {
         Objects.requireNonNull(strId, "strId");
+        Checks.requirePositive(width, "Width");
+        Checks.requirePositive(height, "Height");
         ImGuiBackend.requireFrame();
 
         return ImGui.imageButton(strId, textureId(), width, height, u0(), v0(), u1(), v1());
@@ -82,10 +89,13 @@ public interface ImGuiTexture {
      * @param y the top edge in screen coordinates
      * @param width the width in ImGui coordinates
      * @param height the height in ImGui coordinates
+     * @throws IllegalArgumentException if width or height is not positive
      * @throws IllegalStateException if called outside an ImGui frame
      */
     default void draw(ImDrawList drawList, float x, float y, float width, float height) {
         Objects.requireNonNull(drawList, "drawList");
+        Checks.requirePositive(width, "Width");
+        Checks.requirePositive(height, "Height");
         ImGuiBackend.requireFrame();
 
         drawList.addImage(textureId(), x, y, x + width, y + height, u0(), v0(), u1(), v1());
@@ -99,11 +109,14 @@ public interface ImGuiTexture {
      * @param y the top edge in screen coordinates
      * @param width the width in ImGui coordinates
      * @param height the height in ImGui coordinates
-     * @param tint the color in Dear ImGui's packed form, as {@link imgui.ImGui#getColorU32(int)} returns it
+     * @param tint the color in Dear ImGui's packed form, as {@link ImGui#getColorU32(int)} returns it
+     * @throws IllegalArgumentException if width or height is not positive
      * @throws IllegalStateException if called outside an ImGui frame
      */
     default void draw(ImDrawList drawList, float x, float y, float width, float height, int tint) {
         Objects.requireNonNull(drawList, "drawList");
+        Checks.requirePositive(width, "Width");
+        Checks.requirePositive(height, "Height");
         ImGuiBackend.requireFrame();
 
         drawList.addImage(textureId(), x, y, x + width, y + height, u0(), v0(), u1(), v1(), tint);

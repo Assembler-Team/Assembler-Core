@@ -5,8 +5,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import com.macuguita.mod_assembler.api.text.TextEffect;
@@ -28,6 +30,8 @@ public record TextEffectImpl(ResourceLocation id, SortedMap<String, Float> value
     // Each combination is a shader of its own, so styles from outside cannot ask for any number
     private static final int MAX_SERIALIZED = 8;
     private static final Pattern NAME = Pattern.compile("[A-Z][A-Z0-9_]*");
+    private static final Set<String> RESERVED_MACROS = Set.of(
+            "SHADOW_PASS", "PIPELINE", "LOCATIONS", "FULL_BRIGHT", "PI", "TAU");
 
     private static final Codec<String> NAME_CODEC = Codec.STRING.flatXmap(
             TextEffectImpl::checkName, TextEffectImpl::checkName);
@@ -36,14 +40,14 @@ public record TextEffectImpl(ResourceLocation id, SortedMap<String, Float> value
     private static final Codec<TextEffectImpl> FULL_CODEC = RecordCodecBuilder.create(instance -> instance.group(
             ResourceLocation.CODEC.fieldOf("id").forGetter(TextEffectImpl::id),
             Codec.unboundedMap(NAME_CODEC, VALUE_CODEC).optionalFieldOf("values", Map.of())
-                    .forGetter(effect -> effect.values()),
+                    .forGetter(TextEffectImpl::values),
             Codec.unboundedMap(NAME_CODEC, TextColor.CODEC).optionalFieldOf("colors", Map.of())
                     .forGetter(TextEffectImpl::textColors)
     ).apply(instance, TextEffectImpl::read));
     // An effect without values can be given as its id alone. It is always written in full, as lists in NBT could not
     // mix the two on older versions
     private static final Codec<TextEffect> CODEC = Codec.either(ResourceLocation.CODEC, FULL_CODEC).xmap(
-            either -> either.map(TextEffectImpl::create, effect -> effect),
+            either -> either.map(TextEffectImpl::create, Function.identity()),
             effect -> Either.right((TextEffectImpl) effect));
     public static final Codec<List<TextEffect>> LIST_CODEC = CODEC.listOf().flatXmap(
             TextEffectImpl::checkCount, TextEffectImpl::checkCount);
@@ -62,7 +66,7 @@ public record TextEffectImpl(ResourceLocation id, SortedMap<String, Float> value
 
         requireName(name);
 
-        return new TextEffectImpl(id, put(values, name, value), remove(colors, name));
+        return new TextEffectImpl(id, put(values, name, normalizeZero(value)), remove(colors, name));
     }
 
     @Override
@@ -93,29 +97,42 @@ public record TextEffectImpl(ResourceLocation id, SortedMap<String, Float> value
             Map<String, TextColor> colors) {
         SortedMap<String, Integer> rgb = new TreeMap<>();
         colors.forEach((name, color) -> rgb.put(name, color.getValue()));
-        SortedMap<String, Float> numbers = new TreeMap<>(values);
-        // A name can only mean one thing
-        rgb.keySet().forEach(numbers::remove);
+        SortedMap<String, Float> numbers = new TreeMap<>();
+        values.forEach((name, value) -> {
+            // A name can only mean one thing
+            if (!rgb.containsKey(name)) numbers.put(name, normalizeZero(value));
+        });
 
         return new TextEffectImpl(id, Collections.unmodifiableSortedMap(numbers),
                 Collections.unmodifiableSortedMap(rgb));
     }
 
+    private static float normalizeZero(float value) {
+        return value == 0.0F ? 0.0F : value;
+    }
+
+    private static boolean validName(String name) {
+        return NAME.matcher(name).matches()
+                && !name.startsWith("GL_")
+                && !name.contains("__")
+                && !RESERVED_MACROS.contains(name);
+    }
+
     private static void requireName(String name) {
         Objects.requireNonNull(name, "name");
 
-        if (!NAME.matcher(name).matches()) throw new IllegalArgumentException("Not a macro name: " + name);
+        if (!validName(name)) throw new IllegalArgumentException("Not a valid macro name: " + name);
     }
 
     private static DataResult<String> checkName(String name) {
-        return NAME.matcher(name).matches()
+        return validName(name)
                 ? DataResult.success(name)
-                : DataResult.error(() -> "Not a macro name: " + name);
+                : DataResult.error(() -> "Not a valid macro name: " + name);
     }
 
     private static DataResult<Float> checkValue(Float value) {
         return Float.isFinite(value)
-                ? DataResult.success(value)
+                ? DataResult.success(normalizeZero(value))
                 : DataResult.error(() -> "Value must be finite: " + value);
     }
 

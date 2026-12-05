@@ -1,7 +1,6 @@
 package com.macuguita.mod_assembler.client.impl.text;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -75,11 +74,7 @@ public final class TextCache {
         frame++;
 
         // Lines still waiting belong to a frame that was never painted. A full cache starts over to close its gaps.
-        //? if >=26.4 {
-        /*boolean reloading = Minecraft.getInstance().gui.overlay() != null;
-        *///?} else {
         boolean reloading = Minecraft.getInstance().getOverlay() != null;
-        //?}
 
         if (full || !PENDING.isEmpty() || reloading) clear();
     }
@@ -87,7 +82,24 @@ public final class TextCache {
     public static void clear() {
         ENTRIES.clear();
         PENDING.clear();
-        PAGES.forEach(page -> page.packer.reset());
+
+        for (Page page : PAGES) {
+            page.packer.reset();
+            page.lastUsed = 0L;
+        }
+
+        full = false;
+    }
+
+    public static void close() {
+        ENTRIES.clear();
+        PENDING.clear();
+
+        for (Page page : PAGES) {
+            page.texture.close();
+        }
+
+        PAGES.clear();
         full = false;
     }
 
@@ -143,17 +155,18 @@ public final class TextCache {
     }
 
     private static Optional<Room> findRoom(int width, int height) {
+        Page oldest = null;
+
         for (Page page : PAGES) {
             Optional<ShelfPacker.Position> position = page.packer.add(width, height, PAGE_SIZE);
 
             if (position.isPresent()) return Optional.of(new Room(page, position.get()));
+
+            if (oldest == null || page.lastUsed < oldest.lastUsed) oldest = page;
         }
 
         // A page left alone for a whole frame is reused before more memory is taken. One used in this frame never is.
-        Optional<Page> oldest = PAGES.stream().min(Comparator.comparingLong(page -> page.lastUsed));
-        Optional<Page> stale = oldest.filter(page -> page.lastUsed < frame - 1);
-
-        if (stale.isPresent()) return emptied(stale.get(), width, height);
+        if (oldest != null && oldest.lastUsed < frame - 1) return emptied(oldest, width, height);
 
         if (PAGES.size() < MAX_PAGES) {
             Page page = new Page();
@@ -161,7 +174,9 @@ public final class TextCache {
             return emptied(page, width, height);
         }
 
-        return oldest.filter(page -> page.lastUsed < frame).flatMap(page -> emptied(page, width, height));
+        if (oldest != null && oldest.lastUsed < frame) return emptied(oldest, width, height);
+
+        return Optional.empty();
     }
 
     private static Optional<Room> emptied(Page page, int width, int height) {

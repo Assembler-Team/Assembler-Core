@@ -71,7 +71,7 @@ deps.key_api = "fabric-key-mapping-api-v1"
 
 [neoforge."26.1.2"]
 # Mod compatibility range in fabric.mod.json/neoforge.mods.toml
-mod.mc_compat = "[26.1.2]"
+mod.mc_compat = "[26.1,26.1.2]"
 deps.neo_loader = "26.1.2.130"
 
 ["26.4"]

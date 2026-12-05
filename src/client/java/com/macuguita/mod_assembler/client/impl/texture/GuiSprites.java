@@ -1,23 +1,20 @@
 package com.macuguita.mod_assembler.client.impl.texture;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
-//? if >=1.21 {
-import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
-//?} else {
-/*import com.macuguita.mod_assembler.client.impl.backport.GuiSpriteScaling;
-*///?}
-//? if >=26.1 {
-/*import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.metadata.gui.GuiMetadataSection;
-import net.minecraft.data.AtlasIds;
-*///?} elif >=1.21 {
-import net.minecraft.client.gui.GuiSpriteManager;
+//? if >=1.20.2 {
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 //?} else {
 /*import com.macuguita.mod_assembler.client.impl.backport.GuiSpriteTextures;
 *///?}
+//? if >=26.1 {
+/*import net.minecraft.client.resources.metadata.gui.GuiMetadataSection;
+import net.minecraft.data.AtlasIds;
+*///?} elif >=1.20.2 {
+import net.minecraft.client.gui.GuiSpriteManager;
+//?}
 
 /**
  * Looks up GUI sprites: where their pixels are, and how they scale. Looked up anew for every draw, as resource reloads
@@ -38,7 +35,7 @@ final class GuiSprites {
                 .orElse(GuiMetadataSection.DEFAULT).scaling();
 
         return of(sprite, scaling);
-        *///?} elif >=1.21 {
+        *///?} elif >=1.20.2 {
         GuiSpriteManager sprites = mc.getGuiSprites();
         TextureAtlasSprite sprite = sprites.getSprite(id);
 
@@ -51,7 +48,7 @@ final class GuiSprites {
         *///?}
     }
 
-    //? if >=1.21 {
+    //? if >=1.20.2 {
     private static Sprite of(TextureAtlasSprite sprite, GuiSpriteScaling scaling) {
         return new Sprite(MinecraftTextures.id(sprite.atlasLocation()), sprite.getU0(), sprite.getV0(), sprite.getU1(),
                 sprite.getV1(), scaling);

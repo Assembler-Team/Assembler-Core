@@ -7,6 +7,7 @@ import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 @Mod("mod_assembler_testmod")
 public class ModAssemblerTestmodForge {
@@ -15,10 +16,14 @@ public class ModAssemblerTestmodForge {
         private ModBusEvents() {}
 
         @SubscribeEvent
-        static void registerKeyMappings(RegisterKeyMappingsEvent event) {
-            event.register(DemoKey.KEY_MAPPING);
+        static void clientSetup(FMLClientSetupEvent event) {
             DemoHud.register();
             ScreenDebugWindow.register();
+        }
+
+        @SubscribeEvent
+        static void registerKeyMappings(RegisterKeyMappingsEvent event) {
+            event.register(DemoKey.KEY_MAPPING);
         }
     }
 

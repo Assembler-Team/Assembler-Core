@@ -3,7 +3,7 @@ package com.macuguita.mod_assembler.client.impl.render;
 import java.util.Optional;
 
 import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
-import imgui.ImGui;
+import com.macuguita.mod_assembler.client.impl.GuiScales;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
 //? if >=26.1 {
@@ -30,10 +30,11 @@ public final class ItemPainter {
     public static Optional<ImGuiTexture> request(ItemStack stack, float size) {
         if (stack.isEmpty()) return Optional.empty();
 
-        float scale = ImGui.getIO().getDisplayFramebufferScaleX();
+        float scale = GuiScales.framebufferScale();
         int pixels = Math.max(1, Math.min(MAX_ITEM_PIXELS, Math.round(size * scale)));
+        ItemStack snapshot = stack.copy();
 
-        return RenderAtlas.queue(pixels, pixels, canvas -> paint(stack, canvas));
+        return RenderAtlas.queue(pixels, pixels, canvas -> paint(snapshot, canvas));
     }
 
     //? if >=26.1 {
@@ -44,12 +45,9 @@ public final class ItemPainter {
 
         canvas.pose().translate(canvas.x() + pixels / 2.0F, canvas.y() + pixels / 2.0F, 0.0F);
         canvas.pose().scale(pixels, -pixels, pixels);
-        //? if >=26.4 {
-        /^Lighting lighting = mc.gameRenderer.lighting();
-        ^///?} else {
-        Lighting lighting = mc.gameRenderer.getLighting();
-        //?}
-        lighting.setupFor(RENDER_STATE.usesBlockLight() ? Lighting.Entry.ITEMS_3D : Lighting.Entry.ITEMS_FLAT);
+        mc.gameRenderer.getLighting().setupFor(RENDER_STATE.usesBlockLight()
+                ? Lighting.Entry.ITEMS_3D
+                : Lighting.Entry.ITEMS_FLAT);
         RENDER_STATE.submit(canvas.pose(), canvas.submits(), RenderAtlas.FULL_BRIGHT,
                 OverlayTexture.NO_OVERLAY, 0);
     }

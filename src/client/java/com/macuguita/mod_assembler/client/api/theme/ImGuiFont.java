@@ -25,7 +25,7 @@ import org.jetbrains.annotations.ApiStatus;
  * <p>Usage, inside {@link ImGuiScreen#renderImGui()} or {@link ImGuiHudEvents#RENDER}:
  * <pre>
  * 1. once, during client initialization, if wanted:
- *    ImGuiFont.addFallback(yourmod:font/cjk.ttf, ImGui.getIO().getFonts().getGlyphRangesChineseSimplifiedCommon())
+ *    ImGuiFont.addFallback(yourmod:font/cyrillic.ttf, new short[] {0x0400, 0x052F, 0})
  * 2. keep the font in a constant: ImGuiFont TITLE = ImGuiFont.of(yourmod:font/title.ttf, 20)
  * 3. every frame: TITLE.push(), submit widgets, ImGui.popFont()
  * </pre>
@@ -81,9 +81,10 @@ public interface ImGuiFont {
 
     /**
      * Like {@link #addFallback(ResourceLocation)}, but takes only some characters of the file, which saves video memory
-     * and time with large fonts. Dear ImGui has lists of the common ones of several languages, such as
-     * {@code ImGui.getIO().getFonts().getGlyphRangesChineseSimplifiedCommon()} or
-     * {@code getGlyphRangesJapanese()}; characters left out are not shown unless another font supplies them.
+     * and time with large fonts. Inside an ImGui frame, Dear ImGui's own range helpers such as
+     * {@code ImGui.getIO().getFonts().getGlyphRangesChineseSimplifiedCommon()} or {@code getGlyphRangesJapanese()} can
+     * supply those ranges; before any ImGui frame has run, pass explicit Unicode pairs instead. Characters left out are
+     * not shown unless another font supplies them.
      *
      * <p>A file is added once: the characters asked for first stay.
      *
@@ -116,6 +117,8 @@ public interface ImGuiFont {
     /**
      * {@return the size of this font in ImGui coordinates: the one it was asked for, or for Minecraft's font the one
      * that follows from the GUI scale}
+     *
+     * @throws IllegalStateException if called outside an ImGui frame on {@link #minecraft()}
      */
     float size();
 }

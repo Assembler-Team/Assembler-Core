@@ -6,9 +6,9 @@ import net.minecraft.network.chat.Style;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
- * What the library adds to Minecraft's {@link Style}. Every style implements it: mods built with Fabric Loom see these
- * methods on {@code Style} itself, through the library's class tweaker. Others can use the static methods of
- * {@link TextEffect}, which do the same.
+ * What the library adds to Minecraft's {@link Style}. Every style implements it: mods built with Fabric Loom or
+ * ModDevGradle (Forge/NeoForge) see these methods on {@code Style} itself, through the library's interface injection
+ * data. Others can use the static methods of {@link TextEffect}, which do the same.
  *
  * <p>Usage:
  * <pre>

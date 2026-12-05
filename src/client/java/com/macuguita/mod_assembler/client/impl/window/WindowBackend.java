@@ -29,4 +29,6 @@ public interface WindowBackend {
 
     // After ImGui.render, once Dear ImGui knows what it wants from the window
     void endFrame();
+
+    default void close() {}
 }

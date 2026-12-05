@@ -3,6 +3,7 @@ package com.macuguita.mod_assembler.client.impl.dialog;
 //? if >=26.4 {
 /*import java.nio.ByteBuffer;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 import com.mojang.logging.LogUtils;
@@ -32,13 +33,13 @@ final class SdlFileDialog {
 
     private SdlFileDialog() {}
 
-    static void show(boolean save, @Nullable String start, @Nullable String filterName, List<String> extensions,
-            Consumer<@Nullable String> done) {
+    static void show(FileDialogBackend.Mode mode, Optional<String> start, @Nullable String filterName,
+            List<String> extensions, Consumer<Optional<String>> done) {
         Request request = Request.of(start, filterName, extensions, done);
         current = request;
         long window = Minecraft.getInstance().getWindow().handle();
 
-        if (save) {
+        if (mode == FileDialogBackend.Mode.SAVE) {
             SDLDialog.SDL_ShowSaveFileDialog(CALLBACK, 0L, window, request.filters, request.start);
         } else {
             SDLDialog.SDL_ShowOpenFileDialog(CALLBACK, 0L, window, request.filters, request.start, false);
@@ -47,17 +48,17 @@ final class SdlFileDialog {
 
     // The files are a list of strings ending in null; no list at all means that something went wrong
     private static void closed(long files) {
-        String chosen = null;
+        Optional<String> chosen = Optional.empty();
 
         if (files == 0L) {
             LOGGER.error("Failed to show a file dialog: {}", SDLError.SDL_GetError());
         } else {
             long first = MemoryUtil.memGetAddress(files);
 
-            if (first != 0L) chosen = MemoryUtil.memUTF8(first);
+            if (first != 0L) chosen = Optional.of(MemoryUtil.memUTF8(first));
         }
 
-        String result = chosen;
+        Optional<String> result = chosen;
         Minecraft.getInstance().execute(() -> {
             Request request = current;
             current = null;
@@ -71,12 +72,12 @@ final class SdlFileDialog {
 
     // What SDL reads until it calls back
     private record Request(SDL_DialogFileFilter.@Nullable Buffer filters, @Nullable ByteBuffer name,
-            @Nullable ByteBuffer pattern, @Nullable ByteBuffer start, Consumer<@Nullable String> done) {
-        static Request of(@Nullable String start, @Nullable String filterName, List<String> extensions,
-                Consumer<@Nullable String> done) {
-            ByteBuffer path = start == null ? null : MemoryUtil.memUTF8(start);
+            @Nullable ByteBuffer pattern, @Nullable ByteBuffer start, Consumer<Optional<String>> done) {
+        static Request of(Optional<String> start, @Nullable String filterName, List<String> extensions,
+                Consumer<Optional<String>> done) {
+            ByteBuffer path = start.map(MemoryUtil::memUTF8).orElse(null);
 
-            if (filterName == null) return new Request(null, null, null, path, done);
+            if (filterName == null || extensions.isEmpty()) return new Request(null, null, null, path, done);
 
             ByteBuffer name = MemoryUtil.memUTF8(filterName);
             ByteBuffer pattern = MemoryUtil.memUTF8(String.join(";", extensions));

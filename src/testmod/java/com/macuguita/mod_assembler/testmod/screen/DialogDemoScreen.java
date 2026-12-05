@@ -88,8 +88,10 @@ public final class DialogDemoScreen extends ImGuiScreen {
         List<LivingEntity> subjects = new ArrayList<>();
         subjects.add(player);
 
-        for (Entity entity : Minecraft.getInstance().level.entitiesForRendering()) {
-            if (entity != player && entity instanceof LivingEntity living) subjects.add(living);
+        if (Minecraft.getInstance().level != null) {
+            for (Entity entity : Minecraft.getInstance().level.entitiesForRendering()) {
+                if (entity != player && entity instanceof LivingEntity living) subjects.add(living);
+            }
         }
 
         return subjects;
@@ -121,6 +123,9 @@ public final class DialogDemoScreen extends ImGuiScreen {
         float unit = ImGuiScaling.guiPixel();
         float width = Math.min(ImGuiScaling.toImGui(MAX_WIDTH), ImGui.getIO().getDisplaySizeX() - 2.0F * MARGIN * unit);
         float height = HEIGHT * unit;
+
+        if (width <= 0.0F || height <= 0.0F) return;
+
         float x = (ImGui.getIO().getDisplaySizeX() - width) / 2.0F;
         float y = ImGui.getIO().getDisplaySizeY() - height - MARGIN * unit;
         ImDrawList drawList = ImGui.getBackgroundDrawList();
@@ -133,7 +138,7 @@ public final class DialogDemoScreen extends ImGuiScreen {
         portrait(drawList, shown, x + MARGIN * unit, y + MARGIN * unit, portrait, height - 2.0F * MARGIN * unit);
 
         float textX = x + portrait + 2.0F * MARGIN * unit;
-        float textWidth = x + width - textX - MARGIN * unit;
+        float textWidth = Math.max(1.0F, x + width - textX - MARGIN * unit);
         ImGuiText name = ImGuiText.of(shown.getDisplayName()).withShadow().withColor(0xFFD84D)
                 .withAlpha(opacity[0]);
         name.draw(drawList, textX, y + MARGIN * unit);
@@ -147,18 +152,20 @@ public final class DialogDemoScreen extends ImGuiScreen {
     }
 
     private void portrait(ImDrawList drawList, LivingEntity shown, float x, float y, float width, float height) {
-        ItemStack worn = shown.getItemBySlot(EquipmentSlot.HEAD);
+        ItemStack worn = helmet ? shown.getItemBySlot(EquipmentSlot.HEAD) : ItemStack.EMPTY;
 
         // The view captures the entity as it is drawn, so this does not outlive the picture
         if (helmet) shown.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
 
-        ImGuiEntityView.of(shown)
-                .withYaw(yaw[0])
-                .withAlpha(opacity[0])
-                .lookingAt(ImGui.getMousePosX(), ImGui.getMousePosY())
-                .draw(drawList, x, y, width, height);
-
-        if (helmet) shown.setItemSlot(EquipmentSlot.HEAD, worn);
+        try {
+            ImGuiEntityView.of(shown)
+                    .withYaw(yaw[0])
+                    .withAlpha(opacity[0])
+                    .lookingAt(ImGui.getMousePosX(), ImGui.getMousePosY())
+                    .draw(drawList, x, y, width, height);
+        } finally {
+            if (helmet) shown.setItemSlot(EquipmentSlot.HEAD, worn);
+        }
     }
 
     // Columns of half size text, over everything else

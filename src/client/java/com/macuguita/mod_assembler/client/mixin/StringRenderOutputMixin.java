@@ -3,6 +3,8 @@ package com.macuguita.mod_assembler.client.mixin;
 //? if <26.1 {
 import java.util.List;
 
+import com.llamalad7.mixinextras.expression.Definition;
+import com.llamalad7.mixinextras.expression.Expression;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -24,17 +26,18 @@ class StringRenderOutputMixin {
     @Shadow @Final private boolean dropShadow;
     @Shadow @Final private Matrix4f pose;
 
-    @WrapOperation(
-            method = "accept",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/font/glyphs/BakedGlyph;renderType(Lnet/minecraft/client/gui/Font$DisplayMode;)Lnet/minecraft/client/renderer/RenderType;"))
+    @Definition(
+            id = "renderType",
+            method = "Lnet/minecraft/client/gui/font/glyphs/BakedGlyph;renderType(Lnet/minecraft/client/gui/Font$DisplayMode;)Lnet/minecraft/client/renderer/RenderType;")
+    @Expression("?.renderType(?)")
+    @WrapOperation(method = "accept", at = @At("MIXINEXTRAS:EXPRESSION"))
     private RenderType mod_assembler$applyEffects(BakedGlyph glyph, Font.DisplayMode mode,
             Operation<RenderType> original, @Local(argsOnly = true) Style style) {
         RenderType type = original.call(glyph, mode);
         List<TextEffect> effects = StyleEffects.of(style);
+        TextEffectShaders.Pass pass = dropShadow ? TextEffectShaders.Pass.SHADOW : TextEffectShaders.Pass.GLYPH;
 
-        return effects.isEmpty() ? type : TextEffectShaders.renderType(type, effects, dropShadow, pose);
+        return effects.isEmpty() ? type : TextEffectShaders.renderType(type, effects, pass, pose);
     }
 }
 //?}

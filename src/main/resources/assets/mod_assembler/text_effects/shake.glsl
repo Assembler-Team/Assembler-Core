@@ -7,7 +7,7 @@
 #endif
 
 void shapeGlyph(inout Glyph glyph) {
-    float step = floor(glyph.time * SPEED);
-    vec2 jump = vec2(scatter(vec2(glyph.index, step)), scatter(vec2(step, glyph.index + 71.0)));
+    float frameStep = floor(glyph.time * SPEED);
+    vec2 jump = vec2(scatter(vec2(glyph.index, frameStep)), scatter(vec2(frameStep, glyph.index + 71.0)));
     glyph.at += (jump * 2.0 - 1.0) * STRENGTH;
 }

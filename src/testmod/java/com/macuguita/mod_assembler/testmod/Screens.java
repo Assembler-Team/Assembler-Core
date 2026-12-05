@@ -8,10 +8,6 @@ public final class Screens {
     private Screens() {}
 
     public static void open(@Nullable Screen screen) {
-        //? if >=26.4 {
-        /*Minecraft.getInstance().gui.setScreen(screen);
-        *///?} else {
         Minecraft.getInstance().setScreen(screen);
-        //?}
     }
 }

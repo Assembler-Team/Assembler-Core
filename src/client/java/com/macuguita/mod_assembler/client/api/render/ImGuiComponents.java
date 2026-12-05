@@ -2,7 +2,6 @@ package com.macuguita.mod_assembler.client.api.render;
 
 import java.util.Objects;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.macuguita.mod_assembler.client.api.theme.ImGuiFont;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
@@ -34,21 +33,27 @@ public final class ImGuiComponents {
         Objects.requireNonNull(component, "component");
         ImGuiBackend.requireFrame();
 
-        AtomicBoolean continuing = new AtomicBoolean();
-        component.visit((style, part) -> {
-            if (part.isEmpty()) return Optional.empty();
-            if (continuing.get()) ImGui.sameLine(0.0F, 0.0F);
+        boolean[] continuing = {false};
+        ImGui.beginGroup();
 
-            part(style, part);
-            continuing.set(true);
-            return Optional.empty();
-        },
-                //? if >=26.4
-                //Unit.INSTANCE,
-                Style.EMPTY);
+        try {
+            component.visit((style, part) -> {
+                if (part.isEmpty()) return Optional.empty();
+                if (continuing[0]) ImGui.sameLine(0.0F, 0.0F);
 
-        // An empty component still takes up its line
-        if (!continuing.get()) ImGui.newLine();
+                part(style, part);
+                continuing[0] = true;
+                return Optional.empty();
+            },
+                    //? if >=26.4
+                    //Unit.INSTANCE,
+                    Style.EMPTY);
+
+            // An empty component still takes up its line
+            if (!continuing[0]) ImGui.newLine();
+        } finally {
+            ImGui.endGroup();
+        }
     }
 
     private static void part(Style style, String text) {

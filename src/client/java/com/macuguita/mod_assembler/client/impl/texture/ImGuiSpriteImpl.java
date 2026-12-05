@@ -9,14 +9,10 @@ import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.Tints;
 import imgui.ImDrawList;
 import imgui.ImGui;
+import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
-//? if >=1.21 {
-import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
-//?} else {
-/*import com.macuguita.mod_assembler.client.impl.backport.GuiSpriteScaling;
-*///?}
 
 @ApiStatus.Internal
 public record ImGuiSpriteImpl(ResourceLocation sprite, @Nullable Float pixelSize, int color, float alpha)
@@ -127,7 +123,7 @@ public record ImGuiSpriteImpl(ResourceLocation sprite, @Nullable Float pixelSize
     }
 
     private static boolean stretchesInner(GuiSpriteScaling.NineSlice nineSlice) {
-        //? if >=1.21 && <26.1 {
+        //? if >=1.20.2 && <1.21.2 {
         return false;
         //?} else {
         /*return nineSlice.stretchInner();

@@ -1,6 +1,6 @@
 package com.macuguita.mod_assembler.client.impl.backport;
 
-//? if <1.21 {
+//? if <1.20.2 {
 /*import java.io.IOException;
 
 import com.macuguita.mod_assembler.impl.ModAssemblerConstants;

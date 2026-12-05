@@ -32,7 +32,4 @@ public interface StyleEffects extends TextEffectStyle {
     List<TextEffect> mod_assembler$effects();
 
     Style mod_assembler$withEffects(List<TextEffect> effects);
-
-    // Only for a style that was just made and is not shared yet
-    void mod_assembler$initEffects(List<TextEffect> effects);
 }

@@ -40,7 +40,7 @@ public final class FileDialogs {
      * @return the chosen file, or empty if the dialog was cancelled, could not be shown or another one was open
      */
     public static CompletableFuture<Optional<Path>> open(String title, @Nullable Path start) {
-        return show(false, title, start, null, List.of());
+        return show(FileDialogBackend.Mode.OPEN, title, start, null, List.of());
     }
 
     /**
@@ -56,7 +56,8 @@ public final class FileDialogs {
      */
     public static CompletableFuture<Optional<Path>> open(String title, @Nullable Path start, String filterName,
             String... extensions) {
-        return show(false, title, start, Objects.requireNonNull(filterName, "filterName"), checked(extensions));
+        return show(FileDialogBackend.Mode.OPEN, title, start, Objects.requireNonNull(filterName, "filterName"),
+                checked(extensions));
     }
 
     /**
@@ -67,7 +68,7 @@ public final class FileDialogs {
      * @return the chosen file as typed, or empty if the dialog was cancelled, could not be shown or another one was open
      */
     public static CompletableFuture<Optional<Path>> save(String title, @Nullable Path start) {
-        return show(true, title, start, null, List.of());
+        return show(FileDialogBackend.Mode.SAVE, title, start, null, List.of());
     }
 
     /**
@@ -84,15 +85,16 @@ public final class FileDialogs {
      */
     public static CompletableFuture<Optional<Path>> save(String title, @Nullable Path start, String filterName,
             String... extensions) {
-        return show(true, title, start, Objects.requireNonNull(filterName, "filterName"), checked(extensions));
+        return show(FileDialogBackend.Mode.SAVE, title, start, Objects.requireNonNull(filterName, "filterName"),
+                checked(extensions));
     }
 
-    private static CompletableFuture<Optional<Path>> show(boolean save, String title, @Nullable Path start,
-            @Nullable String filterName, List<String> extensions) {
+    private static CompletableFuture<Optional<Path>> show(FileDialogBackend.Mode mode, String title,
+            @Nullable Path start, @Nullable String filterName, List<String> extensions) {
         Objects.requireNonNull(title, "title");
         RenderSystem.assertOnRenderThread();
 
-        return FileDialogBackend.show(save, title, start, filterName, extensions);
+        return FileDialogBackend.show(mode, title, start, filterName, extensions);
     }
 
     private static List<String> checked(String[] extensions) {

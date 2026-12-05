@@ -9,16 +9,17 @@ import com.macuguita.mod_assembler.client.api.render.ImGuiParticles;
 import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
 import com.macuguita.mod_assembler.client.api.render.ImGuiTextures;
 import com.macuguita.mod_assembler.testmod.DemoHud;
+import com.macuguita.mod_assembler.testmod.DemoItems;
 import com.macuguita.mod_assembler.testmod.ScreenDebugWindow;
 import com.macuguita.mod_assembler.testmod.Screens;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.jspecify.annotations.Nullable;
 
 public final class MainDemoScreen extends ImGuiScreen {
     private static final float WINDOW_OFFSET = 40.0F;
@@ -30,7 +31,7 @@ public final class MainDemoScreen extends ImGuiScreen {
     private int clicks;
     private String clickText = "Clicks: 0";
     private ResourceLocation particle = ResourceLocation.fromNamespaceAndPath("minecraft", "flame");
-    private ItemStack item = new ItemStack(Items.DIAMOND_SWORD);
+    private @Nullable ItemStack item;
 
     public MainDemoScreen() {
         super(Component.translatable("screen.mod_assembler_testmod.demo"));
@@ -118,6 +119,13 @@ public final class MainDemoScreen extends ImGuiScreen {
     }
 
     private void item() {
+        if (!DemoItems.areComponentsBound()) {
+            ImGui.textDisabled("Join a world to preview items.");
+            return;
+        }
+
+        if (item == null) item = DemoItems.stack(Items.DIAMOND_SWORD);
+
         ImGuiComponents.text(item.getHoverName());
         ImGuiItems.image(item, PREVIEW);
 

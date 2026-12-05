@@ -11,6 +11,7 @@ import com.macuguita.mod_assembler.client.api.widget.ImGuiButtonStyle;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiIcon;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiPanel;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiWidgets;
+import com.macuguita.mod_assembler.testmod.DemoItems;
 import com.macuguita.mod_assembler.testmod.Screens;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
@@ -18,11 +19,11 @@ import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
 import imgui.type.ImInt;
 import imgui.type.ImString;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The textured widgets of the Assembler look, next to Dear ImGui's own under both themes.
@@ -34,10 +35,9 @@ public final class LookDemoScreen extends ImGuiScreen {
     private static final float ROW = 16.0F;
     private static final String QUESTION = "Delete the villager?";
     private static final List<String> MODES = List.of("Walking", "Standing", "Following the player");
-    private static final List<ItemStack> SLOTS = List.of(new ItemStack(Items.EMERALD, 12),
-            new ItemStack(Items.DIAMOND_PICKAXE), new ItemStack(Items.BREAD, 3), ItemStack.EMPTY);
 
     private final Screen parent;
+    private @Nullable List<ItemStack> slots;
     private final ImBoolean sound = new ImBoolean(true);
     private final ImBoolean locked = new ImBoolean();
     private final ImString name = new ImString("Villager", 64);
@@ -93,7 +93,7 @@ public final class LookDemoScreen extends ImGuiScreen {
 
             if (ImGui.beginCombo("Combo", MODES.get(Math.floorMod(mode.get(), MODES.size())))) {
                 for (int i = 0; i < MODES.size(); i++) {
-                    if (ImGui.selectable(MODES.get(i))) mode.set(i);
+                    if (ImGui.selectable(MODES.get(i), i == mode.get())) mode.set(i);
                 }
 
                 ImGui.endCombo();
@@ -104,6 +104,7 @@ public final class LookDemoScreen extends ImGuiScreen {
             buttons(unit);
             icons();
             ImGui.endDisabled();
+            question();
             ImGuiWidgets.label(Component.literal(last));
         }
 
@@ -111,10 +112,23 @@ public final class LookDemoScreen extends ImGuiScreen {
     }
 
     private void slots() {
-        for (int i = 0; i < SLOTS.size(); i++) {
+        List<ItemStack> displayed;
+
+        if (!DemoItems.areComponentsBound()) {
+            displayed = List.of(ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY);
+        } else {
+            if (slots == null) {
+                slots = List.of(DemoItems.stack(Items.EMERALD, 12),
+                        DemoItems.stack(Items.DIAMOND_PICKAXE), DemoItems.stack(Items.BREAD, 3), ItemStack.EMPTY);
+            }
+
+            displayed = slots;
+        }
+
+        for (int i = 0; i < displayed.size(); i++) {
             if (i > 0) ImGui.sameLine();
 
-            if (ImGuiWidgets.itemSlot("slot" + i, SLOTS.get(i))) last = "Clicked slot " + (i + 1);
+            if (ImGuiWidgets.itemSlot("slot" + i, displayed.get(i))) last = "Clicked slot " + (i + 1);
         }
     }
 
@@ -141,7 +155,6 @@ public final class LookDemoScreen extends ImGuiScreen {
             ImGui.openPopup(QUESTION);
         }
 
-        question();
         ImGuiButton.of(Component.literal("A label far too long for its button, so it scrolls"))
                 .withIcon(ImGuiIcon.PEN.sprite())
                 .withSize(SETTINGS_WIDTH * unit, 20.0F * unit)

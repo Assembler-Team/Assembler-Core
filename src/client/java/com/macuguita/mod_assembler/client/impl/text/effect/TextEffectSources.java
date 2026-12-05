@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 import java.util.SortedMap;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.macuguita.mod_assembler.api.text.TextEffect;
@@ -24,17 +26,22 @@ final class TextEffectSources {
     static final String MARKER = "//!effects";
     // The functions an effect file may define
     private static final List<String> HOOKS = List.of("shapeGlyph", "colorGlyph");
+    private static final Set<String> PROTECTED_MACROS = Set.of(
+            "SHADOW_PASS", "PIPELINE", "LOCATIONS", "FULL_BRIGHT", "PI", "TAU", "shapeGlyph", "colorGlyph");
     // Written with brackets, as Stonecutter comments code out for some versions
     private static final Pattern COMMENTS = Pattern.compile("//[^\\n]*|/[*].*?[*]/", Pattern.DOTALL);
+    private static final Pattern DEFINE = Pattern.compile("^#\\s*define\\s+([A-Za-z_][A-Za-z0-9_]*)");
+
+    enum FontKind { COLOR, INTENSITY }
 
     private TextEffectSources() {}
 
     // The declarations say how the shader learns whether it draws a shadow
-    static String code(List<TextEffect> effects, String declarations, boolean intensity) throws IOException {
+    static String code(List<TextEffect> effects, String declarations, FontKind fontKind) throws IOException {
         StringBuilder code = new StringBuilder()
                 .append(declarations)
                 .append("vec4 sampleFont(vec2 uv) {\n    return texture(Sampler0, uv)")
-                .append(intensity ? ".rrrr" : "").append(";\n}\n")
+                .append(fontKind == FontKind.INTENSITY ? ".rrrr" : "").append(";\n}\n")
                 .append(read(library("library.glsl")));
         StringBuilder shapes = new StringBuilder();
         StringBuilder colors = new StringBuilder();
@@ -60,8 +67,17 @@ final class TextEffectSources {
             macros.keySet().forEach(macro -> code.append("#undef ").append(macro).append('\n'));
             bare.lines()
                     .map(String::strip)
-                    .filter(line -> line.startsWith("#define "))
-                    .forEach(line -> code.append("#undef ").append(line.split("[\\s(]+")[1]).append('\n'));
+                    .forEach(line -> {
+                        Matcher matcher = DEFINE.matcher(line);
+
+                        if (matcher.find()) {
+                            String name = matcher.group(1);
+
+                            if (!PROTECTED_MACROS.contains(name)) {
+                                code.append("#undef ").append(name).append('\n');
+                            }
+                        }
+                    });
 
             if (defines(bare, "shapeGlyph")) {
                 shapes.append("    shapeGlyph").append(index).append("(glyph);\n");

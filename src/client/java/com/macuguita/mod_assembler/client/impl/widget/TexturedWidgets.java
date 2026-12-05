@@ -3,6 +3,7 @@ package com.macuguita.mod_assembler.client.impl.widget;
 import java.util.List;
 import java.util.function.Function;
 
+import com.macuguita.mod_assembler.client.api.render.ImGuiComponents;
 import com.macuguita.mod_assembler.client.api.render.ImGuiItems;
 import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
@@ -44,6 +45,7 @@ public final class TexturedWidgets {
     private static final float FIELD_INSET = 4.0F;
     private static final float SECTION_GAP = 4.0F;
     private static final float SEPARATOR_OPACITY = 0.25F;
+    private static final float DISABLED_OPACITY = 0.5F;
     private static final int SLOT_HIGHLIGHT = 0x60FFFFFF;
     private static final int FIELD_TEXT = 0xFFFFFFFF;
     private static final int FIELD_HINT = 0xFFC6C6C6;
@@ -133,25 +135,21 @@ public final class TexturedWidgets {
 
         if (ImGui.isItemVisible()) {
             String suffix = off ? "_disabled" : hovered ? "_hover" : "";
-            ResourceLocation texture = suffix.isEmpty() ? sprite : withSuffix(sprite, suffix);
+            ResourceLocation texture = suffix.isEmpty() ? sprite : sprite.withPath(path -> path + suffix);
             ImGuiSprite.of(texture).draw(ImGui.getWindowDrawList(), x, y, size, size);
         }
 
         if (hovered) {
             Tooltips.begin();
-            ImGui.textUnformatted(name.getString());
-            Tooltips.end();
+
+            try {
+                ImGuiComponents.text(name);
+            } finally {
+                Tooltips.end();
+            }
         }
 
         return clicked;
-    }
-
-    private static ResourceLocation withSuffix(ResourceLocation sprite, String suffix) {
-        //? if >=1.21 {
-        return sprite.withSuffix(suffix);
-        //?} else {
-        /*return sprite.withPath(path -> path + suffix);
-        *///?}
     }
 
     public static boolean toggle(Component name, ImBoolean value) {
@@ -165,16 +163,20 @@ public final class TexturedWidgets {
         // Never narrower than its contents, as in a window that sizes itself to them
         float needed = text.width() + (SWITCH_WIDTH + 2.0F * GLYPH_HEIGHT) * pixel;
         float width = Math.max(needed, ImGui.getContentRegionAvailX());
-        boolean clicked = ImGui.invisibleButton("##" + name.getString(), width, height);
+        String label = name.getString();
+        boolean clicked = ImGui.invisibleButton(label.isEmpty() ? "##toggle" : "##" + label, width, height);
+        boolean off = Skin.isLastItemDisabled();
 
         if (clicked) value.set(!value.get());
 
         if (ImGui.isItemVisible()) {
             ImDrawList drawList = ImGui.getWindowDrawList();
-            text.draw(drawList, x, y + (height - GLYPH_HEIGHT * pixel) / 2.0F);
+            float alpha = off ? DISABLED_OPACITY : 1.0F;
+            text.withAlpha(alpha).draw(drawList, x, y + (height - GLYPH_HEIGHT * pixel) / 2.0F);
             ImGuiSprite switchSprite = value.get() ? TOGGLE_ON : TOGGLE_OFF;
-            switchSprite.draw(drawList, x + width - SWITCH_WIDTH * pixel, y + (height - SWITCH_HEIGHT * pixel) / 2.0F,
-                    SWITCH_WIDTH * pixel, SWITCH_HEIGHT * pixel);
+            switchSprite.withAlpha(alpha)
+                    .draw(drawList, x + width - SWITCH_WIDTH * pixel, y + (height - SWITCH_HEIGHT * pixel) / 2.0F,
+                            SWITCH_WIDTH * pixel, SWITCH_HEIGHT * pixel);
         }
 
         return clicked;
@@ -186,8 +188,13 @@ public final class TexturedWidgets {
 
         int current = Math.floorMod(index.get(), values.size());
         Component shown = title.apply(values.get(current));
-        Component label = name.getString().isEmpty() ? shown : CommonComponents.optionNameValue(name, shown);
-        boolean clicked = ImGuiButton.of(label).withId(name.getString()).filled().submit();
+        String nameText = name.getString();
+        Component label = nameText.isEmpty() ? shown : CommonComponents.optionNameValue(name, shown);
+        ImGuiButton button = ImGuiButton.of(label).filled();
+
+        if (!nameText.isEmpty()) button = button.withId(nameText);
+
+        boolean clicked = button.submit();
 
         if (clicked) {
             int step = ImGui.getIO().getKeyShift() ? -1 : 1;
@@ -212,7 +219,7 @@ public final class TexturedWidgets {
         float paddingY = (height - ImGui.getFontSize()) / 2.0F;
         boolean focused = ImGui.getActiveID() == ImGui.getID(label);
 
-        if (ImGui.isRectVisible(width, height)) {
+        if (width > 0.0F && ImGui.isRectVisible(width, height)) {
             ImGuiSprite frame = focused ? TEXT_FIELD_FOCUSED : TEXT_FIELD;
             frame.draw(ImGui.getWindowDrawList(), x, y, width, height);
         }
@@ -271,15 +278,17 @@ public final class TexturedWidgets {
         float x = ImGui.getCursorScreenPosX();
         float y = ImGui.getCursorScreenPosY();
         boolean clicked = ImGui.invisibleButton("##" + id, size, size);
+        boolean off = Skin.isLastItemDisabled();
         boolean hovered = ImGui.isItemHovered();
 
         if (ImGui.isItemVisible()) {
             ImDrawList drawList = ImGui.getWindowDrawList();
-            ITEM_SLOT.draw(drawList, x, y, size, size);
+            ITEM_SLOT.withAlpha(off ? DISABLED_OPACITY : 1.0F).draw(drawList, x, y, size, size);
             ImGuiItems.draw(drawList, stack, x + pixel, y + pixel, size - 2.0F * pixel);
 
-            if (hovered) drawList.addRectFilled(x + pixel, y + pixel, x + size - pixel, y + size - pixel,
-                    SLOT_HIGHLIGHT);
+            if (hovered && !off) {
+                drawList.addRectFilled(x + pixel, y + pixel, x + size - pixel, y + size - pixel, SLOT_HIGHLIGHT);
+            }
         }
 
         if (hovered) ImGuiItems.tooltip(stack);

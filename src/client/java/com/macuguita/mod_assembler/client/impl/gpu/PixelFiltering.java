@@ -1,7 +1,9 @@
 package com.macuguita.mod_assembler.client.impl.gpu;
 
-//? if >=26.1 {
+//? if >=26.1 && <26.4 {
 /*import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import org.jetbrains.annotations.ApiStatus;
 import org.lwjgl.opengl.GL11;
 
@@ -10,6 +12,7 @@ import org.lwjgl.opengl.GL11;
 // ImGui is drawn, and switched back afterwards.
 @ApiStatus.Internal
 final class PixelFiltering {
+    private static final IntSet SEEN = new IntOpenHashSet();
     private static final IntArrayList TEXTURES = new IntArrayList();
     private static final IntArrayList MIN_FILTERS = new IntArrayList();
     private static final IntArrayList MAG_FILTERS = new IntArrayList();
@@ -17,18 +20,21 @@ final class PixelFiltering {
     private PixelFiltering() {}
 
     static void clear() {
+        SEEN.clear();
         TEXTURES.clear();
         MIN_FILTERS.clear();
         MAG_FILTERS.clear();
     }
 
     static void add(int texture) {
-        if (!TEXTURES.contains(texture)) TEXTURES.add(texture);
+        if (SEEN.add(texture)) TEXTURES.add(texture);
     }
 
     static void apply() {
         if (TEXTURES.isEmpty()) return;
 
+        MIN_FILTERS.clear();
+        MAG_FILTERS.clear();
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 
         for (int i = 0; i < TEXTURES.size(); i++) {
@@ -42,7 +48,7 @@ final class PixelFiltering {
     }
 
     static void restore() {
-        if (TEXTURES.isEmpty()) return;
+        if (TEXTURES.isEmpty() || MIN_FILTERS.size() < TEXTURES.size()) return;
 
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 

@@ -1,8 +1,8 @@
 package com.macuguita.mod_assembler.client.impl.gpu;
 
 //? if >=26.4 {
-/*import com.mojang.renderpearl.api.textures.GpuSampler;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
+/*import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.GpuSampler;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
@@ -28,9 +28,15 @@ final class BlazeTextures {
         if (number == 0L) {
             number = next++;
             numbers.put(view, number);
+            textures.put(number, new Texture(view, sampler, opacity));
+            return number;
         }
 
-        textures.put(number, new Texture(view, sampler, opacity));
+        Texture existing = textures.get(number);
+
+        if (existing == null || existing.sampler() != sampler || existing.opacity() != opacity) {
+            textures.put(number, new Texture(view, sampler, opacity));
+        }
 
         return number;
     }

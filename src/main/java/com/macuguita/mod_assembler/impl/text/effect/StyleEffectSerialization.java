@@ -1,22 +1,22 @@
 package com.macuguita.mod_assembler.impl.text.effect;
 
+import java.util.List;
+
 import net.minecraft.network.chat.Style;
 import org.jetbrains.annotations.ApiStatus;
 //? if >=1.21 {
-import java.util.List;
 import java.util.function.Function;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 //?} else {
-/*import java.util.List;
-
-import com.google.gson.JsonElement;
+/*import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.macuguita.mod_assembler.api.text.TextEffect;
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.JsonOps;
-import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 *///?}
 
 /**
@@ -25,6 +25,9 @@ import org.jspecify.annotations.Nullable;
  */
 @ApiStatus.Internal
 public final class StyleEffectSerialization {
+    //? if <1.21
+    //private static final Logger LOGGER = LogUtils.getLogger();
+
     private StyleEffectSerialization() {}
 
     //? if >=1.21 {
@@ -37,8 +40,8 @@ public final class StyleEffectSerialization {
     }
     //?} else {
     /*// 1.20.1 reads and writes styles with Gson
-    public static @Nullable Style read(@Nullable Style style, JsonElement json) {
-        if (style == null || !json.isJsonObject()) return style;
+    public static Style read(Style style, JsonElement json) {
+        if (!json.isJsonObject()) return style;
 
         JsonElement effects = json.getAsJsonObject().get(TextEffectImpl.KEY);
 
@@ -51,15 +54,14 @@ public final class StyleEffectSerialization {
         return StyleEffects.with(style, list);
     }
 
-    public static @Nullable JsonElement write(@Nullable JsonElement json, Style style) {
+    public static void write(JsonObject object, Style style) {
         List<TextEffect> effects = StyleEffects.of(style);
 
-        if (effects.isEmpty() || !(json instanceof JsonObject object)) return json;
+        if (effects.isEmpty()) return;
 
-        TextEffectImpl.LIST_CODEC.encodeStart(JsonOps.INSTANCE, effects).result()
+        TextEffectImpl.LIST_CODEC.encodeStart(JsonOps.INSTANCE, effects)
+                .resultOrPartial(error -> LOGGER.warn("Failed to serialize text effects {}: {}", effects, error))
                 .ifPresent(value -> object.add(TextEffectImpl.KEY, value));
-
-        return json;
     }
     *///?}
 }

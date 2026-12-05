@@ -40,7 +40,7 @@ public final class EffectDemoScreen extends ImGuiScreen {
     private final Screen parent;
 
     public EffectDemoScreen(Screen parent) {
-        super(Component.literal("Text effects"));
+        super(Component.translatable("screen.mod_assembler_testmod.effects"));
         this.parent = parent;
     }
 

@@ -1,11 +1,10 @@
 package com.macuguita.mod_assembler.client.impl.input;
 
-import java.util.HashSet;
-import java.util.Set;
-
 import com.mojang.blaze3d.platform.InputConstants;
 import imgui.ImGui;
 import imgui.ImGuiIO;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -15,8 +14,8 @@ import org.jetbrains.annotations.ApiStatus;
  */
 @ApiStatus.Internal
 public final class InputBlocker {
-    private static final Set<Integer> BUTTONS = new HashSet<>();
-    private static final Set<Integer> KEYS = new HashSet<>();
+    private static final IntSet BUTTONS = new IntOpenHashSet();
+    private static final IntSet KEYS = new IntOpenHashSet();
 
     private static boolean overScreen;
 
@@ -25,6 +24,11 @@ public final class InputBlocker {
     // Whether Dear ImGui is drawn over a screen that is not its own, which is the only time anything is blocked
     public static void setOverScreen(boolean over) {
         overScreen = over;
+
+        if (!over) {
+            BUTTONS.clear();
+            KEYS.clear();
+        }
     }
 
     public static boolean blocksButton(int button, int action) {
@@ -43,7 +47,7 @@ public final class InputBlocker {
         return wantsKeyboard();
     }
 
-    private static boolean blocks(Set<Integer> held, int code, int action, boolean wanted) {
+    private static boolean blocks(IntSet held, int code, int action, boolean wanted) {
         if (action == InputConstants.RELEASE) return held.remove(code);
 
         if (action != InputConstants.PRESS) return wanted || held.contains(code);

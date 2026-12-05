@@ -294,6 +294,7 @@ final class TextDocument {
         Objects.requireNonNull(value, "text");
 
         return value.replace("\r\n", "\n")
+                .replace('\r', '\n')
                 .codePoints()
                 .filter(TextDocument::isAllowed)
                 .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)

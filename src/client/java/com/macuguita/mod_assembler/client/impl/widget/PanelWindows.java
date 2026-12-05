@@ -31,6 +31,10 @@ public final class PanelWindows {
 
     private PanelWindows() {}
 
+    public static void resetFrame() {
+        lightPanels = 0;
+    }
+
     static boolean isOnLightPanel() {
         return lightPanels > 0;
     }
@@ -93,16 +97,19 @@ public final class PanelWindows {
     private static void popColors(ImGuiPanel panel) {
         ImGui.popStyleColor(panel == ImGuiPanel.LIGHT ? COLOR_COUNT + LIGHT_COLORS.length / 2 : COLOR_COUNT);
 
-        if (panel == ImGuiPanel.LIGHT) lightPanels--;
+        if (panel == ImGuiPanel.LIGHT && lightPanels > 0) lightPanels--;
     }
 
     // ImGui has drawn the scrollbar by now, so the background goes around it
     private static void drawBackground(ImGuiPanel panel) {
+        float width = ImGui.getWindowWidth();
+        float height = ImGui.getWindowHeight();
+
+        if (!(width > 0.0F && height > 0.0F)) return;
+
         ImDrawList drawList = ImGui.getWindowDrawList();
         float x = ImGui.getWindowPosX();
         float y = ImGui.getWindowPosY();
-        float width = ImGui.getWindowWidth();
-        float height = ImGui.getWindowHeight();
 
         if (ImGui.getScrollMaxY() <= 0.0F) {
             drawList.pushClipRectFullScreen();

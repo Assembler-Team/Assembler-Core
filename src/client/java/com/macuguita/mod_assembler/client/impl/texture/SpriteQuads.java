@@ -16,7 +16,10 @@ record SpriteQuads(ImDrawList drawList, GuiSprites.Sprite sprite, float x, float
 
     void quad(float left, float top, float width, float height, float sourceX, float sourceY, float sourceWidth,
             float sourceHeight, float spriteWidth, float spriteHeight) {
-        if (!(width > 0.0F && height > 0.0F)) return;
+        if (!(width > 0.0F && height > 0.0F && sourceWidth > 0.0F && sourceHeight > 0.0F
+                && spriteWidth > 0.0F && spriteHeight > 0.0F)) {
+            return;
+        }
 
         drawList.addImage(sprite.textureId(), x + left * pixel, y + top * pixel, x + (left + width) * pixel,
                 y + (top + height) * pixel, u(sourceX / spriteWidth), v(sourceY / spriteHeight),

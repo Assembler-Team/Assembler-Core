@@ -1,19 +1,18 @@
 package com.macuguita.mod_assembler.client.impl.backport;
 
-//? if <1.21 {
+//? if <1.20.2 {
 /*import java.util.OptionalInt;
 import java.util.function.Function;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
-import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
 import org.jetbrains.annotations.ApiStatus;
 
-// Backport of vanilla's net.minecraft.client.resources.metadata.gui.GuiSpriteScaling, written for the older codecs
+// Backport of vanilla's GuiSpriteScaling, written for the older codecs
 @ApiStatus.Internal
 public interface GuiSpriteScaling {
     Codec<GuiSpriteScaling> CODEC = Type.CODEC.dispatch(GuiSpriteScaling::type, Type::codec);

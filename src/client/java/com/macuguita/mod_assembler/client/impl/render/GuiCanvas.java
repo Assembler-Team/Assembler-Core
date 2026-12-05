@@ -5,18 +5,16 @@ import java.util.Optional;
 import com.macuguita.mod_assembler.client.api.render.ImGuiCanvas;
 import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 //? if >=26.1 {
 /*import java.util.List;
 
-import com.mojang.blaze3d.ProjectionType;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.pip.GuiBannerResultRenderer;
 import net.minecraft.client.gui.render.pip.GuiBookModelRenderer;
@@ -28,23 +26,19 @@ import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.VertexSorting;
-import net.minecraft.client.gui.GuiGraphics;
 import org.joml.Matrix4f;
+//?}
+//? if <26.4 {
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 //?}
-//? if >=26.4 {
-/*import com.mojang.renderpearl.api.GpuFormat;
-import org.joml.Vector4f;
-*///?} elif >=26.1 {
+//? if >=26.1 && <26.4 {
 /*import com.mojang.blaze3d.opengl.GlTexture;
 import net.minecraft.client.gui.render.pip.GuiSignRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.fog.FogRenderer;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 *///?}
-//? if neoforge && >=26.1 {
+//? if neoforge && >=26.1 && <26.4 {
 /*import net.minecraft.client.renderer.state.gui.pip.GuiBannerResultRenderState;
 import net.minecraft.client.renderer.state.gui.pip.GuiBookModelRenderState;
 import net.minecraft.client.renderer.state.gui.pip.GuiEntityRenderState;
@@ -52,11 +46,6 @@ import net.minecraft.client.renderer.state.gui.pip.GuiSignRenderState;
 import net.minecraft.client.renderer.state.gui.pip.GuiSkinRenderState;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.gui.PictureInPictureRendererRegistration;
-*///?}
-//? if >=1.21 && <26.1 {
-import org.joml.Matrix4fStack;
-//?} elif <1.21 {
-/*import com.mojang.blaze3d.vertex.PoseStack;
 *///?}
 
 /**
@@ -77,11 +66,11 @@ public final class GuiCanvas {
     @Nullable
     private static GuiRenderer renderer;
     //? if <26.4 {
-    /^@Nullable
+    @Nullable
     private static FogRenderer fog;
     private static int readFramebuffer;
     private static int drawFramebuffer;
-    ^///?}
+    //?}
     // Set while this class's renderer draws, for the mixin that points it at the texture
     @Nullable
     private static RenderTarget drawingInto;
@@ -90,6 +79,7 @@ public final class GuiCanvas {
     private static final float FAR = 21000.0F;
     private static final float CAMERA_DISTANCE = 11000.0F;
     private static final int[] PREVIOUS_VIEWPORT = new int[4];
+    private static final int[] PREVIOUS_SCISSOR = new int[4];
     //?}
 
     private GuiCanvas() {}
@@ -112,31 +102,53 @@ public final class GuiCanvas {
         });
     }
 
+    public static void close() {
+        if (target != null) {
+            target.destroyBuffers();
+            target = null;
+        }
+
+        //? if >=26.1 {
+        /*if (renderer != null) {
+            renderer.close();
+            renderer = null;
+        }
+
+        state = null;
+        drawingInto = null;
+        //? if <26.4 {
+        if (fog != null) {
+            fog.close();
+            fog = null;
+        }
+
+        if (readFramebuffer != 0) {
+            GL30.glDeleteFramebuffers(readFramebuffer);
+            readFramebuffer = 0;
+        }
+
+        if (drawFramebuffer != 0) {
+            GL30.glDeleteFramebuffers(drawFramebuffer);
+            drawFramebuffer = 0;
+        }
+        //?}
+        *///?}
+    }
+
     private static RenderTarget target(int width, int height) {
         if (target != null && (target.width != width || target.height != height)) {
             target.destroyBuffers();
             target = null;
         }
 
-        if (target == null) {
-            //? if >=26.4 {
-            /*target = new TextureTarget("Mod Assembler ImGui canvas", width, height, GpuFormat.RGBA8_UNORM,
-                    GpuFormat.D32_FLOAT);
-            *///?} elif >=26.1 {
-            /*target = new TextureTarget("Mod Assembler ImGui canvas", width, height, true);
-            *///?} else {
-            target = new TextureTarget(width, height, true, Minecraft.ON_OSX);
-            target.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
-            //?}
-        }
+        if (target == null) target = RenderTargets.createTextureTarget("Mod Assembler ImGui canvas", width, height);
 
         return target;
     }
 
     //? if >=26.1 {
-    /*@Nullable
-    public static RenderTarget targetOf(GuiRenderer drawing) {
-        return drawing == renderer ? drawingInto : null;
+    /*public static Optional<RenderTarget> targetOf(GuiRenderer drawing) {
+        return drawing == renderer ? Optional.ofNullable(drawingInto) : Optional.empty();
     }
 
     private static void render(RenderTarget canvas, ImGuiCanvas.Painter painter, int width, int height) {
@@ -146,20 +158,13 @@ public final class GuiCanvas {
 
         if (renderer == null) renderer = createRenderer(mc, state);
 
-        //? if >=26.4 {
-        /^// Depth runs backwards, from 1 close by to 0 far away
-        RenderSystem.getDevice().createCommandEncoder()
-                .clearColorAndDepthTextures(canvas.getColorTexture(), new Vector4f(0.0F), canvas.getDepthTexture(), 0.0);
-        ^///?} else {
-        RenderSystem.getDevice().createCommandEncoder()
-                .clearColorAndDepthTextures(canvas.getColorTexture(), 0, canvas.getDepthTexture(), 1.0);
-        //?}
-
+        RenderTargets.clearColorAndDepth(canvas);
         RenderSystem.backupProjectionMatrix();
         drawingInto = canvas;
+        boolean rendered = false;
 
         try {
-            painter.paint(new GuiGraphicsExtractor(mc, state, NO_MOUSE, NO_MOUSE), width, height);
+            painter.paint(new GuiGraphics(mc, state, NO_MOUSE, NO_MOUSE), width, height);
             //? if >=26.4 {
             /^renderer.render();
             ^///?} else {
@@ -167,24 +172,37 @@ public final class GuiCanvas {
 
             renderer.render(fog.getBuffer(FogRenderer.FogMode.NONE));
             //?}
-            renderer.endFrame();
+            rendered = true;
         } finally {
-            // Whatever a painter that failed left behind must not show up next time
-            state.reset();
-            drawingInto = null;
-            RenderSystem.restoreProjectionMatrix();
+            if (rendered) {
+                try {
+                    renderer.endFrame();
+                } finally {
+                    state.reset();
+                    drawingInto = null;
+                    RenderSystem.restoreProjectionMatrix();
+                }
+            } else {
+                // Whatever a painter that failed left behind must not show up next time
+                state.reset();
+                drawingInto = null;
+                RenderSystem.restoreProjectionMatrix();
+            }
         }
     }
 
     private static GuiRenderer createRenderer(Minecraft mc, GuiRenderState state) {
-        //? if >=26.4 {
-        /^FeatureRenderDispatcher features = mc.gameRenderer.featureRenderDispatcher();
-        ^///?} else {
         FeatureRenderDispatcher features = mc.gameRenderer.getFeatureRenderDispatcher();
+        //? if <26.4
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        //?}
 
-        //? if neoforge {
+        //? if >=26.4 {
+        /^return new GuiRenderer(state, features, List.of(
+                new GuiEntityRenderer(mc.getEntityRenderDispatcher()),
+                new GuiSkinRenderer(),
+                new GuiBookModelRenderer(),
+                new GuiBannerResultRenderer(mc.getAtlasManager())));
+        ^///?} elif neoforge {
         /^return new GuiRenderer(state, buffers, features.getSubmitNodeStorage(), features,
                 // NeoForge adds those of other mods to these
                 ClientHooks.gatherPictureInPictureRenderers(List.of(
@@ -197,12 +215,6 @@ public final class GuiCanvas {
                                 source -> new GuiBannerResultRenderer(source, mc.getAtlasManager())),
                         new PictureInPictureRendererRegistration<>(GuiSignRenderState.class,
                                 source -> new GuiSignRenderer(source, mc.getAtlasManager())))));
-        ^///?} elif >=26.4 {
-        /^return new GuiRenderer(state, features, List.of(
-                new GuiEntityRenderer(mc.getEntityRenderDispatcher()),
-                new GuiSkinRenderer(),
-                new GuiBookModelRenderer(),
-                new GuiBannerResultRenderer(mc.getAtlasManager())));
         ^///?} else {
         return new GuiRenderer(state, buffers, features.getSubmitNodeStorage(), features, List.of(
                 new GuiEntityRenderer(buffers, mc.getEntityRenderDispatcher()),
@@ -232,23 +244,27 @@ public final class GuiCanvas {
         int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         boolean scissorTest = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFramebuffer);
-        attach(GL30.GL_READ_FRAMEBUFFER, from);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFramebuffer);
-        attach(GL30.GL_DRAW_FRAMEBUFFER, to);
-        GL11.glDisable(GL11.GL_SCISSOR_TEST);
-        GL30.glBlitFramebuffer(0, fromBottom, width, fromBottom + height, x, bottom, x + width, bottom + height,
-                GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
 
-        if (scissorTest) GL11.glEnable(GL11.GL_SCISSOR_TEST);
+        try {
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFramebuffer);
+            attach(GL30.GL_READ_FRAMEBUFFER, ((GlTexture) from.getColorTexture()).glId());
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFramebuffer);
+            attach(GL30.GL_DRAW_FRAMEBUFFER, ((GlTexture) to.getColorTexture()).glId());
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            GL30.glBlitFramebuffer(0, fromBottom, width, fromBottom + height, x, bottom, x + width, bottom + height,
+                    GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+            attach(GL30.GL_READ_FRAMEBUFFER, 0);
+            attach(GL30.GL_DRAW_FRAMEBUFFER, 0);
+        } finally {
+            if (scissorTest) GL11.glEnable(GL11.GL_SCISSOR_TEST);
 
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
+            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
+            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
+        }
     }
 
-    private static void attach(int framebuffer, RenderTarget source) {
-        GL30.glFramebufferTexture2D(framebuffer, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D,
-                ((GlTexture) source.getColorTexture()).glId(), 0);
+    private static void attach(int framebuffer, int texture) {
+        GL30.glFramebufferTexture2D(framebuffer, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, texture, 0);
     }
     //?}
     *///?} else {
@@ -256,45 +272,49 @@ public final class GuiCanvas {
         Minecraft mc = Minecraft.getInstance();
         Window window = mc.getWindow();
         // Read first, as clearing the canvas already rebinds
-        int previousFramebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        boolean previousScissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, PREVIOUS_VIEWPORT);
-        canvas.clear(Minecraft.ON_OSX);
-        canvas.bindWrite(true);
 
-        // Set up like Minecraft's GUI pass
-        RenderSystem.backupProjectionMatrix();
-        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0.0F,
-                (float) (window.getWidth() / window.getGuiScale()),
-                (float) (window.getHeight() / window.getGuiScale()), 0.0F, NEAR, FAR),
-                VertexSorting.ORTHOGRAPHIC_Z);
-        //? if >=1.21 {
-        Matrix4fStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushMatrix();
-        modelView.translation(0.0F, 0.0F, -CAMERA_DISTANCE);
-        //?} else {
-        /*PoseStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushPose();
-        modelView.setIdentity();
-        modelView.translate(0.0F, 0.0F, -CAMERA_DISTANCE);
-        *///?}
-        RenderSystem.applyModelViewMatrix();
-        Lighting.setupFor3DItems();
+        if (previousScissor) GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, PREVIOUS_SCISSOR);
+
+        boolean backedUpProjection = false;
+        boolean pushedModelView = false;
 
         try {
+            canvas.clear(Minecraft.ON_OSX);
+            canvas.bindWrite(true);
+
+            // Set up like Minecraft's GUI pass
+            RenderSystem.backupProjectionMatrix();
+            backedUpProjection = true;
+            RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0.0F,
+                    (float) (window.getWidth() / window.getGuiScale()),
+                    (float) (window.getHeight() / window.getGuiScale()), 0.0F, NEAR, FAR),
+                    VertexSorting.ORTHOGRAPHIC_Z);
+            RenderTargets.pushGuiModelView(CAMERA_DISTANCE);
+            pushedModelView = true;
+            Lighting.setupFor3DItems();
+
             GuiGraphics graphics = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
             painter.paint(graphics, width, height);
             graphics.flush();
         } finally {
-            // In case the painter did not end its own
-            RenderSystem.disableScissor();
-            //? if >=1.21 {
-            modelView.popMatrix();
-            //?} else {
-            /*modelView.popPose();
-            *///?}
-            RenderSystem.applyModelViewMatrix();
-            RenderSystem.restoreProjectionMatrix();
-            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, previousFramebuffer);
+            if (previousScissor) {
+                RenderSystem.enableScissor(PREVIOUS_SCISSOR[0], PREVIOUS_SCISSOR[1], PREVIOUS_SCISSOR[2],
+                        PREVIOUS_SCISSOR[3]);
+            } else {
+                // In case the painter did not end its own
+                RenderSystem.disableScissor();
+            }
+
+            if (pushedModelView) RenderTargets.popGuiModelView();
+
+            if (backedUpProjection) RenderSystem.restoreProjectionMatrix();
+
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
             GlStateManager._viewport(PREVIOUS_VIEWPORT[0], PREVIOUS_VIEWPORT[1], PREVIOUS_VIEWPORT[2],
                     PREVIOUS_VIEWPORT[3]);
         }
@@ -304,12 +324,22 @@ public final class GuiCanvas {
             int height) {
         int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, from.frameBufferId);
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
-        GL30.glBlitFramebuffer(0, fromBottom, width, fromBottom + height, x, bottom, x + width, bottom + height,
-                GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
+        boolean scissorTest = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+
+        try {
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, from.frameBufferId);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
+
+            if (scissorTest) GL11.glDisable(GL11.GL_SCISSOR_TEST);
+
+            GL30.glBlitFramebuffer(0, fromBottom, width, fromBottom + height, x, bottom, x + width, bottom + height,
+                    GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+        } finally {
+            if (scissorTest) GL11.glEnable(GL11.GL_SCISSOR_TEST);
+
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
+        }
     }
     //?}
 }

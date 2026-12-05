@@ -128,7 +128,11 @@ final class MinecraftGlyphs {
         provider.advances().ifPresent(advances -> advances.forEach((character, advance) -> {
             if (character.isEmpty()) return;
 
-            put(glyphs, character.codePointAt(0), new Glyph(0, 0, 1.0F, 0, advance, ByteBuffer.allocate(0)));
+            int codePoint = character.codePointAt(0);
+
+            if (codePoint == 0) return;
+
+            put(glyphs, codePoint, new Glyph(0, 0, 1.0F, 0, advance, ByteBuffer.allocate(0)));
         }));
     }
 
@@ -204,11 +208,7 @@ final class MinecraftGlyphs {
 
     // Opacity is in the highest byte, whichever order the colors are in
     private static byte opacity(NativeImage image, int x, int y) {
-        //? if >=1.21.2 {
-        /*return (byte) (image.getPixel(x, y) >>> 24);
-        *///?} else {
         return (byte) (image.getPixelRGBA(x, y) >>> 24);
-        //?}
     }
 
     private static void put(Map<Integer, Glyph> glyphs, int codePoint, Glyph glyph) {

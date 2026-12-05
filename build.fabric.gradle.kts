@@ -152,7 +152,9 @@ java {
 tasks {
     withType<ProcessResources>().configureEach {
         val mixinJava = "JAVA_${requiredJava.majorVersion}"
+        inputs.property("java", mixinJava)
         filesMatching("*.mixins.json") { expand("java" to mixinJava) }
+        exclude("**/.DS_Store")
     }
 
     processResources {
@@ -259,7 +261,7 @@ publishing {
 
     publications {
         register<MavenPublication>("maven") {
-            groupId = "com.macuguita"
+            groupId = sc.properties["mod.group"]
             artifactId = "${sc.properties["mod.id"]}-fabric"
             from(components["java"])
         }

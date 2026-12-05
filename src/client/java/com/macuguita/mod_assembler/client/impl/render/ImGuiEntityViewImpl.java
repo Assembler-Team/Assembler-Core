@@ -9,27 +9,26 @@ import com.macuguita.mod_assembler.client.impl.Checks;
 import com.macuguita.mod_assembler.client.impl.GuiScales;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.Tints;
+import com.mojang.blaze3d.platform.Lighting;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 import org.joml.Quaternionf;
 //? if >=26.1 {
-/*import com.mojang.blaze3d.platform.Lighting;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
+/*import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Pose;
 *///?} else {
-import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import org.joml.Matrix4f;
+//? if <1.21
+//import org.joml.Matrix4f;
 //?}
 
 /**
@@ -79,16 +78,24 @@ public record ImGuiEntityViewImpl(Entity entity, @Nullable Float blockSize, floa
 
     @Override
     public ImGuiEntityView withOffset(float x, float y) {
+        Checks.requireFinite(x, "Horizontal offset");
+        Checks.requireFinite(y, "Vertical offset");
+
         return new ImGuiEntityViewImpl(entity, blockSize, zoom, x, y, yaw, target, alpha);
     }
 
     @Override
     public ImGuiEntityView withYaw(float degrees) {
+        Checks.requireFinite(degrees, "Yaw");
+
         return new ImGuiEntityViewImpl(entity, blockSize, zoom, offsetX, offsetY, degrees, target, alpha);
     }
 
     @Override
     public ImGuiEntityView lookingAt(float screenX, float screenY) {
+        Checks.requireFinite(screenX, "Target X");
+        Checks.requireFinite(screenY, "Target Y");
+
         return new ImGuiEntityViewImpl(entity, blockSize, zoom, offsetX, offsetY, yaw,
                 new Target(screenX, screenY), alpha);
     }
@@ -177,11 +184,7 @@ public record ImGuiEntityViewImpl(Entity entity, @Nullable Float blockSize, floa
         }
 
         Quaternionf tilt = tilt(look);
-        //? if >=26.4 {
-        /^mc.gameRenderer.lighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
-        ^///?} else {
         mc.gameRenderer.getLighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
-        //?}
         canvas.pose().translate(centerX, centerY, 0.0F);
         canvas.pose().scale(scale, scale, -scale);
         canvas.pose().translate(0.0F, state.boundingBoxHeight / 2.0F + RAISE, 0.0F);
@@ -247,11 +250,15 @@ public record ImGuiEntityViewImpl(Entity entity, @Nullable Float blockSize, floa
         /*dispatcher.overrideCameraOrientation(tilt.conjugate(new Quaternionf()));
         *///?}
         dispatcher.setRenderShadow(false);
-        RenderSystem.runAsFancy(() -> dispatcher.render(entity, 0.0, 0.0, 0.0, 0.0F, 1.0F, pose,
-                canvas.graphics().bufferSource(), RenderAtlas.FULL_BRIGHT));
-        canvas.graphics().flush();
-        dispatcher.setRenderShadow(true);
-        Lighting.setupFor3DItems();
+
+        try {
+            RenderSystem.runAsFancy(() -> dispatcher.render(entity, 0.0, 0.0, 0.0, 0.0F, 1.0F, pose,
+                    canvas.graphics().bufferSource(), RenderAtlas.FULL_BRIGHT));
+            canvas.graphics().flush();
+        } finally {
+            dispatcher.setRenderShadow(true);
+            Lighting.setupFor3DItems();
+        }
     }
     //?}
 

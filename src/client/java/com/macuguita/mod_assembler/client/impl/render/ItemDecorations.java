@@ -73,15 +73,22 @@ public final class ItemDecorations {
     private static void count(ImDrawList drawList, int count, float right, float top, float unit) {
         long font = MinecraftTextures.id(FONT);
         float x = right;
-        int rest = count;
+        boolean negative = count < 0;
+        long rest = Math.abs((long) count);
 
         do {
             x -= DIGIT_ADVANCE * unit;
-            char digit = (char) ('0' + rest % 10);
+            char digit = (char) ('0' + rest % 10L);
             glyph(drawList, font, digit, x + unit, top + unit, unit, TEXT_SHADOW);
             glyph(drawList, font, digit, x, top, unit, WHITE);
-            rest /= 10;
-        } while (rest > 0);
+            rest /= 10L;
+        } while (rest > 0L);
+
+        if (negative) {
+            x -= DIGIT_ADVANCE * unit;
+            glyph(drawList, font, '-', x + unit, top + unit, unit, TEXT_SHADOW);
+            glyph(drawList, font, '-', x, top, unit, WHITE);
+        }
     }
 
     private static void glyph(ImDrawList drawList, long font, char character, float x, float y, float unit, int color) {

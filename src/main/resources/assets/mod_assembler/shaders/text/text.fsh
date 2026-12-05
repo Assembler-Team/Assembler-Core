@@ -48,12 +48,15 @@ Glyph readGlyph() {
     float second = max(bottomRight.w, 0.000001);
     vec4 uv = vec4(topLeft.xy / first, bottomRight.xy / second);
     vec2 span = uv.zw - uv.xy;
-    vec2 across = (cornerUv - uv.xy) / span;
+    vec2 safeSpan = vec2(
+            abs(span.x) > 0.000001 ? span.x : 0.000001,
+            abs(span.y) > 0.000001 ? span.y : 0.000001);
+    vec2 across = (cornerUv - uv.xy) / safeSpan;
     vec2 texels = abs(span) * vec2(textureSize(Sampler0, 0));
     vec2 size = texels;
     vec2 at = across * size;
 
-    if (FontPixel.y > 0.0) {
+    if (FontPixel.y > 0.0 && texels.y > 0.0) {
         float height = (bottomRight.z / second - topLeft.z / first) / FontPixel.y;
         // Texels are square, which gives the width even of slanted letters
         size = vec2(texels.x * height / texels.y, height);

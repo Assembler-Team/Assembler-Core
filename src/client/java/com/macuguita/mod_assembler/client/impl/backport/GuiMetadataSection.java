@@ -1,12 +1,12 @@
 package com.macuguita.mod_assembler.client.impl.backport;
 
-//? if <1.21 {
+//? if <1.20.2 {
 /*import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.server.packs.metadata.MetadataSectionType;
 import org.jetbrains.annotations.ApiStatus;
 
-// Backport of vanilla's net.minecraft.client.resources.metadata.gui.GuiMetadataSection
+// Backport of vanilla's GuiMetadataSection
 @ApiStatus.Internal
 public record GuiMetadataSection(GuiSpriteScaling scaling) {
     public static final GuiMetadataSection DEFAULT = new GuiMetadataSection(GuiSpriteScaling.DEFAULT);

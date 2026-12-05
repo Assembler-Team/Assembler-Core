@@ -5,7 +5,9 @@ import java.util.Optional;
 
 import com.macuguita.mod_assembler.client.api.ImGuiHudEvents;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
+import com.macuguita.mod_assembler.client.impl.Checks;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
+import com.macuguita.mod_assembler.client.impl.Tints;
 import com.macuguita.mod_assembler.client.impl.render.ItemDecorations;
 import com.macuguita.mod_assembler.client.impl.render.ItemPainter;
 import com.macuguita.mod_assembler.client.impl.widget.Tooltips;
@@ -74,7 +76,8 @@ public final class ImGuiItems {
         Optional<ImGuiTexture> icon = ItemPainter.request(stack, size);
 
         if (icon.isPresent()) {
-            icon.get().draw(drawList, x, y, size, size);
+            float alpha = Math.max(0.0F, Math.min(1.0F, ImGui.getStyle().getAlpha()));
+            icon.get().draw(drawList, x, y, size, size, Tints.opacity(alpha));
             ItemDecorations.draw(drawList, stack, x, y, size);
         }
     }
@@ -123,12 +126,22 @@ public final class ImGuiItems {
 
         if (ImGui.isItemVisible()) {
             int color = ImGuiCol.Button;
-            if (ImGui.isItemActive()) color = ImGuiCol.ButtonActive;
-            else if (ImGui.isItemHovered()) color = ImGuiCol.ButtonHovered;
+
+            if (ImGui.isItemActive()) {
+                color = ImGuiCol.ButtonActive;
+            } else if (ImGui.isItemHovered()) {
+                color = ImGuiCol.ButtonHovered;
+            }
 
             ImDrawList drawList = ImGui.getWindowDrawList();
-            drawList.addRectFilled(x, y, x + width, y + height, ImGui.getColorU32(color),
-                    ImGui.getStyle().getFrameRounding());
+            float rounding = ImGui.getStyle().getFrameRounding();
+            drawList.addRectFilled(x, y, x + width, y + height, ImGui.getColorU32(color), rounding);
+            float border = ImGui.getStyle().getFrameBorderSize();
+
+            if (border > 0.0F) {
+                drawList.addRect(x, y, x + width, y + height, ImGui.getColorU32(ImGuiCol.Border), rounding, 0, border);
+            }
+
             draw(drawList, stack, x + paddingX, y + paddingY, size);
         }
 
@@ -150,20 +163,18 @@ public final class ImGuiItems {
 
         Tooltips.begin();
 
-        for (Component line : Screen.getTooltipFromItem(Minecraft.getInstance(), stack)) {
-            ImGuiComponents.text(line);
+        try {
+            for (Component line : Screen.getTooltipFromItem(Minecraft.getInstance(), stack)) {
+                ImGuiComponents.text(line);
+            }
+        } finally {
+            Tooltips.end();
         }
-
-        Tooltips.end();
     }
 
     private static void validate(ItemStack stack, float size) {
         Objects.requireNonNull(stack, "stack");
-
-        if (!(size > 0.0F)) {
-            throw new IllegalArgumentException("Item size must be positive, was " + size);
-        }
-
+        Checks.requirePositive(size, "Item size");
         ImGuiBackend.requireFrame();
     }
 }

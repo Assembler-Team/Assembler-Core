@@ -1,16 +1,18 @@
 package com.macuguita.mod_assembler.client.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.macuguita.mod_assembler.client.impl.input.InputBlocker;
 import net.minecraft.client.MouseHandler;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //? if >=26.1 {
 /*import net.minecraft.client.input.MouseButtonInfo;
 *///?}
 //? if >=26.4 {
 /*import com.macuguita.mod_assembler.client.impl.window.SdlWindowBackend;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 *///?}
 
 @Mixin(MouseHandler.class)
@@ -25,25 +27,25 @@ class MouseHandlerMixin {
     *///?}
 
     //? if >=26.1 {
-    /*@Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
-    private void mod_assembler$button(long handle, MouseButtonInfo button, int action, CallbackInfo info) {
+    /*@WrapMethod(method = "onButton")
+    private void mod_assembler$button(long handle, MouseButtonInfo button, int action, Operation<Void> original) {
         //? if >=26.4
         //SdlWindowBackend.onMouseButton(handle, button.button(), action);
 
-        if (InputBlocker.blocksButton(button.button(), action)) info.cancel();
+        if (!InputBlocker.blocksButton(button.button(), action)) original.call(handle, button, action);
     }
     *///?} else {
-    @Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
-    private void mod_assembler$button(long handle, int button, int action, int modifiers, CallbackInfo info) {
-        if (InputBlocker.blocksButton(button, action)) info.cancel();
+    @WrapMethod(method = "onPress")
+    private void mod_assembler$button(long handle, int button, int action, int modifiers, Operation<Void> original) {
+        if (!InputBlocker.blocksButton(button, action)) original.call(handle, button, action, modifiers);
     }
     //?}
 
-    @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
-    private void mod_assembler$scroll(long handle, double x, double y, CallbackInfo info) {
+    @WrapMethod(method = "onScroll")
+    private void mod_assembler$scroll(long handle, double x, double y, Operation<Void> original) {
         //? if >=26.4
         //SdlWindowBackend.onScroll(handle, x, y);
 
-        if (InputBlocker.blocksScroll()) info.cancel();
+        if (!InputBlocker.blocksScroll()) original.call(handle, x, y);
     }
 }

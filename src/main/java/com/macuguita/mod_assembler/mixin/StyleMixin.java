@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.macuguita.mod_assembler.api.text.TextEffect;
 import com.macuguita.mod_assembler.impl.text.effect.StyleEffects;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
@@ -51,11 +52,6 @@ class StyleMixin implements StyleEffects {
     }
 
     @Override
-    public void mod_assembler$initEffects(List<TextEffect> effects) {
-        mod_assembler$effects = effects;
-    }
-
-    @Override
     public Style mod_assembler$withEffects(List<TextEffect> effects) {
         if (effects.equals(mod_assembler$effects)) return (Style) (Object) this;
 
@@ -66,7 +62,7 @@ class StyleMixin implements StyleEffects {
         Style copy = StyleAccessor.mod_assembler$create(color, bold, italic, underlined, strikethrough, obfuscated,
                 clickEvent, hoverEvent, insertion, font);
         //?}
-        ((StyleEffects) (Object) copy).mod_assembler$initEffects(List.copyOf(effects));
+        ((StyleMixin) (Object) copy).mod_assembler$effects = List.copyOf(effects);
 
         return copy.equals(Style.EMPTY) ? Style.EMPTY : copy;
     }
@@ -74,14 +70,29 @@ class StyleMixin implements StyleEffects {
     @ModifyReturnValue(
             method = {
                 "withColor*", "withBold", "withItalic", "withUnderlined", "withStrikethrough", "withObfuscated",
-                "withClickEvent", "withHoverEvent", "withInsertion", "withFont", "applyFormat", "applyLegacyFormat",
-                "applyFormats"
+                "withClickEvent", "withHoverEvent", "withInsertion", "withFont"
             },
             at = @At("RETURN"))
     private Style mod_assembler$keepEffects(Style result) {
         if (mod_assembler$effects.isEmpty() || result == (Object) this) return result;
 
         return StyleEffects.with(result, mod_assembler$effects);
+    }
+
+    @ModifyReturnValue(method = {"applyFormat", "applyLegacyFormat"}, at = @At("RETURN"))
+    private Style mod_assembler$keepEffectsOnFormat(Style result, @Local(argsOnly = true) ChatFormatting formatting) {
+        if (formatting == ChatFormatting.RESET) return result;
+
+        return mod_assembler$keepEffects(result);
+    }
+
+    @ModifyReturnValue(method = "applyFormats", at = @At("RETURN"))
+    private Style mod_assembler$keepEffectsOnFormats(Style result, @Local(argsOnly = true) ChatFormatting... formats) {
+        for (ChatFormatting formatting : formats) {
+            if (formatting == ChatFormatting.RESET) return result;
+        }
+
+        return mod_assembler$keepEffects(result);
     }
 
     //? if >=26.1 {

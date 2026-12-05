@@ -45,6 +45,7 @@ public final class ParticlePickerScreen extends ImGuiScreen {
     private final List<ResourceLocation> shown = new ArrayList<>();
     private final ImString search = new ImString(64);
     private final ImGuiListClipper clipper = new ImGuiListClipper();
+    private boolean clipperDestroyed;
 
     public ParticlePickerScreen(Screen parent, Consumer<ResourceLocation> onPick) {
         super(Component.translatable("screen.mod_assembler_testmod.particle_picker"));
@@ -61,6 +62,8 @@ public final class ParticlePickerScreen extends ImGuiScreen {
 
     @Override
     public void renderImGui() {
+        if (clipperDestroyed) return;
+
         ImGui.setNextWindowPos(ImGui.getIO().getDisplaySizeX() / 2.0F, ImGui.getIO().getDisplaySizeY() / 2.0F,
                 ImGuiCond.Always, 0.5F, 0.5F);
 
@@ -73,8 +76,10 @@ public final class ParticlePickerScreen extends ImGuiScreen {
 
             if (ImGui.inputTextWithHint("##search", "Search...", search)) refresh();
 
-            ImGui.beginChild("grid", width, rows() * (CELL + GAP));
-            grid();
+            if (ImGui.beginChild("grid", width, rows() * (CELL + GAP))) {
+                grid();
+            }
+
             ImGui.endChild();
 
             ImGui.text(shown.size() + " particles");
@@ -152,6 +157,16 @@ public final class ParticlePickerScreen extends ImGuiScreen {
         for (ResourceLocation particle : all) {
             if (particle.toString().contains(query)) shown.add(particle);
         }
+    }
+
+    @Override
+    public void removed() {
+        if (!clipperDestroyed) {
+            clipper.destroy();
+            clipperDestroyed = true;
+        }
+
+        super.removed();
     }
 
     @Override

@@ -20,10 +20,12 @@ import org.lwjgl.glfw.GLFWCharCallback;
 final class GlfwWindowBackend implements WindowBackend {
     private final long window;
     private final ImGuiImplGlfw glfwBackend = new ImGuiImplGlfw();
+    private final GLFWCharCallback charCallback = GLFWCharCallback.create(this::onChar);
     private final double[] cursorX = new double[1];
     private final double[] cursorY = new double[1];
     private boolean capturingInput;
     private boolean controllingCursor;
+    private boolean charCallbackInstalled;
 
     // In front of the character callback of imgui-java's backend, as that one does not let the characters be read
     @Nullable
@@ -37,6 +39,7 @@ final class GlfwWindowBackend implements WindowBackend {
         //?}
 
         if (!glfwBackend.init(window, false)) {
+            charCallback.free();
             throw new IllegalStateException("Failed to initialize the ImGui GLFW backend");
         }
     }
@@ -47,15 +50,23 @@ final class GlfwWindowBackend implements WindowBackend {
         if (capturingInput) return;
 
         glfwBackend.installCallbacks(window);
-        nextCharCallback = GLFW.glfwSetCharCallback(window, GLFWCharCallback.create(this::onChar));
+
+        if (!charCallbackInstalled) {
+            nextCharCallback = GLFW.glfwSetCharCallback(window, charCallback);
+            charCallbackInstalled = true;
+        }
 
         // Drop stale input state from before the callbacks were installed
         ImGuiIO io = ImGui.getIO();
         io.clearEventsQueue();
         io.clearInputKeys();
         io.clearInputMouse();
-        GLFW.glfwGetCursorPos(window, cursorX, cursorY);
-        io.addMousePosEvent((float) cursorX[0], (float) cursorY[0]);
+
+        if (GLFW.glfwGetInputMode(window, GLFW.GLFW_CURSOR) != GLFW.GLFW_CURSOR_DISABLED) {
+            GLFW.glfwGetCursorPos(window, cursorX, cursorY);
+            io.addMousePosEvent((float) cursorX[0], (float) cursorY[0]);
+        }
+
         TypedText.clear();
         capturingInput = true;
     }
@@ -64,17 +75,28 @@ final class GlfwWindowBackend implements WindowBackend {
     public void releaseInput() {
         if (!capturingInput) return;
 
-        GLFWCharCallback own = GLFW.glfwSetCharCallback(window, nextCharCallback);
+        capturingInput = false;
 
-        if (own != null) own.free();
+        if (charCallbackInstalled) {
+            GLFWCharCallback previous = GLFW.glfwSetCharCallback(window, nextCharCallback);
 
-        nextCharCallback = null;
+            if (previous == null || previous.address() == charCallback.address()) {
+                nextCharCallback = null;
+                charCallbackInstalled = false;
+            } else {
+                // Another mod chained a callback after ours; put it back so we never break or free it
+                GLFW.glfwSetCharCallback(window, previous);
+            }
+        }
+
         TypedText.clear();
         glfwBackend.restoreCallbacks(window);
-        // Reset ImGui's cursor shape
-        GLFW.glfwSetCursor(window, 0L);
-        controllingCursor = false;
-        capturingInput = false;
+
+        // Reset ImGui's cursor shape only when we changed it
+        if (controllingCursor) {
+            GLFW.glfwSetCursor(window, 0L);
+            controllingCursor = false;
+        }
     }
 
     @Override
@@ -97,8 +119,16 @@ final class GlfwWindowBackend implements WindowBackend {
         controllingCursor = controls;
     }
 
+    @Override
+    public void close() {
+        releaseInput();
+        glfwBackend.shutdown();
+
+        if (!charCallbackInstalled) charCallback.free();
+    }
+
     private void onChar(long window, int codePoint) {
-        TypedText.append(codePoint);
+        if (capturingInput) TypedText.append(codePoint);
 
         if (nextCharCallback != null) nextCharCallback.invoke(window, codePoint);
     }

@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.render.ImGuiComponents;
 import com.macuguita.mod_assembler.client.api.render.ImGuiItems;
+import com.macuguita.mod_assembler.testmod.DemoItems;
 import com.macuguita.mod_assembler.testmod.Screens;
 import imgui.ImGui;
 import imgui.ImGuiListClipper;
@@ -46,6 +47,7 @@ public final class ItemPickerScreen extends ImGuiScreen {
     private final List<ItemStack> shown = new ArrayList<>();
     private final ImString search = new ImString(64);
     private final ImGuiListClipper clipper = new ImGuiListClipper();
+    private boolean clipperDestroyed;
     private Tab selected;
 
     public ItemPickerScreen(Screen parent, Consumer<ItemStack> onPick) {
@@ -57,32 +59,44 @@ public final class ItemPickerScreen extends ImGuiScreen {
     }
 
     private void buildTabs(Minecraft mc) {
-        CreativeModeTabs.tryRebuildTabContents(mc.level.enabledFeatures(), true, mc.level.registryAccess());
-        List<ItemStack> everything = new ArrayList<>(CreativeModeTabs.searchTab().getDisplayItems());
-        tabs.add(new Tab(Component.literal("All items"), new ItemStack(Items.COMPASS), everything, everything));
+        List<ItemStack> everything = new ArrayList<>();
 
-        for (CreativeModeTab tab : CreativeModeTabs.tabs()) {
-            if (tab.getType() == CreativeModeTab.Type.CATEGORY && tab.shouldDisplay()) {
-                tabs.add(new Tab(tab.getDisplayName(), tab.getIconItem(), new ArrayList<>(tab.getDisplayItems()),
-                        everything));
+        if (mc.level != null) {
+            CreativeModeTabs.tryRebuildTabContents(mc.level.enabledFeatures(), true, mc.level.registryAccess());
+            everything.addAll(CreativeModeTabs.searchTab().getDisplayItems());
+        }
+
+        tabs.add(new Tab(Component.literal("All items"), DemoItems.stack(Items.COMPASS), everything, everything));
+
+        if (mc.level != null) {
+            for (CreativeModeTab tab : CreativeModeTabs.tabs()) {
+                if (tab.getType() == CreativeModeTab.Type.CATEGORY && tab.shouldDisplay()) {
+                    tabs.add(new Tab(tab.getDisplayName(), tab.getIconItem(), new ArrayList<>(tab.getDisplayItems()),
+                            everything));
+                }
             }
         }
 
         List<ItemStack> carried = new ArrayList<>();
-        Inventory inventory = mc.player.getInventory();
 
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
+        if (mc.player != null) {
+            Inventory inventory = mc.player.getInventory();
 
-            if (!stack.isEmpty()) carried.add(stack.copy());
+            for (int i = 0; i < inventory.getContainerSize(); i++) {
+                ItemStack stack = inventory.getItem(i);
+
+                if (!stack.isEmpty()) carried.add(stack.copy());
+            }
         }
 
         // Searching the inventory only looks through the inventory
-        tabs.add(new Tab(Component.literal("Inventory"), new ItemStack(Items.CHEST), carried, carried));
+        tabs.add(new Tab(Component.literal("Inventory"), DemoItems.stack(Items.CHEST), carried, carried));
     }
 
     @Override
     public void renderImGui() {
+        if (clipperDestroyed) return;
+
         ImGui.setNextWindowPos(ImGui.getIO().getDisplaySizeX() / 2.0F, ImGui.getIO().getDisplaySizeY() / 2.0F,
                 ImGuiCond.Always, 0.5F, 0.5F);
 
@@ -100,8 +114,11 @@ public final class ItemPickerScreen extends ImGuiScreen {
             if (ImGui.inputTextWithHint("##search", "Search...", search)) refresh();
 
             pushSlotStyle();
-            ImGui.beginChild("grid", width, rows() * (SLOT + GAP));
-            grid();
+
+            if (ImGui.beginChild("grid", width, rows() * (SLOT + GAP))) {
+                grid();
+            }
+
             ImGui.endChild();
             ImGui.popStyleVar(2);
 
@@ -208,6 +225,16 @@ public final class ItemPickerScreen extends ImGuiScreen {
                 shown.add(stack);
             }
         }
+    }
+
+    @Override
+    public void removed() {
+        if (!clipperDestroyed) {
+            clipper.destroy();
+            clipperDestroyed = true;
+        }
+
+        super.removed();
     }
 
     @Override

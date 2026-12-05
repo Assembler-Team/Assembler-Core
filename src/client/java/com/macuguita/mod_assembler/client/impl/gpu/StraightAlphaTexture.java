@@ -15,12 +15,13 @@ import org.jetbrains.annotations.ApiStatus;
  * Render thread only.
  */
 @ApiStatus.Internal
-public interface StraightAlphaTexture {
+public interface StraightAlphaTexture extends AutoCloseable {
     // The identifier to give to Dear ImGui
     long id();
 
     int size();
 
+    @Override
     void close();
 
     // Copies the rows of a rendered texture of the same size, from the top of the texture down

@@ -10,8 +10,14 @@ public final class Checks {
     private Checks() {}
 
     public static void requirePositive(float value, String name) {
-        if (!(value > 0.0F)) {
-            throw new IllegalArgumentException(name + " must be positive, was " + value);
+        if (!(Float.isFinite(value) && value > 0.0F)) {
+            throw new IllegalArgumentException(name + " must be finite and positive, was " + value);
+        }
+    }
+
+    public static void requireFinite(float value, String name) {
+        if (!Float.isFinite(value)) {
+            throw new IllegalArgumentException(name + " must be finite, was " + value);
         }
     }
 

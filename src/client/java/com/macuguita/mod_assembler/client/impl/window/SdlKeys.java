@@ -6,6 +6,7 @@ import imgui.flag.ImGuiKey;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import org.jetbrains.annotations.ApiStatus;
+import org.lwjgl.sdl.SDLScancode;
 
 /^*
  * Translates SDL's keys into Dear ImGui's. Letters follow the keyboard layout, so that shortcuts are where the layout
@@ -68,12 +69,10 @@ final class SdlKeys {
         put(InputConstants.KEY_ADD, ImGuiKey.KeypadAdd);
         put(InputConstants.KEY_NUMPADENTER, ImGuiKey.KeypadEnter);
         put(InputConstants.KEY_NUMPADEQUALS, ImGuiKey.KeypadEqual);
-        // InputConstants has no names for these, so they are SDL's numbers: divide, subtract and point of the number
-        // pad, and the menu key
-        put(84, ImGuiKey.KeypadDivide);
-        put(86, ImGuiKey.KeypadSubtract);
-        put(99, ImGuiKey.KeypadDecimal);
-        put(101, ImGuiKey.Menu);
+        put(SDLScancode.SDL_SCANCODE_KP_DIVIDE, ImGuiKey.KeypadDivide);
+        put(SDLScancode.SDL_SCANCODE_KP_MINUS, ImGuiKey.KeypadSubtract);
+        put(SDLScancode.SDL_SCANCODE_KP_PERIOD, ImGuiKey.KeypadDecimal);
+        put(SDLScancode.SDL_SCANCODE_APPLICATION, ImGuiKey.Menu);
     }
 
     private SdlKeys() {}

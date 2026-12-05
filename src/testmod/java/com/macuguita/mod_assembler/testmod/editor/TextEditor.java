@@ -1,5 +1,6 @@
 package com.macuguita.mod_assembler.testmod.editor;
 
+import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -83,8 +84,7 @@ public final class TextEditor {
     private static final ImGuiSprite TEXT_FIELD = sprite("text_field");
     private static final ImGuiSprite TEXT_FIELD_FOCUSED = sprite("text_field_focused");
 
-    @Nullable
-    private static TextEditor focused;
+    private static WeakReference<TextEditor> focused = new WeakReference<>(null);
 
     private final TextDocument document = new TextDocument();
     private final Map<Character, Runnable> shortcuts = new HashMap<>();
@@ -263,7 +263,15 @@ public final class TextEditor {
     }
 
     public boolean isFocused() {
-        return focused == this;
+        return focused.get() == this;
+    }
+
+    private static void clearFocus() {
+        focused = new WeakReference<>(null);
+    }
+
+    private void claimFocus() {
+        focused = new WeakReference<>(this);
     }
 
     public float cursorScreenX() {
@@ -286,7 +294,7 @@ public final class TextEditor {
         Objects.requireNonNull(id, "id");
 
         // An editor that was not submitted in the last frame has lost the keyboard
-        if (isFocused() && (disabled || ImGui.getFrameCount() - submittedFrame > 1)) focused = null;
+        if (isFocused() && (disabled || ImGui.getFrameCount() - submittedFrame > 1)) clearFocus();
 
         submittedFrame = ImGui.getFrameCount();
 
@@ -400,7 +408,7 @@ public final class TextEditor {
         ImGuiIO io = ImGui.getIO();
 
         if (ImGui.isItemActivated()) {
-            focused = this;
+            claimFocus();
             blinkStart = System.nanoTime();
             int position = positionUnder(io, left, top, pixel);
             int clicks = ImGui.getMouseClickedCount(ImGuiMouseButton.Left);
@@ -417,12 +425,12 @@ public final class TextEditor {
             document.moveTo(positionUnder(io, left, top, pixel), Selecting.EXTEND);
         } else if (isFocused() && !ImGui.isWindowHovered()
                 && (ImGui.isMouseClicked(ImGuiMouseButton.Left) || ImGui.isMouseClicked(ImGuiMouseButton.Right))) {
-            focused = null;
+            clearFocus();
         }
 
         // After the click that may have taken it away, as a button asking for it is clicked outside the editor
         if (focusRequested) {
-            focused = this;
+            claimFocus();
             focusRequested = false;
             blinkStart = System.nanoTime();
             followedCursor = -1;
@@ -644,7 +652,7 @@ public final class TextEditor {
         } else if (isEnterPressed()) {
             document.insert("\n");
         } else if (ImGui.isKeyPressed(ImGuiKey.Escape)) {
-            focused = null;
+            clearFocus();
         } else if (primary && !io.getKeyAlt()) {
             // Control with Alt is how some layouts type characters
             applyShortcut(selecting);
@@ -668,7 +676,9 @@ public final class TextEditor {
 
             if (document.hasSelection()) document.delete(document.cursor());
         } else if (isLetterPressed('v')) {
-            document.insert(ImGui.getClipboardText());
+            String clipboard = ImGui.getClipboardText();
+
+            if (clipboard != null) document.insert(clipboard);
         } else if (isLetterPressed('z') && shift == Selecting.DROP) {
             document.undo();
         } else if (isLetterPressed('z') || isLetterPressed('y')) {

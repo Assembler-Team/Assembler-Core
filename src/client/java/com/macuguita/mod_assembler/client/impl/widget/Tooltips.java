@@ -1,5 +1,6 @@
 package com.macuguita.mod_assembler.client.impl.widget;
 
+import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.Tints;
 import imgui.ImGui;
 import imgui.flag.ImGuiCol;
@@ -14,20 +15,34 @@ public final class Tooltips {
     private static final int BACKGROUND = 0x1A0A1F;
     private static final int TEXT = 0xFFFFFF;
 
+    private static int darkTooltipDepth;
+
     private Tooltips() {}
 
+    public static void resetFrame() {
+        darkTooltipDepth = 0;
+    }
+
     public static void begin() {
+        ImGuiBackend.requireFrame();
+
         if (PanelWindows.isOnLightPanel()) {
             ImGui.pushStyleColor(ImGuiCol.PopupBg, Tints.of(BACKGROUND, 0.94F));
             ImGui.pushStyleColor(ImGuiCol.Text, Tints.of(TEXT, 1.0F));
+            darkTooltipDepth++;
         }
 
         ImGui.beginTooltip();
     }
 
     public static void end() {
+        ImGuiBackend.requireFrame();
+
         ImGui.endTooltip();
 
-        if (PanelWindows.isOnLightPanel()) ImGui.popStyleColor(2);
+        if (darkTooltipDepth > 0) {
+            darkTooltipDepth--;
+            ImGui.popStyleColor(2);
+        }
     }
 }

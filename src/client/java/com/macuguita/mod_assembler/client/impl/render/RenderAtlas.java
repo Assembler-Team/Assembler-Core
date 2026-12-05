@@ -10,29 +10,13 @@ import com.macuguita.mod_assembler.client.impl.gpu.StraightAlphaTexture;
 import com.macuguita.mod_assembler.client.impl.text.TextCache;
 import com.macuguita.mod_assembler.client.impl.texture.ImGuiTextureImpl;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.Lighting;
-//? if >=26.4
-//import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
-//? if >=26.4 {
+//? if >=26.1 {
 /*import com.mojang.blaze3d.ProjectionType;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.api.commands.RenderPass;
-import net.minecraft.client.renderer.Projection;
-import net.minecraft.client.renderer.ProjectionMatrixBuffer;
-import net.minecraft.client.renderer.RenderPassLayouts;
-import net.minecraft.client.renderer.SubmitNodeStorage;
-import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
-import org.joml.Matrix4fStack;
-import org.joml.Vector4f;
-import java.util.OptionalDouble;
-*///?} elif >=26.1 {
-/*import com.mojang.blaze3d.ProjectionType;
-import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
@@ -47,10 +31,13 @@ import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 //?}
-//? if >=1.21 && <26.1 {
-import org.joml.Matrix4fStack;
-//?} elif <1.21 {
-/*import com.mojang.blaze3d.vertex.PoseStack;
+//? if >=26.4 {
+/*import java.util.OptionalDouble;
+
+import com.mojang.blaze3d.systems.RenderPass;
+import net.minecraft.client.renderer.RenderPassLayouts;
+*///?} elif >=26.1 {
+/*import com.mojang.blaze3d.textures.GpuTextureView;
 *///?}
 
 /**
@@ -79,9 +66,6 @@ public final class RenderAtlas {
     private static boolean cleared;
     private static boolean overflowed;
 
-    //? if >=26.4
-    //private static final SubmitNodeStorage SUBMITS = new SubmitNodeStorage();
-
     //? if >=26.1 {
     /*// Far enough both ways for the largest entity
     private static final float DEPTH_RANGE = 5000.0F;
@@ -94,6 +78,7 @@ public final class RenderAtlas {
     private static final float FAR = 21000.0F;
     private static final float CAMERA_DISTANCE = 11000.0F;
     private static final int[] PREVIOUS_VIEWPORT = new int[4];
+    private static final int[] PREVIOUS_SCISSOR = new int[4];
     //?}
 
     private RenderAtlas() {}
@@ -155,7 +140,8 @@ public final class RenderAtlas {
 
         slot.ifPresent(value -> {
             // Clears the atlas if this is the first thing in it this frame
-            paint(List.of());
+            if (!cleared) paint(List.of());
+
             copier.copyInto(target(), value.x(), bottomOf(value), value.width(), value.height());
         });
 
@@ -177,7 +163,33 @@ public final class RenderAtlas {
         TextCache.endFrame(target());
     }
 
+    public static void close() {
+        QUEUE.clear();
+        PACKER.reset();
+        cleared = false;
+        overflowed = false;
+
+        if (target != null) {
+            target.destroyBuffers();
+            target = null;
+        }
+
+        if (straight != null) {
+            straight.close();
+            straight = null;
+        }
+
+        //? if >=26.1 {
+        /*if (projectionBuffer != null) {
+            projectionBuffer.close();
+            projectionBuffer = null;
+        }
+        *///?}
+    }
+
     private static Optional<Slot> allocate(int width, int height, Painter painter) {
+        if (width > size || height > size) overflowed = true;
+
         int slotWidth = Math.max(1, Math.min(size, width));
         int slotHeight = Math.max(1, Math.min(size, height));
 
@@ -209,17 +221,7 @@ public final class RenderAtlas {
     }
 
     private static RenderTarget target() {
-        if (target == null) {
-            //? if >=26.4 {
-            /*target = new TextureTarget("Mod Assembler ImGui atlas", size, size, GpuFormat.RGBA8_UNORM,
-                    GpuFormat.D32_FLOAT);
-            *///?} elif >=26.1 {
-            /*target = new TextureTarget("Mod Assembler ImGui atlas", size, size, true);
-            *///?} else {
-            target = new TextureTarget(size, size, true, Minecraft.ON_OSX);
-            target.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
-            //?}
-        }
+        if (target == null) target = RenderTargets.createTextureTarget("Mod Assembler ImGui atlas", size, size);
 
         return target;
     }
@@ -230,61 +232,20 @@ public final class RenderAtlas {
         return straight;
     }
 
-    //? if >=26.4 {
-    /*private static void paint(List<Slot> slots) {
-        Minecraft mc = Minecraft.getInstance();
-        RenderTarget atlas = target();
-        FeatureRenderDispatcher features = mc.gameRenderer.featureRenderDispatcher();
-
-        if (projectionBuffer == null) projectionBuffer = new ProjectionMatrixBuffer("Mod Assembler ImGui atlas");
-
-        // Depth runs backwards, from 1 close by to 0 far away
-        if (!cleared) {
-            RenderSystem.getDevice().createCommandEncoder()
-                    .clearColorAndDepthTextures(atlas.getColorTexture(), new Vector4f(0.0F), atlas.getDepthTexture(), 0.0);
-            cleared = true;
-        }
-
-        PROJECTION.setupOrtho(-DEPTH_RANGE, DEPTH_RANGE, size, size, true);
-        RenderSystem.backupProjectionMatrix();
-        RenderSystem.setProjectionMatrix(projectionBuffer.getBuffer(PROJECTION), ProjectionType.ORTHOGRAPHIC);
-        Matrix4fStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushMatrix();
-        modelView.identity();
-
-        // The same steps Minecraft takes to fill its own GUI item atlas
-        for (Slot slot : slots) {
-            slot.painter()
-                    .paint(new Canvas(new PoseStack(), SUBMITS, slot.x(), slot.y(), slot.width(), slot.height()));
-            RenderPass.RenderArea area = new RenderPass.RenderArea(slot.x(), size - slot.y() - slot.height(),
-                    slot.width(), slot.height());
-
-            try (FeatureRenderDispatcher.PreparedFrame frame = features.prepareFrame(SUBMITS);
-                    RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                            () -> "Mod Assembler ImGui atlas", RenderPassLayouts.COLOR_DEPTH,
-                            atlas.getColorTextureView(), Optional.empty(), atlas.getDepthTextureView(),
-                            OptionalDouble.empty(), area)) {
-                RenderSystem.bindDefaultUniforms(pass);
-                FeatureRenderDispatcher.renderAllFeatures(pass, frame);
-            }
-        }
-
-        modelView.popMatrix();
-        RenderSystem.restoreProjectionMatrix();
-    }
-    *///?} elif >=26.1 {
+    //? if >=26.1 {
     /*private static void paint(List<Slot> slots) {
         Minecraft mc = Minecraft.getInstance();
         RenderTarget atlas = target();
         FeatureRenderDispatcher features = mc.gameRenderer.getFeatureRenderDispatcher();
 
-        if (projectionBuffer == null) projectionBuffer = new ProjectionMatrixBuffer("Mod Assembler ImGui atlas");
-
         if (!cleared) {
-            RenderSystem.getDevice().createCommandEncoder()
-                    .clearColorAndDepthTextures(atlas.getColorTexture(), 0, atlas.getDepthTexture(), 1.0);
+            RenderTargets.clearColorAndDepth(atlas);
             cleared = true;
         }
+
+        if (slots.isEmpty()) return;
+
+        if (projectionBuffer == null) projectionBuffer = new ProjectionMatrixBuffer("Mod Assembler ImGui atlas");
 
         PROJECTION.setupOrtho(-DEPTH_RANGE, DEPTH_RANGE, size, size, true);
         RenderSystem.backupProjectionMatrix();
@@ -292,82 +253,121 @@ public final class RenderAtlas {
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
         modelView.pushMatrix();
         modelView.identity();
+        //? if <26.4 {
         GpuTextureView previousColor = RenderSystem.outputColorTextureOverride;
         GpuTextureView previousDepth = RenderSystem.outputDepthTextureOverride;
         RenderSystem.outputColorTextureOverride = atlas.getColorTextureView();
         RenderSystem.outputDepthTextureOverride = atlas.getDepthTextureView();
+        //?}
 
-        // The same steps Minecraft takes to fill its own GUI item atlas
-        for (Slot slot : slots) {
-            RenderSystem.enableScissorForRenderTypeDraws(slot.x(), size - slot.y() - slot.height(), slot.width(),
-                    slot.height());
-            slot.painter()
-                    .paint(new Canvas(new PoseStack(), features.getSubmitNodeStorage(), slot.x(), slot.y(), slot.width(),
-                    slot.height()));
-            features.renderAllFeatures();
-            mc.renderBuffers().bufferSource().endBatch();
-            RenderSystem.disableScissorForRenderTypeDraws();
+        try {
+            // The same steps Minecraft takes to fill its own GUI item atlas
+            for (Slot slot : slots) {
+                //? if >=26.4 {
+                /^SubmitNodeStorage submits = new SubmitNodeStorage();
+                slot.painter()
+                        .paint(new Canvas(new PoseStack(), submits, slot.x(), slot.y(), slot.width(), slot.height()));
+                RenderPass.RenderArea area = new RenderPass.RenderArea(slot.x(), size - slot.y() - slot.height(),
+                        slot.width(), slot.height());
+
+                try (FeatureRenderDispatcher.PreparedFrame frame = features.prepareFrame(submits);
+                        RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                                () -> "Mod Assembler ImGui atlas", RenderPassLayouts.COLOR_DEPTH,
+                                atlas.getColorTextureView(), Optional.empty(), atlas.getDepthTextureView(),
+                                OptionalDouble.empty(), area)) {
+                    RenderSystem.bindDefaultUniforms(pass);
+                    FeatureRenderDispatcher.renderAllFeatures(pass, frame);
+                }
+                ^///?} else {
+                RenderSystem.enableScissorForRenderTypeDraws(slot.x(), size - slot.y() - slot.height(), slot.width(),
+                        slot.height());
+
+                try {
+                    slot.painter().paint(new Canvas(new PoseStack(), features.getSubmitNodeStorage(), slot.x(),
+                            slot.y(), slot.width(), slot.height()));
+                    features.renderAllFeatures();
+                    mc.renderBuffers().bufferSource().endBatch();
+                } finally {
+                    RenderSystem.disableScissorForRenderTypeDraws();
+                }
+                //?}
+            }
+        } finally {
+            //? if <26.4 {
+            RenderSystem.outputColorTextureOverride = previousColor;
+            RenderSystem.outputDepthTextureOverride = previousDepth;
+            //?}
+            modelView.popMatrix();
+            RenderSystem.restoreProjectionMatrix();
         }
-
-        RenderSystem.outputColorTextureOverride = previousColor;
-        RenderSystem.outputDepthTextureOverride = previousDepth;
-        modelView.popMatrix();
-        RenderSystem.restoreProjectionMatrix();
     }
     *///?} else {
     private static void paint(List<Slot> slots) {
         Minecraft mc = Minecraft.getInstance();
         // Read first, as creating and clearing the atlas already rebinds
-        int previousFramebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int previousRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int previousDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        boolean previousScissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, PREVIOUS_VIEWPORT);
-        RenderTarget atlas = target();
 
-        if (!cleared) {
-            atlas.clear(Minecraft.ON_OSX);
-            cleared = true;
+        if (previousScissor) GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, PREVIOUS_SCISSOR);
+
+        boolean backedUpProjection = false;
+        boolean pushedModelView = false;
+
+        try {
+            RenderTarget atlas = target();
+
+            if (!cleared) {
+                atlas.clear(Minecraft.ON_OSX);
+                cleared = true;
+            }
+
+            if (slots.isEmpty()) return;
+
+            atlas.bindWrite(true);
+
+            // Set up like Minecraft's GUI pass, with one unit per pixel of the atlas
+            RenderSystem.backupProjectionMatrix();
+            backedUpProjection = true;
+            RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0.0F, size, size, 0.0F, NEAR, FAR),
+                    VertexSorting.ORTHOGRAPHIC_Z);
+            RenderTargets.pushGuiModelView(CAMERA_DISTANCE);
+            pushedModelView = true;
+            Lighting.setupFor3DItems();
+
+            GuiGraphics graphics = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+
+            for (Slot slot : slots) {
+                // GuiGraphics#enableScissor assumes the window's GUI scale, which the atlas does not have
+                RenderSystem.enableScissor(slot.x(), size - slot.y() - slot.height(), slot.width(), slot.height());
+                graphics.pose().pushPose();
+
+                try {
+                    slot.painter().paint(new Canvas(graphics, slot.x(), slot.y(), slot.width(), slot.height()));
+                    graphics.flush();
+                } finally {
+                    graphics.pose().popPose();
+                    RenderSystem.disableScissor();
+                }
+            }
+        } finally {
+            if (previousScissor) {
+                RenderSystem.enableScissor(PREVIOUS_SCISSOR[0], PREVIOUS_SCISSOR[1], PREVIOUS_SCISSOR[2],
+                        PREVIOUS_SCISSOR[3]);
+            } else {
+                RenderSystem.disableScissor();
+            }
+
+            if (pushedModelView) RenderTargets.popGuiModelView();
+
+            if (backedUpProjection) RenderSystem.restoreProjectionMatrix();
+
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, previousRead);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousDraw);
+            GlStateManager._viewport(PREVIOUS_VIEWPORT[0], PREVIOUS_VIEWPORT[1], PREVIOUS_VIEWPORT[2],
+                    PREVIOUS_VIEWPORT[3]);
         }
-
-        atlas.bindWrite(true);
-
-        // Set up like Minecraft's GUI pass, with one unit per pixel of the atlas
-        RenderSystem.backupProjectionMatrix();
-        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0.0F, size, size, 0.0F, NEAR, FAR),
-                VertexSorting.ORTHOGRAPHIC_Z);
-        //? if >=1.21 {
-        Matrix4fStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushMatrix();
-        modelView.translation(0.0F, 0.0F, -CAMERA_DISTANCE);
-        //?} else {
-        /*PoseStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushPose();
-        modelView.setIdentity();
-        modelView.translate(0.0F, 0.0F, -CAMERA_DISTANCE);
-        *///?}
-        RenderSystem.applyModelViewMatrix();
-        Lighting.setupFor3DItems();
-
-        GuiGraphics graphics = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-
-        for (Slot slot : slots) {
-            // GuiGraphics#enableScissor assumes the window's GUI scale, which the atlas does not have
-            RenderSystem.enableScissor(slot.x(), size - slot.y() - slot.height(), slot.width(), slot.height());
-            graphics.pose().pushPose();
-            slot.painter().paint(new Canvas(graphics, slot.x(), slot.y(), slot.width(), slot.height()));
-            graphics.flush();
-            graphics.pose().popPose();
-            RenderSystem.disableScissor();
-        }
-
-        //? if >=1.21 {
-        modelView.popMatrix();
-        //?} else {
-        /*modelView.popPose();
-        *///?}
-        RenderSystem.applyModelViewMatrix();
-        RenderSystem.restoreProjectionMatrix();
-        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, previousFramebuffer);
-        GlStateManager._viewport(PREVIOUS_VIEWPORT[0], PREVIOUS_VIEWPORT[1], PREVIOUS_VIEWPORT[2],
-                PREVIOUS_VIEWPORT[3]);
     }
     //?}
 }

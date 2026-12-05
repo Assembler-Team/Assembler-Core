@@ -5,6 +5,7 @@ import java.util.Objects;
 import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
 import com.macuguita.mod_assembler.client.impl.GuiScales;
+import com.macuguita.mod_assembler.client.impl.texture.ImGuiSpriteImpl;
 import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
 import imgui.ImDrawList;
 import imgui.flag.ImGuiCol;
@@ -40,8 +41,10 @@ public final class Skin {
 
     public static void drawShadowed(ImDrawList drawList, ImGuiSprite sprite, float x, float y, float width,
             float height) {
+        float alpha = sprite instanceof ImGuiSpriteImpl impl ? impl.alpha() : 1.0F;
         float offset = SHADOW_OFFSET * GuiScales.guiPixel();
-        sprite.withColor(0x000000).withAlpha(SHADOW_OPACITY).draw(drawList, x + offset, y + offset, width, height);
+        sprite.withColor(0x000000).withAlpha(alpha * SHADOW_OPACITY).draw(drawList, x + offset, y + offset, width,
+                height);
         sprite.draw(drawList, x, y, width, height);
     }
 
@@ -49,10 +52,13 @@ public final class Skin {
     static void drawLabel(ImDrawList drawList, Component label, float x, float y, float width, float height,
             int rgb) {
         float pixel = GuiScales.guiPixel();
+        float space = width - 2.0F * LABEL_INSET * pixel;
+
+        if (!(space > 0.0F)) return;
+
         ImGuiText text = ImGuiText.of(label).withShadow().withColor(rgb);
         float textWidth = text.width();
         float top = y + (height - GLYPH_HEIGHT * pixel) / 2.0F;
-        float space = width - 2.0F * LABEL_INSET * pixel;
 
         if (textWidth <= space) {
             text.draw(drawList, x + (width - textWidth) / 2.0F, top);

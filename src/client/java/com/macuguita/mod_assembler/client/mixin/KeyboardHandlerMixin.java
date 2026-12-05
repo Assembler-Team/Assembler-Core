@@ -1,11 +1,10 @@
 package com.macuguita.mod_assembler.client.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.macuguita.mod_assembler.client.impl.input.InputBlocker;
 import net.minecraft.client.KeyboardHandler;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //? if >=26.1 {
 /*import net.minecraft.client.input.KeyEvent;
 *///?}
@@ -18,37 +17,38 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(KeyboardHandler.class)
 class KeyboardHandlerMixin {
     //? if >=26.1 {
-    /*@Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
-    private void mod_assembler$key(long handle, int action, KeyEvent event, CallbackInfo info) {
+    /*@WrapMethod(method = "keyPress")
+    private void mod_assembler$key(long handle, int action, KeyEvent event, Operation<Void> original) {
         //? if >=26.4
         //SdlWindowBackend.onKey(handle, action, event);
 
-        if (InputBlocker.blocksKey(event.key(), action)) info.cancel();
+        if (!InputBlocker.blocksKey(event.key(), action)) original.call(handle, action, event);
     }
     *///?} else {
-    @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
-    private void mod_assembler$key(long handle, int key, int scancode, int action, int modifiers, CallbackInfo info) {
-        if (InputBlocker.blocksKey(key, action)) info.cancel();
+    @WrapMethod(method = "keyPress")
+    private void mod_assembler$key(long handle, int key, int scancode, int action, int modifiers,
+            Operation<Void> original) {
+        if (!InputBlocker.blocksKey(key, action)) original.call(handle, key, scancode, action, modifiers);
     }
     //?}
 
     //? if >=26.4 {
     /*// Minecraft polls SDL itself, so Dear ImGui takes its input from where Minecraft hands it out
-    @Inject(method = "textInput", at = @At("HEAD"), cancellable = true)
-    private void mod_assembler$text(long handle, String text, CallbackInfo info) {
+    @WrapMethod(method = "textInput")
+    private void mod_assembler$text(long handle, String text, Operation<Void> original) {
         SdlWindowBackend.onText(handle, text);
 
-        if (InputBlocker.blocksText()) info.cancel();
+        if (!InputBlocker.blocksText()) original.call(handle, text);
     }
     *///?} elif >=26.1 {
-    /*@Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
-    private void mod_assembler$text(long handle, CharacterEvent event, CallbackInfo info) {
-        if (InputBlocker.blocksText()) info.cancel();
+    /*@WrapMethod(method = "charTyped")
+    private void mod_assembler$text(long handle, CharacterEvent event, Operation<Void> original) {
+        if (!InputBlocker.blocksText()) original.call(handle, event);
     }
     *///?} else {
-    @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
-    private void mod_assembler$text(long handle, int codePoint, int modifiers, CallbackInfo info) {
-        if (InputBlocker.blocksText()) info.cancel();
+    @WrapMethod(method = "charTyped")
+    private void mod_assembler$text(long handle, int codePoint, int modifiers, Operation<Void> original) {
+        if (!InputBlocker.blocksText()) original.call(handle, codePoint, modifiers);
     }
     //?}
 }

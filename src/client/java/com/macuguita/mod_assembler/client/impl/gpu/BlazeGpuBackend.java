@@ -10,28 +10,28 @@ import java.util.Map;
 import java.util.Optional;
 
 import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.systems.GpuDevice;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
-import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
-import com.mojang.renderpearl.api.pipeline.BlendFunction;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
 import imgui.ImDrawData;
 import imgui.ImFontAtlas;
 import imgui.ImGui;
@@ -94,6 +94,19 @@ public final class BlazeGpuBackend implements GpuBackend {
     @Nullable
     private GpuTextureView fontsView;
 
+    private enum FontFormat {
+        OPACITY(GpuFormat.R8_UNORM, true),
+        COLOR(GpuFormat.RGBA8_UNORM, false);
+
+        private final GpuFormat gpuFormat;
+        private final boolean opacity;
+
+        FontFormat(GpuFormat gpuFormat, boolean opacity) {
+            this.gpuFormat = gpuFormat;
+            this.opacity = opacity;
+        }
+    }
+
     BlazeGpuBackend() {
         ImGui.getIO().addBackendFlags(ImGuiBackendFlags.RendererHasVtxOffset);
         // Until fonts are asked for, only Dear ImGui's own is in the atlas
@@ -109,7 +122,7 @@ public final class BlazeGpuBackend implements GpuBackend {
 
     // The image Dear ImGui was drawn onto this frame, or the given one if it was not drawn
     public static GpuTextureView takePresented(GpuTextureView original) {
-        GpuTextureView result = presented != null ? presented : original;
+        GpuTextureView result = presented != null && !presented.isClosed() ? presented : original;
         presented = null;
 
         return result;
@@ -158,6 +171,8 @@ public final class BlazeGpuBackend implements GpuBackend {
 
     @Override
     public void copyStraightAlpha(RenderTarget source, List<StraightAlphaTexture.Copy> copies) {
+        if (copies.isEmpty()) return;
+
         Map<BlazeStraightAlphaTexture, List<StraightAlphaTexture.Copy>> byTarget = new LinkedHashMap<>();
         copies.forEach(copy -> byTarget
                 .computeIfAbsent((BlazeStraightAlphaTexture) copy.target(), target -> new ArrayList<>())
@@ -249,15 +264,19 @@ public final class BlazeGpuBackend implements GpuBackend {
         List<DrawList> lists = new ArrayList<>(drawData.getCmdListsCount());
 
         for (int i = 0; i < drawData.getCmdListsCount(); i++) {
-            // The buffers imgui-java returns are only good until it is asked for the next
+            if (drawData.getCmdListVtxBufferSize(i) <= 0 || drawData.getCmdListIdxBufferSize(i) <= 0) continue;
+
+            // imgui-java returns one shared backing buffer, so upload vertices before requesting indices
             GpuBufferSlice vertices = encoder.transientMemory().uploadGpu(
                     drawData.getCmdListVtxBufferData(i).order(ByteOrder.nativeOrder()), Integer.BYTES,
                     GpuBuffer.USAGE_VERTEX);
             GpuBufferSlice indices = encoder.transientMemory().uploadGpu(
                     drawData.getCmdListIdxBufferData(i).order(ByteOrder.nativeOrder()), Integer.BYTES,
                     GpuBuffer.USAGE_INDEX);
-            lists.add(new DrawList(vertices, indices));
+            lists.add(new DrawList(i, vertices, indices));
         }
+
+        if (lists.isEmpty()) return;
 
         // Dear ImGui counts from the top left corner
         float left = drawData.getDisplayPosX();
@@ -267,16 +286,17 @@ public final class BlazeGpuBackend implements GpuBackend {
 
         try (RenderPass pass = encoder.createRenderPass(() -> "Mod Assembler ImGui", RenderPassLayouts.COLOR_ONLY,
                 target.getColorTextureView(), Optional.empty())) {
-            for (int i = 0; i < lists.size(); i++) {
-                draw(pass, drawData, i, lists.get(i), uniform, target);
+            for (DrawList list : lists) {
+                draw(pass, drawData, list, uniform, target);
             }
         }
 
         presented = target.getColorTextureView();
     }
 
-    private void draw(RenderPass pass, ImDrawData drawData, int index, DrawList list, GpuBufferSlice uniform,
+    private void draw(RenderPass pass, ImDrawData drawData, DrawList list, GpuBufferSlice uniform,
             RenderTarget target) {
+        int index = list.index();
         float scaleX = drawData.getFramebufferScaleX();
         float scaleY = drawData.getFramebufferScaleY();
         float left = drawData.getDisplayPosX();
@@ -324,7 +344,7 @@ public final class BlazeGpuBackend implements GpuBackend {
 
     @Override
     public boolean uploadOpacityFonts(ImFontAtlas atlas, ByteBuffer pixels, int width, int height) {
-        return uploadFonts(atlas, pixels, width, height, GpuFormat.R8_UNORM, true);
+        return uploadFonts(atlas, pixels, width, height, FontFormat.OPACITY);
     }
 
     @Override
@@ -333,11 +353,10 @@ public final class BlazeGpuBackend implements GpuBackend {
         ImInt height = new ImInt();
         ByteBuffer pixels = atlas.getTexDataAsRGBA32(width, height);
 
-        return uploadFonts(atlas, pixels, width.get(), height.get(), GpuFormat.RGBA8_UNORM, false);
+        return uploadFonts(atlas, pixels, width.get(), height.get(), FontFormat.COLOR);
     }
 
-    private boolean uploadFonts(ImFontAtlas atlas, ByteBuffer pixels, int width, int height, GpuFormat format,
-            boolean opacity) {
+    private boolean uploadFonts(ImFontAtlas atlas, ByteBuffer pixels, int width, int height, FontFormat format) {
         if (fontsView != null) fontsView.close();
         if (fonts != null) fonts.close();
 
@@ -351,18 +370,40 @@ public final class BlazeGpuBackend implements GpuBackend {
         if (width > limit || height > limit) return false;
 
         fonts = device.createTexture("Mod Assembler ImGui fonts",
-                GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST, format, width, height, 1, 1);
+                GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_COPY_DST, format.gpuFormat, width, height, 1, 1);
         fontsView = device.createTextureView(fonts);
         device.createCommandEncoder().writeToTexture(fonts, pixels, 0, 0, 0, 0, width, height);
         atlas.setTexID(textures.number(fontsView,
-                RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR), opacity));
+                RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR), format.opacity));
         // The pixels are on the graphics card now
         atlas.clearTexData();
 
         return true;
     }
 
+    @Override
+    public void close() {
+        presented = null;
+
+        if (fontsView != null) {
+            fontsView.close();
+            fontsView = null;
+        }
+
+        if (fonts != null) {
+            fonts.close();
+            fonts = null;
+        }
+
+        if (screen != null) {
+            screen.destroyBuffers();
+            screen = null;
+        }
+
+        textures.forgetClosed();
+    }
+
     // The vertices and indices of one draw list, uploaded
-    private record DrawList(GpuBufferSlice vertices, GpuBufferSlice indices) {}
+    private record DrawList(int index, GpuBufferSlice vertices, GpuBufferSlice indices) {}
 }
 *///?}
