@@ -26,6 +26,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.jspecify.annotations.Nullable;
 
 // Picks an item like the creative inventory, plus a tab with the player's inventory. Needs a loaded world.
 public final class ItemPickerScreen extends ImGuiScreen {
@@ -48,6 +49,7 @@ public final class ItemPickerScreen extends ImGuiScreen {
     private final ImString search = new ImString(64);
     private final ImGuiListClipper clipper = new ImGuiListClipper();
     private boolean clipperDestroyed;
+    private @Nullable ItemStack picked;
     private Tab selected;
 
     public ItemPickerScreen(Screen parent, Consumer<ItemStack> onPick) {
@@ -130,6 +132,12 @@ public final class ItemPickerScreen extends ImGuiScreen {
         }
 
         ImGui.end();
+
+        // Closing the screen frees the clipper right away, so it has to wait until the grid is done with it
+        if (picked != null) {
+            onPick.accept(picked);
+            onClose();
+        }
     }
 
     private static void pushSlotStyle() {
@@ -200,8 +208,7 @@ public final class ItemPickerScreen extends ImGuiScreen {
         if (ImGui.isItemHovered()) ImGuiItems.tooltip(stack);
 
         if (clicked) {
-            onPick.accept(stack.copy());
-            onClose();
+            picked = stack.copy();
         }
     }
 

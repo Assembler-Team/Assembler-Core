@@ -24,6 +24,11 @@ import net.minecraft.network.chat.Component;
  * 3. open it with Minecraft's setScreen
  * </pre>
  *
+ * <p>Setting another screen from {@link #renderImGui()}, for example with {@code onClose()}, calls {@link #removed()}
+ * immediately, while {@code renderImGui()} is still running. If {@code removed()} destroys native ImGui objects, such
+ * as an {@code ImGuiListClipper}, using them afterwards can crash the game. Remember what was clicked and switch screens
+ * once those objects are no longer needed, for example after {@code ImGui.end()}.
+ *
  * <p>ImGui positions and sizes are in window coordinates, so they are not affected by Minecraft's GUI scale. ImGui is
  * drawn on top of everything Minecraft renders. Minecraft still receives the input too, as it does for any screen,
  * except that Escape does not close the screen while an ImGui text field or popup is active. To draw over screens that

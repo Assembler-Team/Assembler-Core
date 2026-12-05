@@ -25,6 +25,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import org.jspecify.annotations.Nullable;
 
 // Picks a particle from animated previews with search. Only particles without extra options are listed.
 public final class ParticlePickerScreen extends ImGuiScreen {
@@ -46,6 +47,7 @@ public final class ParticlePickerScreen extends ImGuiScreen {
     private final ImString search = new ImString(64);
     private final ImGuiListClipper clipper = new ImGuiListClipper();
     private boolean clipperDestroyed;
+    private @Nullable ResourceLocation picked;
 
     public ParticlePickerScreen(Screen parent, Consumer<ResourceLocation> onPick) {
         super(Component.translatable("screen.mod_assembler_testmod.particle_picker"));
@@ -88,6 +90,12 @@ public final class ParticlePickerScreen extends ImGuiScreen {
         }
 
         ImGui.end();
+
+        // Closing the screen frees the clipper right away, so it has to wait until the grid is done with it
+        if (picked != null) {
+            onPick.accept(picked);
+            onClose();
+        }
     }
 
     // As many rows as fit into the game window
@@ -145,8 +153,7 @@ public final class ParticlePickerScreen extends ImGuiScreen {
         if (hovered) ImGui.setTooltip(particle.toString());
 
         if (clicked) {
-            onPick.accept(particle);
-            onClose();
+            picked = particle;
         }
     }
 
