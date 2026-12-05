@@ -6,10 +6,10 @@ import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
 import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffect;
 import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffects;
+import com.macuguita.mod_assembler.testmod.Screens;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -64,6 +64,6 @@ public final class EffectDemoScreen extends ImGuiScreen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().setScreen(parent);
+        Screens.open(parent);
     }
 }

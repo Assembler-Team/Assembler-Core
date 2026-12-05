@@ -1,5 +1,6 @@
-package com.macuguita.mod_assembler.client.impl.render;
+package com.macuguita.mod_assembler.client.impl.gpu;
 
+//? if <26.4 {
 import java.nio.ByteBuffer;
 import java.util.List;
 
@@ -14,16 +15,13 @@ import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GLCapabilities;
 
 /**
- * A texture holding copies of rendered ones, with their colors divided by their alpha.
+ * The OpenGL kind of {@link StraightAlphaTexture}.
  *
- * <p>Rendering onto a transparent texture leaves translucent pixels with colors already multiplied by their alpha.
- * Dear ImGui multiplies by the alpha again when drawing, which would make them too dark. Render thread only.
- *
- * <p>OpenGL is called directly, as it is the same on every Minecraft version. Every piece of state that is changed is
- * read first and put back, which also keeps what Minecraft remembers about the state true.
+ * <p>OpenGL is called directly, as it is the same on every version of Minecraft that uses it. Every piece of state that
+ * is changed is read first and put back, which also keeps what Minecraft remembers about the state true.
  */
 @ApiStatus.Internal
-public final class StraightAlphaTexture {
+final class GlStraightAlphaTexture implements StraightAlphaTexture {
     // One triangle covering the whole viewport, without any vertex buffer
     private static final String VERTEX_SHADER = """
             #version 150
@@ -58,12 +56,7 @@ public final class StraightAlphaTexture {
     private final int texture;
     private final int framebuffer;
 
-    /**
-     * An area to copy, in pixels counted from the bottom left corner as OpenGL does.
-     */
-    public record Copy(StraightAlphaTexture target, int sourceX, int sourceY, int x, int y, int width, int height) {}
-
-    public StraightAlphaTexture(int size) {
+    GlStraightAlphaTexture(int size) {
         this.size = size;
 
         if (program == 0) {
@@ -91,33 +84,25 @@ public final class StraightAlphaTexture {
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
     }
 
-    public int id() {
+    @Override
+    public long id() {
         return texture;
     }
 
+    @Override
+    public int size() {
+        return size;
+    }
+
     // Minecraft only remembers the bindings made through it, so deleting objects it never saw is safe
-    void close() {
+    @Override
+    public void close() {
         GL11.glDeleteTextures(texture);
         GL30.glDeleteFramebuffers(framebuffer);
     }
 
-    /**
-     * Copies the rows of a texture of the same size, from the top of the texture down.
-     *
-     * @param source the texture to copy from
-     * @param rows how many rows of pixels to copy
-     */
-    void copyTopRows(int source, int rows) {
-        copy(source, List.of(new Copy(this, 0, size - rows, 0, size - rows, size, rows)));
-    }
-
-    /**
-     * Copies areas of one texture into others.
-     *
-     * @param source the texture to copy from
-     * @param copies the areas to copy and where to
-     */
-    public static void copy(int source, List<Copy> copies) {
+    // Copies areas of the texture with the given name into textures of this kind
+    static void copy(int source, List<Copy> copies) {
         GLCapabilities capabilities = GL.getCapabilities();
         boolean samplers = capabilities.OpenGL33 || capabilities.GL_ARB_sampler_objects;
 
@@ -147,7 +132,7 @@ public final class StraightAlphaTexture {
         if (samplers) GL33.glBindSampler(0, 0);
 
         for (Copy copy : copies) {
-            StraightAlphaTexture target = copy.target();
+            GlStraightAlphaTexture target = (GlStraightAlphaTexture) copy.target();
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, target.framebuffer);
             GL11.glViewport(0, 0, target.size, target.size);
             GL11.glScissor(copy.x(), copy.y(), copy.width(), copy.height());
@@ -211,3 +196,4 @@ public final class StraightAlphaTexture {
         return shader;
     }
 }
+//?}

@@ -12,21 +12,11 @@ import java.util.Optional;
 import com.macuguita.mod_assembler.client.api.render.ImGuiTextEffect;
 import com.macuguita.mod_assembler.client.impl.ModAssemblerConstants;
 import com.macuguita.mod_assembler.client.mixin.RenderTypeInvoker;
-import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.Std140Builder;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.shaders.ShaderType;
-import com.mojang.blaze3d.shaders.UniformType;
-import com.mojang.blaze3d.systems.GpuDevice;
-import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.logging.LogUtils;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.ResourceLocation;
@@ -35,9 +25,36 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryStack;
 import org.slf4j.Logger;
+//? if >=26.4 {
+/^import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
+import com.mojang.renderpearl.api.pipeline.UniformType;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPassLayouts;
+^///?} else {
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.shaders.ShaderType;
+import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.systems.GpuDevice;
+import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.RenderPipelines;
+//?}
 
 /^*
- * Makes the render pipelines of text effects, which 26.1 draws text with. Render thread only.
+ * Makes the render pipelines of text effects, which text is drawn with since 26.1. Render thread only.
  *
  * <pre>
  * for each combination of effects, for screens or the world, and kind of font, once:
@@ -63,6 +80,13 @@ public final class TextEffectPipelines {
     @Nullable
     private static GpuBuffer time;
     private static int made;
+    //? if >=26.4 {
+    /^// Minecraft asks for the sources of a pipeline whenever it compiles it, which is whenever it first draws with it
+    private static final Map<ResourceLocation, Sources> SOURCES = new HashMap<>();
+    private static final Map<RenderPipeline, GuiPipeline> SCREEN_PIPELINES = new IdentityHashMap<>();
+
+    private record Sources(String vertex, String fragment) {}
+    ^///?}
 
     private TextEffectPipelines() {}
 
@@ -88,7 +112,11 @@ public final class TextEffectPipelines {
 
         type = pipeline(new Program(effects, false, INTENSITY.get(base)))
                 .map(pipeline -> RenderTypeInvoker.mod_assembler$create("mod_assembler_text_effect",
+                        //? if >=26.4 {
+                        /^RenderSetup.nonOitBuilder(pipeline)
+                        ^///?} else {
                         RenderSetup.builder(pipeline)
+                        //?}
                                 .withTexture("Sampler0", texture)
                                 .useLightmap()
                                 .createRenderSetup()))
@@ -99,9 +127,27 @@ public final class TextEffectPipelines {
     }
 
     // For the text of screens, which is not drawn through render types
+    //? if >=26.4 {
+    /^public static GuiPipeline screenPipeline(GuiPipeline base, List<ImGuiTextEffect> effects) {
+        return pipeline(new Program(effects, true, base == GuiPipeline.TEXT_GRAYSCALE))
+                .map(pipeline -> SCREEN_PIPELINES.computeIfAbsent(pipeline, made -> GuiPipeline.of(() -> made)))
+                .orElse(base);
+    }
+
+    // The source of a shader of effects, or null for any other shader
+    @Nullable
+    public static String source(ResourceLocation id, ShaderType type) {
+        Sources sources = SOURCES.get(id);
+
+        if (sources == null) return null;
+
+        return type == ShaderType.VERTEX ? sources.vertex() : sources.fragment();
+    }
+    ^///?} else {
     public static RenderPipeline screenPipeline(RenderPipeline base, List<ImGuiTextEffect> effects) {
         return pipeline(new Program(effects, true, base == RenderPipelines.GUI_TEXT_INTENSITY)).orElse(base);
     }
+    //?}
 
     // Outside of render passes, which buffers cannot be written in
     public static void updateTime() {
@@ -123,6 +169,8 @@ public final class TextEffectPipelines {
     public static void clear() {
         PIPELINES.clear();
         TYPES.clear();
+        //? if >=26.4
+        //SCREEN_PIPELINES.clear();
     }
 
     private static Optional<RenderPipeline> pipeline(Program program) {
@@ -150,6 +198,17 @@ public final class TextEffectPipelines {
                 .withLocation(name)
                 .withVertexShader(name)
                 .withFragmentShader(name)
+                //? if >=26.4 {
+                /^.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                .withBindGroupLayout(BindGroupLayouts.FOG)
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER2)
+                .withBindGroupLayout(BindGroupLayout.builder()
+                        .withUniform(UNIFORM, UniformType.UNIFORM_BUFFER)
+                        .build())
+                .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                ^///?} else {
                 .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
                 .withUniform("Projection", UniformType.UNIFORM_BUFFER)
                 .withUniform("Fog", UniformType.UNIFORM_BUFFER)
@@ -157,6 +216,7 @@ public final class TextEffectPipelines {
                 .withSampler("Sampler0")
                 .withSampler("Sampler2")
                 .withVertexFormat(DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS)
+                //?}
                 .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT));
 
         // Screens are drawn in order, without depth
@@ -175,10 +235,19 @@ public final class TextEffectPipelines {
             String fragment = template("text.fsh", include("dynamictransforms") + include("fog"))
                     .replace(TextEffectSources.MARKER, code);
 
+            //? if >=26.4 {
+            /^SOURCES.put(name, new Sources(vertex, fragment));
+            RenderPassLayout layout = program.screen() ? RenderPassLayouts.COLOR_ONLY : RenderPassLayouts.COLOR_DEPTH;
+
+            if (RenderSystem.getCompiledPipelineNullable(pipeline, layout.subpass(0)) != null) {
+                return Optional.of(pipeline);
+            }
+            ^///?} else {
             if (device.precompilePipeline(pipeline, (id, type) -> type == ShaderType.VERTEX ? vertex : fragment)
                     .isValid()) {
                 return Optional.of(pipeline);
             }
+            //?}
 
             LOGGER.error("Failed to compile the shader of the text effects {}", program.effects());
         } catch (IOException e) {
@@ -189,15 +258,31 @@ public final class TextEffectPipelines {
     }
 
     private static String template(String file, String includes) throws IOException {
+        //? if >=26.4 {
+        /^// Compiled for Vulkan, which wants every input and output numbered and names the index of a vertex differently
+        String header = """
+                #version 330
+                #extension GL_ARB_separate_shader_objects : require
+                #define PIPELINE
+                #define LOCATIONS
+                #define VERTEX_INDEX gl_VertexIndex""";
+        ^///?} else {
+        String header = "#version 330\n#define PIPELINE";
+        //?}
+
         return TextEffectSources.read(TextEffectSources.library(file))
-                .replace("#version 150", "#version 330\n#define PIPELINE")
+                .replace("#version 150", header)
                 .replace(INCLUDES, includes);
     }
 
-    // Sources handed to the device are not searched for imports, so Minecraft's are put in here
     private static String include(String name) throws IOException {
+        //? if >=26.4 {
+        /^return "#include <minecraft:" + name + ".glsl>\n";
+        ^///?} else {
+        // Sources handed to the device are not searched for imports, so Minecraft's are put in here
         return TextEffectSources.read(ResourceLocation.fromNamespaceAndPath("minecraft", "shaders/include/" + name + ".glsl"))
                 .replaceFirst("#version [0-9]+", "") + "\n";
+        //?}
     }
 }
 *///?}

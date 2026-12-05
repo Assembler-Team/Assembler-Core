@@ -42,6 +42,7 @@ stonecutter {
         match("1.21.1", "fabric", "neoforge")
         match("1.20.1", "fabric", "forge")
         match("26.1.2", "fabric", "neoforge")
+        match("26.4", "fabric")
     }
 }
 

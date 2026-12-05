@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.render.ImGuiParticles;
 import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
+import com.macuguita.mod_assembler.testmod.Screens;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImGuiListClipper;
@@ -18,7 +19,6 @@ import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiStyleVar;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -156,6 +156,6 @@ public final class ParticlePickerScreen extends ImGuiScreen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().setScreen(parent);
+        Screens.open(parent);
     }
 }

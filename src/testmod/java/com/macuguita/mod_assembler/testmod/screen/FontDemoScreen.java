@@ -2,6 +2,7 @@ package com.macuguita.mod_assembler.testmod.screen;
 
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.theme.ImGuiFont;
+import com.macuguita.mod_assembler.testmod.Screens;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
@@ -70,6 +71,6 @@ public final class FontDemoScreen extends ImGuiScreen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().setScreen(parent);
+        Screens.open(parent);
     }
 }

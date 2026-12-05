@@ -11,13 +11,13 @@ import com.macuguita.mod_assembler.client.api.widget.ImGuiButton;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiIcon;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiPanel;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiWidgets;
+import com.macuguita.mod_assembler.testmod.Screens;
 import com.macuguita.mod_assembler.testmod.editor.TextEditor;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -114,7 +114,7 @@ public final class TextEditorDemoScreen extends ImGuiScreen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().setScreen(parent);
+        Screens.open(parent);
     }
 
     private void dialogEditor(float unit) {

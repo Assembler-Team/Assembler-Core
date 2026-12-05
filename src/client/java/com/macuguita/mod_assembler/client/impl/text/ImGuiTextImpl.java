@@ -187,7 +187,7 @@ public record ImGuiTextImpl(FormattedText text, int color, float alpha, float sc
         canvas.pose().translate(canvas.x() + OVERFLOW * pixelsPerFontPixel, canvas.y() + OVERFLOW * pixelsPerFontPixel,
                 0.0F);
         canvas.pose().scale(pixelsPerFontPixel, pixelsPerFontPixel, pixelsPerFontPixel);
-        canvas.features().getSubmitNodeStorage().submitText(canvas.pose(), 0.0F, 0.0F, line, shadow,
+        canvas.submits().submitText(canvas.pose(), 0.0F, 0.0F, line, shadow,
                 Font.DisplayMode.NORMAL, ImGuiRenderAtlas.FULL_BRIGHT, OPAQUE | color, 0, 0);
     }
     *///?} else {

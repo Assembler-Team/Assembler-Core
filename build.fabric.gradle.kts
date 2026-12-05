@@ -96,7 +96,9 @@ dependencies {
         include(notation) { isTransitive = false }
     }
 
-    minecraft("com.mojang:minecraft:${sc.current.version}")
+    // Differs from the project's version while that of Minecraft is not out yet
+    val minecraftVersion = sc.properties.rawOrNull("deps", "minecraft")?.toString() ?: sc.current.version
+    minecraft("com.mojang:minecraft:$minecraftVersion")
     // Applies Mojang Mappings on obfuscated versions
     loomx.applyMojangMappings()
 
@@ -126,7 +128,8 @@ dependencies {
 
     // Dear ImGui
     bundle("io.github.spair:imgui-java-binding:${sc.properties["deps.imgui"]}")
-    bundle("io.github.spair:imgui-java-lwjgl3:${sc.properties["deps.imgui"]}")
+    // Its GLFW and OpenGL backends. Since 26.4 Minecraft has neither, and Mod Assembler brings backends of its own
+    if (sc.current.parsed < "26.4") bundle("io.github.spair:imgui-java-lwjgl3:${sc.properties["deps.imgui"]}")
     bundle("io.github.spair:imgui-java-natives-windows:${sc.properties["deps.imgui"]}")
     bundle("io.github.spair:imgui-java-natives-linux:${sc.properties["deps.imgui"]}")
     bundle("io.github.spair:imgui-java-natives-macos:${sc.properties["deps.imgui"]}")

@@ -9,6 +9,7 @@ import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.render.ImGuiEntityView;
 import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
+import com.macuguita.mod_assembler.testmod.Screens;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
@@ -80,7 +81,7 @@ public final class DialogDemoScreen extends ImGuiScreen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().setScreen(parent);
+        Screens.open(parent);
     }
 
     private static List<LivingEntity> subjects(LocalPlayer player) {

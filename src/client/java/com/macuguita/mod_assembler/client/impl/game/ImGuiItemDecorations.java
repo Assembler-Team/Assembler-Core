@@ -71,7 +71,7 @@ public final class ImGuiItemDecorations {
 
     // Right aligned, with the digits of Minecraft's font, from the last one to the first
     private static void count(ImDrawList drawList, int count, float right, float top, float unit) {
-        int font = MinecraftTextures.id(FONT);
+        long font = MinecraftTextures.id(FONT);
         float x = right;
         int rest = count;
 
@@ -84,7 +84,7 @@ public final class ImGuiItemDecorations {
         } while (rest > 0);
     }
 
-    private static void glyph(ImDrawList drawList, int font, char character, float x, float y, float unit, int color) {
+    private static void glyph(ImDrawList drawList, long font, char character, float x, float y, float unit, int color) {
         float u = (float) (character % FONT_COLUMNS) / FONT_COLUMNS;
         float v = (float) (character / FONT_COLUMNS) / FONT_COLUMNS;
         float size = GLYPH_PIXELS * unit;

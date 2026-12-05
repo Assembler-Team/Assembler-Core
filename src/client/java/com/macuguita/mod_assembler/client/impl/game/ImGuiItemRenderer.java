@@ -45,9 +45,13 @@ public final class ImGuiItemRenderer {
 
         canvas.pose().translate(canvas.x() + pixels / 2.0F, canvas.y() + pixels / 2.0F, 0.0F);
         canvas.pose().scale(pixels, -pixels, pixels);
-        mc.gameRenderer.getLighting()
-                .setupFor(RENDER_STATE.usesBlockLight() ? Lighting.Entry.ITEMS_3D : Lighting.Entry.ITEMS_FLAT);
-        RENDER_STATE.submit(canvas.pose(), canvas.features().getSubmitNodeStorage(), ImGuiRenderAtlas.FULL_BRIGHT,
+        //? if >=26.4 {
+        /^Lighting lighting = mc.gameRenderer.lighting();
+        ^///?} else {
+        Lighting lighting = mc.gameRenderer.getLighting();
+        //?}
+        lighting.setupFor(RENDER_STATE.usesBlockLight() ? Lighting.Entry.ITEMS_3D : Lighting.Entry.ITEMS_FLAT);
+        RENDER_STATE.submit(canvas.pose(), canvas.submits(), ImGuiRenderAtlas.FULL_BRIGHT,
                 OverlayTexture.NO_OVERLAY, 0);
     }
     *///?} else {

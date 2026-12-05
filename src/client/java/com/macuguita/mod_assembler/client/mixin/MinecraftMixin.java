@@ -9,7 +9,12 @@ import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-//? if >=26.1 {
+//? if >=26.4 {
+/*import com.macuguita.mod_assembler.client.impl.gpu.BlazeGpuBackend;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.device.GpuSurface;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+*///?} elif >=26.1 {
 /*import com.mojang.blaze3d.TracyFrameCapture;
 import org.jspecify.annotations.Nullable;
 *///?} else {
@@ -18,8 +23,19 @@ import com.mojang.blaze3d.platform.Window;
 
 @Mixin(Minecraft.class)
 class MinecraftMixin {
-    // No loader event fires between the blit and the buffer swap
-    //? if >=26.1 {
+    // No loader event fires between Minecraft finishing its frame and showing it
+    //? if >=26.4 {
+    /*@WrapOperation(
+            method = "renderFrame",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lcom/mojang/renderpearl/api/device/GpuSurface;blitFromTexture(Lcom/mojang/renderpearl/api/commands/CommandEncoder;Lcom/mojang/renderpearl/api/textures/GpuTextureView;)V"))
+    private void mod_assembler$renderImGui(GpuSurface surface, CommandEncoder encoder, GpuTextureView image,
+            Operation<Void> original) {
+        ImGuiBackend.renderFrame();
+        original.call(surface, encoder, BlazeGpuBackend.takePresented(image));
+    }
+    *///?} elif >=26.1 {
     /*@Definition(
             id = "flipFrame",
             method = "Lcom/mojang/blaze3d/systems/RenderSystem;flipFrame(Lcom/mojang/blaze3d/TracyFrameCapture;)V")

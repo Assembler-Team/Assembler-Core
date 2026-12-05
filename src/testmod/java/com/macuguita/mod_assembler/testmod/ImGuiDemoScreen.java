@@ -66,19 +66,19 @@ public final class ImGuiDemoScreen extends ImGuiScreen {
             ImGui.separator();
 
             if (ImGui.button("Dialog with entities and Minecraft text...")) {
-                Minecraft.getInstance().setScreen(new DialogDemoScreen(this));
+                Screens.open(new DialogDemoScreen(this));
             }
 
             if (ImGui.button("Text editor...")) {
-                Minecraft.getInstance().setScreen(new TextEditorDemoScreen(this));
+                Screens.open(new TextEditorDemoScreen(this));
             }
 
-            if (ImGui.button("Fonts...")) Minecraft.getInstance().setScreen(new FontDemoScreen(this));
-            if (ImGui.button("Text effects...")) Minecraft.getInstance().setScreen(new EffectDemoScreen(this));
+            if (ImGui.button("Fonts...")) Screens.open(new FontDemoScreen(this));
+            if (ImGui.button("Text effects...")) Screens.open(new EffectDemoScreen(this));
 
             ImGui.sameLine();
 
-            if (ImGui.button("The Assembler look...")) Minecraft.getInstance().setScreen(new LookDemoScreen(this));
+            if (ImGui.button("The Assembler look...")) Screens.open(new LookDemoScreen(this));
 
             ImGui.sameLine();
 
@@ -109,7 +109,7 @@ public final class ImGuiDemoScreen extends ImGuiScreen {
         ImGui.sameLine();
 
         if (ImGui.button("Pick a particle...")) {
-            Minecraft.getInstance().setScreen(new ParticlePickerScreen(this, picked -> particle = picked));
+            Screens.open(new ParticlePickerScreen(this, picked -> particle = picked));
         }
     }
 
@@ -122,7 +122,7 @@ public final class ImGuiDemoScreen extends ImGuiScreen {
         ImGui.sameLine();
 
         if (ImGui.button("Pick an item...")) {
-            Minecraft.getInstance().setScreen(new ItemPickerScreen(this, picked -> item = picked));
+            Screens.open(new ItemPickerScreen(this, picked -> item = picked));
         }
     }
 }

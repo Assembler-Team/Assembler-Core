@@ -2,14 +2,25 @@
 
 // Draws a glyph on a quad with room around it, so that effects can move it and draw next to it
 
+// Where the game may run on Vulkan, inputs and outputs have to be numbered
+#ifdef LOCATIONS
+#define AT(number) layout(location = number)
+#else
+#define AT(number)
+#endif
+
+#ifndef VERTEX_INDEX
+#define VERTEX_INDEX gl_VertexID
+#endif
+
 #ifdef PIPELINE
 //!includes
 #endif
 
-in vec3 Position;
-in vec4 Color;
-in vec2 UV0;
-in ivec2 UV2;
+AT(0) in vec3 Position;
+AT(1) in vec4 Color;
+AT(2) in vec2 UV0;
+AT(3) in ivec2 UV2;
 
 uniform sampler2D Sampler2;
 #ifndef PIPELINE
@@ -22,20 +33,20 @@ uniform vec2 FontPixel;
 // In pixels of the font, on every side
 const float MARGIN = 2.0;
 
-out vec4 vertexColor;
-out vec4 vertexLight;
-out vec2 cornerUv;
+AT(0) out vec4 vertexColor;
+AT(1) out vec4 vertexLight;
+AT(2) out vec2 cornerUv;
 // Texture coordinates and height of the top left and bottom right corners, weighted by w. Both triangles of a quad hold
 // both corners, so every pixel can work them out
-out vec4 topLeft;
-out vec4 bottomRight;
-out float column;
-flat out float glyphIndex;
+AT(3) out vec4 topLeft;
+AT(4) out vec4 bottomRight;
+AT(5) out float column;
+AT(6) flat out float glyphIndex;
 #ifdef PIPELINE
-out float sphericalDistance;
-out float cylindricalDistance;
-flat out float shadowFlag;
-flat out vec2 fontPixel;
+AT(7) out float sphericalDistance;
+AT(8) out float cylindricalDistance;
+AT(9) flat out float shadowFlag;
+AT(10) flat out vec2 fontPixel;
 #else
 out float cameraDistance;
 #endif
@@ -49,11 +60,11 @@ void main() {
     shadowFlag = float(UV2.x & 1);
     fontPixel = FontPixel;
 #else
-    float index = float(gl_VertexID / 4);
+    float index = float(VERTEX_INDEX / 4);
     ivec2 light = UV2;
 #endif
     // Corners go top left, bottom left, bottom right, top right
-    int corner = gl_VertexID % 4;
+    int corner = VERTEX_INDEX % 4;
     vec2 outward = vec2(corner < 2 ? -1.0 : 1.0, corner == 0 || corner == 3 ? -1.0 : 1.0);
     vec3 widened = Position + vec3(outward * MARGIN * FontPixel, 0.0);
 

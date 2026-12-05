@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.macuguita.mod_assembler.client.impl.GuiScales;
+import com.macuguita.mod_assembler.client.impl.gpu.GpuBackend;
 import com.mojang.logging.LogUtils;
 import imgui.ImFont;
 import imgui.ImFontAtlas;
@@ -19,19 +20,12 @@ import imgui.ImFontConfig;
 import imgui.ImFontGlyph;
 import imgui.ImVec2;
 import imgui.ImGui;
-import imgui.gl3.ImGuiImplGl3;
 import imgui.type.ImInt;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
-import org.lwjgl.opengl.GL;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL12;
-import org.lwjgl.opengl.GL30;
-import org.lwjgl.opengl.GL33;
-import org.lwjgl.opengl.GLCapabilities;
 import org.slf4j.Logger;
 
 /**
@@ -58,8 +52,6 @@ public final class ImGuiFontAtlas {
     private static final float DEFAULT_FONT_SIZE = 13.0F;
     // Every character Dear ImGui can hold, as pairs of first and last, ended by zero. Fonts skip those they lack.
     private static final short[] ALL_CHARACTERS = {0x20, (short) 0xFFFF, 0};
-    // Shows a texture with a single channel as white of that opacity
-    private static final int[] ALPHA_AS_WHITE = {GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_RED};
     // How TrueType and OpenType files and collections of them begin
     private static final int[] SIGNATURES = {0x00010000, 0x74727565, 0x4F54544F, 0x74746366};
 
@@ -82,8 +74,6 @@ public final class ImGuiFontAtlas {
     // Minecraft's font, while it is loaded
     @Nullable
     private static ImFont minecraft;
-    // The font texture uploaded here, or 0 while the backend's own is in use
-    private static int texture;
 
     private ImGuiFontAtlas() {}
 
@@ -145,11 +135,15 @@ public final class ImGuiFontAtlas {
     }
 
     // Between frames, once the backends know the size of the framebuffer
-    public static void update(ImGuiImplGl3 backend) {
+    public static void update(GpuBackend gpu) {
         if (FONTS.isEmpty() && FALLBACKS.isEmpty() && !minecraftWanted) return;
 
         // Resources are not settled while they reload
+        //? if >=26.4 {
+        /*if (Minecraft.getInstance().gui.overlay() != null) return;
+        *///?} else {
         if (Minecraft.getInstance().getOverlay() != null) return;
+        //?}
 
         if (reloaded) {
             reloaded = false;
@@ -168,10 +162,10 @@ public final class ImGuiFontAtlas {
         outdated = false;
         builtDensity = density;
         builtScale = scale;
-        build(backend, density);
+        build(gpu, density);
     }
 
-    private static void build(ImGuiImplGl3 backend, float density) {
+    private static void build(GpuBackend gpu, float density) {
         FILES.clear();
         FILES.putAll(readFiles());
         LOADED.clear();
@@ -194,24 +188,24 @@ public final class ImGuiFontAtlas {
             addFallbacks(atlas, font.size(), density);
         }
 
-        if (minecraftWanted) addMinecraft(atlas, density);
+        if (minecraftWanted) addMinecraft(gpu, atlas, density);
 
-        if (upload(backend, atlas)) return;
+        if (upload(gpu, atlas)) return;
 
         LOGGER.error("The fonts do not fit into a texture, so only Dear ImGui's default font is available");
         LOADED.clear();
         minecraft = null;
         atlas.clear();
         atlas.addFontDefault();
-        upload(backend, atlas);
+        upload(gpu, atlas);
     }
 
     // Dear ImGui's default font at the same size is the base, for characters Minecraft's pictures do not cover. It and
     // the fallbacks are rasterized per framebuffer pixel, and the whole font is then scaled to Minecraft's text size
-    private static void addMinecraft(ImFontAtlas atlas, float density) {
+    private static void addMinecraft(GpuBackend gpu, ImFontAtlas atlas, float density) {
         // The pictures can only be copied into the single channel texture
-        if (!canShowOpacity()) {
-            LOGGER.warn("Minecraft's font needs texture swizzling, which this graphics card lacks");
+        if (!gpu.supportsOpacityFonts()) {
+            LOGGER.warn("Minecraft's font needs textures of opacity alone, which this graphics card cannot show");
             return;
         }
 
@@ -268,12 +262,6 @@ public final class ImGuiFontAtlas {
         return minecraftWanted && !MinecraftGlyphs.read().equals(GLYPHS);
     }
 
-    private static boolean canShowOpacity() {
-        GLCapabilities capabilities = GL.getCapabilities();
-
-        return capabilities.OpenGL33 || capabilities.GL_ARB_texture_swizzle;
-    }
-
     private static void addFallbacks(ImFontAtlas atlas, float size, float density) {
         FALLBACKS.forEach((file, ranges) -> {
             byte[] data = FILES.get(file);
@@ -296,62 +284,16 @@ public final class ImGuiFontAtlas {
     }
 
     // False if the graphics card refused the texture
-    private static boolean upload(ImGuiImplGl3 backend, ImFontAtlas atlas) {
-        if (texture != 0) {
-            GL11.glDeleteTextures(texture);
-            texture = 0;
-        }
+    private static boolean upload(GpuBackend gpu, ImFontAtlas atlas) {
+        if (!gpu.supportsOpacityFonts()) return gpu.uploadColorFonts(atlas);
 
-        // Only errors of this upload are of interest
-        GL11.glGetError();
-
-        // The backend keeps the texture it made at the start, unused: without one, it would build its own again on the
-        // next frame, replacing this one
-        if (canShowOpacity()) {
-            uploadOpacity(atlas);
-        } else {
-            backend.destroyFontsTexture();
-            backend.createFontsTexture();
-        }
-
-        return GL11.glGetError() == GL11.GL_NO_ERROR;
-    }
-
-    private static void uploadOpacity(ImFontAtlas atlas) {
         ImInt width = new ImInt();
         ImInt height = new ImInt();
         ByteBuffer pixels = atlas.getTexDataAsAlpha8(width, height);
 
         if (minecraft != null) drawGlyphs(minecraft, pixels, width.get(), height.get());
 
-        int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        int previousAlignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
-        int previousRowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
-        int previousSkippedPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
-        int previousSkippedRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
-        setUnpacking(1, 0, 0, 0);
-
-        texture = GL11.glGenTextures();
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 0);
-        GL11.glTexParameteriv(GL11.GL_TEXTURE_2D, GL33.GL_TEXTURE_SWIZZLE_RGBA, ALPHA_AS_WHITE);
-        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R8, width.get(), height.get(), 0, GL11.GL_RED,
-                GL11.GL_UNSIGNED_BYTE, pixels);
-
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
-        setUnpacking(previousAlignment, previousRowLength, previousSkippedPixels, previousSkippedRows);
-        atlas.setTexID(texture);
-        // The pixels are on the graphics card now
-        atlas.clearTexData();
-    }
-
-    private static void setUnpacking(int alignment, int rowLength, int skippedPixels, int skippedRows) {
-        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
-        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, rowLength);
-        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, skippedPixels);
-        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, skippedRows);
+        return gpu.uploadOpacityFonts(atlas, pixels, width.get(), height.get());
     }
 
     private static boolean filesChanged() {

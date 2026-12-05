@@ -10,7 +10,11 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(GlyphRenderTypes.class)
 class GlyphRenderTypesMixin {
+    //? if >=26.4 {
+    /^@ModifyReturnValue(method = "createForGrayscaleTexture", at = @At("RETURN"))
+    ^///?} else {
     @ModifyReturnValue(method = "createForIntensityTexture", at = @At("RETURN"))
+    //?}
     private static GlyphRenderTypes mod_assembler$noteIntensity(GlyphRenderTypes types, ResourceLocation texture) {
         TextEffectPipelines.register(types.normal(), texture, true);
 

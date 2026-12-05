@@ -1,14 +1,21 @@
 #version 150
 
+// Where the game may run on Vulkan, inputs and outputs have to be numbered
+#ifdef LOCATIONS
+#define AT(number) layout(location = number)
+#else
+#define AT(number)
+#endif
+
 #ifdef PIPELINE
 //!includes
 layout(std140) uniform EffectInfo {
     float EffectTime;
 };
-flat in float shadowFlag;
-flat in vec2 fontPixel;
-in float sphericalDistance;
-in float cylindricalDistance;
+AT(9) flat in float shadowFlag;
+AT(10) flat in vec2 fontPixel;
+AT(7) in float sphericalDistance;
+AT(8) in float cylindricalDistance;
 #define FontPixel fontPixel
 #else
 uniform vec4 ColorModulator;
@@ -24,15 +31,15 @@ uniform sampler2D Sampler0;
 
 const float MARGIN = 2.0;
 
-in vec4 vertexColor;
-in vec4 vertexLight;
-in vec2 cornerUv;
-in vec4 topLeft;
-in vec4 bottomRight;
-in float column;
-flat in float glyphIndex;
+AT(0) in vec4 vertexColor;
+AT(1) in vec4 vertexLight;
+AT(2) in vec2 cornerUv;
+AT(3) in vec4 topLeft;
+AT(4) in vec4 bottomRight;
+AT(5) in float column;
+AT(6) flat in float glyphIndex;
 
-out vec4 fragColor;
+AT(0) out vec4 fragColor;
 
 //!effects
 

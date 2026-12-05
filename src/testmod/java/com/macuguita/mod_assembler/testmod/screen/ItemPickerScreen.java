@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.render.ImGuiComponents;
 import com.macuguita.mod_assembler.client.api.render.ImGuiItems;
+import com.macuguita.mod_assembler.testmod.Screens;
 import imgui.ImGui;
 import imgui.ImGuiListClipper;
 import imgui.flag.ImGuiCol;
@@ -211,7 +212,7 @@ public final class ItemPickerScreen extends ImGuiScreen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().setScreen(parent);
+        Screens.open(parent);
     }
 
     private record Tab(Component name, ItemStack icon, List<ItemStack> items, List<ItemStack> searched) {}

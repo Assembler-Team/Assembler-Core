@@ -10,9 +10,11 @@ import java.util.Optional;
 import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
 import com.macuguita.mod_assembler.client.impl.render.ImGuiRenderAtlas;
 import com.macuguita.mod_assembler.client.impl.render.ShelfPacker;
-import com.macuguita.mod_assembler.client.impl.render.StraightAlphaTexture;
+import com.macuguita.mod_assembler.client.impl.gpu.GpuBackend;
+import com.macuguita.mod_assembler.client.impl.gpu.StraightAlphaTexture;
 import com.macuguita.mod_assembler.client.impl.text.effect.StyleEffects;
 import com.macuguita.mod_assembler.client.impl.texture.ImGuiTextureImpl;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
@@ -62,7 +64,7 @@ public final class ImGuiTextCache {
     private record Entry(Page page, ImGuiTexture texture) {}
 
     private static final class Page {
-        private final StraightAlphaTexture texture = new StraightAlphaTexture(PAGE_SIZE);
+        private final StraightAlphaTexture texture = GpuBackend.get().createStraightAlphaTexture(PAGE_SIZE);
         private final ShelfPacker packer = new ShelfPacker();
         private long lastUsed;
     }
@@ -73,7 +75,13 @@ public final class ImGuiTextCache {
         frame++;
 
         // Lines still waiting belong to a frame that was never painted. A full cache starts over to close its gaps.
-        if (full || !PENDING.isEmpty() || Minecraft.getInstance().getOverlay() != null) clear();
+        //? if >=26.4 {
+        /*boolean reloading = Minecraft.getInstance().gui.overlay() != null;
+        *///?} else {
+        boolean reloading = Minecraft.getInstance().getOverlay() != null;
+        //?}
+
+        if (full || !PENDING.isEmpty() || reloading) clear();
     }
 
     public static void clear() {
@@ -101,10 +109,10 @@ public final class ImGuiTextCache {
         return ImGuiRenderAtlas.queueSlot(width, height, painter).map(slot -> keep(key.get(), slot));
     }
 
-    public static void endFrame(int atlasTexture) {
+    public static void endFrame(RenderTarget atlas) {
         if (PENDING.isEmpty()) return;
 
-        StraightAlphaTexture.copy(atlasTexture, PENDING);
+        GpuBackend.get().copyStraightAlpha(atlas, PENDING);
         PENDING.clear();
     }
 
@@ -125,7 +133,7 @@ public final class ImGuiTextCache {
                 slot.width(), slot.height()));
         page.lastUsed = frame;
 
-        // OpenGL textures start at the bottom, so the vertical coordinates are flipped
+        // Rendered textures start at the bottom, so the vertical coordinates are flipped
         ImGuiTexture texture = new ImGuiTextureImpl(page.texture.id(), (float) x / PAGE_SIZE,
                 1.0F - (float) y / PAGE_SIZE, (float) (x + slot.width()) / PAGE_SIZE,
                 (float) bottom / PAGE_SIZE);

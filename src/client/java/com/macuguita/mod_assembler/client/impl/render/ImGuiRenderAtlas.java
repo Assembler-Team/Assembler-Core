@@ -5,21 +5,38 @@ import java.util.List;
 import java.util.Optional;
 
 import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
+import com.macuguita.mod_assembler.client.impl.gpu.GpuBackend;
+import com.macuguita.mod_assembler.client.impl.gpu.StraightAlphaTexture;
 import com.macuguita.mod_assembler.client.impl.text.ImGuiTextCache;
 import com.macuguita.mod_assembler.client.impl.texture.ImGuiTextureImpl;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.Lighting;
+//? if >=26.4
+//import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
-//? if >=26.1 {
+//? if >=26.4 {
+/*import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import net.minecraft.client.renderer.Projection;
+import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import org.joml.Matrix4fStack;
+import org.joml.Vector4f;
+import java.util.OptionalDouble;
+*///?} elif >=26.1 {
 /*import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import org.joml.Matrix4fStack;
 *///?} else {
@@ -36,8 +53,6 @@ import org.joml.Matrix4fStack;
 /*import com.mojang.blaze3d.vertex.PoseStack;
 *///?}
 
-//? if >=26.1
-//import com.macuguita.mod_assembler.client.impl.texture.MinecraftTextures;
 /**
  * A texture that Minecraft renders things into for an ImGui frame: items, text and entities. Each gets a slot of it,
  * handed out while the frame is built. ImGui is given a corrected copy, see {@link StraightAlphaTexture}. Slots are
@@ -63,6 +78,9 @@ public final class ImGuiRenderAtlas {
     private static StraightAlphaTexture straight;
     private static boolean cleared;
     private static boolean overflowed;
+
+    //? if >=26.4
+    //private static final SubmitNodeStorage SUBMITS = new SubmitNodeStorage();
 
     //? if >=26.1 {
     /*// Far enough both ways for the largest entity
@@ -90,7 +108,7 @@ public final class ImGuiRenderAtlas {
 
     // The area to paint into, in pixels from the top left corner of the atlas
     //? if >=26.1 {
-    /*public record Canvas(PoseStack pose, FeatureRenderDispatcher features, int x, int y, int width, int height) {}
+    /*public record Canvas(PoseStack pose, SubmitNodeStorage submits, int x, int y, int width, int height) {}
     *///?} else {
     public record Canvas(GuiGraphics graphics, int x, int y, int width, int height) {}
     //?}
@@ -118,7 +136,7 @@ public final class ImGuiRenderAtlas {
         return slot;
     }
 
-    // Where a slot starts in the rendered texture, counted from the bottom as OpenGL does
+    // Where a slot starts in the rendered texture, counted from the bottom
     public static int bottomOf(Slot slot) {
         return size - slot.y() - slot.height();
     }
@@ -136,8 +154,8 @@ public final class ImGuiRenderAtlas {
 
         if (!cleared) return;
 
-        straight().copyTopRows(renderedTextureId(), PACKER.usedHeight());
-        ImGuiTextCache.endFrame(renderedTextureId());
+        straight().copyTopRows(target(), PACKER.usedHeight());
+        ImGuiTextCache.endFrame(target());
     }
 
     private static Optional<Slot> allocate(int width, int height, Painter painter) {
@@ -152,7 +170,7 @@ public final class ImGuiRenderAtlas {
     }
 
     public static ImGuiTexture textureOf(Slot slot) {
-        // OpenGL textures start at the bottom, so the vertical coordinates are flipped
+        // Rendered textures start at the bottom, so the vertical coordinates are flipped
         return new ImGuiTextureImpl(straight().id(), (float) slot.x() / size, 1.0F - (float) slot.y() / size,
                 (float) (slot.x() + slot.width()) / size, 1.0F - (float) (slot.y() + slot.height()) / size);
     }
@@ -173,7 +191,10 @@ public final class ImGuiRenderAtlas {
 
     private static RenderTarget target() {
         if (target == null) {
-            //? if >=26.1 {
+            //? if >=26.4 {
+            /*target = new TextureTarget("Mod Assembler ImGui atlas", size, size, GpuFormat.RGBA8_UNORM,
+                    GpuFormat.D32_FLOAT);
+            *///?} elif >=26.1 {
             /*target = new TextureTarget("Mod Assembler ImGui atlas", size, size, true);
             *///?} else {
             target = new TextureTarget(size, size, true, Minecraft.ON_OSX);
@@ -185,20 +206,54 @@ public final class ImGuiRenderAtlas {
     }
 
     private static StraightAlphaTexture straight() {
-        if (straight == null) straight = new StraightAlphaTexture(size);
+        if (straight == null) straight = GpuBackend.get().createStraightAlphaTexture(size);
 
         return straight;
     }
 
-    private static int renderedTextureId() {
-        //? if >=26.1 {
-        /*return MinecraftTextures.id(target().getColorTexture());
-        *///?} else {
-        return target().getColorTextureId();
-        //?}
-    }
+    //? if >=26.4 {
+    /*private static void paint(List<Slot> slots) {
+        Minecraft mc = Minecraft.getInstance();
+        RenderTarget atlas = target();
+        FeatureRenderDispatcher features = mc.gameRenderer.featureRenderDispatcher();
 
-    //? if >=26.1 {
+        if (projectionBuffer == null) projectionBuffer = new ProjectionMatrixBuffer("Mod Assembler ImGui atlas");
+
+        // Depth runs backwards, from 1 close by to 0 far away
+        if (!cleared) {
+            RenderSystem.getDevice().createCommandEncoder()
+                    .clearColorAndDepthTextures(atlas.getColorTexture(), new Vector4f(0.0F), atlas.getDepthTexture(), 0.0);
+            cleared = true;
+        }
+
+        PROJECTION.setupOrtho(-DEPTH_RANGE, DEPTH_RANGE, size, size, true);
+        RenderSystem.backupProjectionMatrix();
+        RenderSystem.setProjectionMatrix(projectionBuffer.getBuffer(PROJECTION), ProjectionType.ORTHOGRAPHIC);
+        Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.identity();
+
+        // The same steps Minecraft takes to fill its own GUI item atlas
+        for (Slot slot : slots) {
+            slot.painter()
+                    .paint(new Canvas(new PoseStack(), SUBMITS, slot.x(), slot.y(), slot.width(), slot.height()));
+            RenderPass.RenderArea area = new RenderPass.RenderArea(slot.x(), size - slot.y() - slot.height(),
+                    slot.width(), slot.height());
+
+            try (FeatureRenderDispatcher.PreparedFrame frame = features.prepareFrame(SUBMITS);
+                    RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                            () -> "Mod Assembler ImGui atlas", RenderPassLayouts.COLOR_DEPTH,
+                            atlas.getColorTextureView(), Optional.empty(), atlas.getDepthTextureView(),
+                            OptionalDouble.empty(), area)) {
+                RenderSystem.bindDefaultUniforms(pass);
+                FeatureRenderDispatcher.renderAllFeatures(pass, frame);
+            }
+        }
+
+        modelView.popMatrix();
+        RenderSystem.restoreProjectionMatrix();
+    }
+    *///?} elif >=26.1 {
     /*private static void paint(List<Slot> slots) {
         Minecraft mc = Minecraft.getInstance();
         RenderTarget atlas = target();
@@ -228,7 +283,8 @@ public final class ImGuiRenderAtlas {
             RenderSystem.enableScissorForRenderTypeDraws(slot.x(), size - slot.y() - slot.height(), slot.width(),
                     slot.height());
             slot.painter()
-                    .paint(new Canvas(new PoseStack(), features, slot.x(), slot.y(), slot.width(), slot.height()));
+                    .paint(new Canvas(new PoseStack(), features.getSubmitNodeStorage(), slot.x(), slot.y(), slot.width(),
+                    slot.height()));
             features.renderAllFeatures();
             mc.renderBuffers().bufferSource().endBatch();
             RenderSystem.disableScissorForRenderTypeDraws();

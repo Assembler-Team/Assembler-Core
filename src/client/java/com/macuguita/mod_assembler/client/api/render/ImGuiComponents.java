@@ -10,6 +10,8 @@ import imgui.ImGui;
 import imgui.flag.ImGuiCol;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+//? if >=26.4
+//import net.minecraft.util.Unit;
 import net.minecraft.network.chat.TextColor;
 
 /**
@@ -40,7 +42,10 @@ public final class ImGuiComponents {
             part(style, part);
             continuing.set(true);
             return Optional.empty();
-        }, Style.EMPTY);
+        },
+                //? if >=26.4
+                //Unit.INSTANCE,
+                Style.EMPTY);
 
         // An empty component still takes up its line
         if (!continuing.get()) ImGui.newLine();

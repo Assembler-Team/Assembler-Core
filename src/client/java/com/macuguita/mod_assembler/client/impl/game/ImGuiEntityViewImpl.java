@@ -178,15 +178,23 @@ public record ImGuiEntityViewImpl(Entity entity, @Nullable Float blockSize, floa
         }
 
         Quaternionf tilt = tilt(look);
+        //? if >=26.4 {
+        /^mc.gameRenderer.lighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
+        ^///?} else {
         mc.gameRenderer.getLighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
+        //?}
         canvas.pose().translate(centerX, centerY, 0.0F);
         canvas.pose().scale(scale, scale, -scale);
         canvas.pose().translate(0.0F, state.boundingBoxHeight / 2.0F + RAISE, 0.0F);
+        //? if >=26.4 {
+        /^canvas.pose().rotate(orientation(tilt));
+        ^///?} else {
         canvas.pose().mulPose(orientation(tilt));
+        //?}
 
         CameraRenderState camera = new CameraRenderState();
         camera.orientation = tilt.conjugate(new Quaternionf()).rotateY((float) Math.PI);
-        dispatcher.submit(state, camera, 0.0, 0.0, 0.0, canvas.pose(), canvas.features().getSubmitNodeStorage());
+        dispatcher.submit(state, camera, 0.0, 0.0, 0.0, canvas.pose(), canvas.submits());
     }
     *///?} else {
     private void paint(ImGuiRenderAtlas.Canvas canvas, float centerX, float centerY, float scale, Look look) {
