@@ -149,6 +149,25 @@ public final class ImGuiRenderAtlas {
         return slot.map(ImGuiRenderAtlas::textureOf);
     }
 
+    // Fills a slot right away by copying into the atlas, for what cannot be painted into it directly
+    static Optional<ImGuiTexture> copyNow(int width, int height, Copier copier) {
+        Optional<Slot> slot = allocate(width, height, canvas -> {});
+
+        slot.ifPresent(value -> {
+            // Clears the atlas if this is the first thing in it this frame
+            paint(List.of());
+            copier.copyInto(target(), value.x(), bottomOf(value), value.width(), value.height());
+        });
+
+        return slot.map(ImGuiRenderAtlas::textureOf);
+    }
+
+    // The slot is given in pixels of the atlas, counted from its bottom
+    @FunctionalInterface
+    interface Copier {
+        void copyInto(RenderTarget atlas, int x, int bottom, int width, int height);
+    }
+
     public static void endFrame() {
         if (!QUEUE.isEmpty()) paint(QUEUE);
 
