@@ -4,6 +4,7 @@ package com.macuguita.mod_assembler.client.impl.platform;
 import com.macuguita.mod_assembler.client.impl.ImGuiTypedText;
 import imgui.ImGui;
 import imgui.ImGuiIO;
+import imgui.flag.ImGuiConfigFlags;
 import imgui.glfw.ImGuiImplGlfw;
 import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.ApiStatus;
@@ -22,6 +23,7 @@ final class GlfwWindowBackend implements WindowBackend {
     private final double[] cursorX = new double[1];
     private final double[] cursorY = new double[1];
     private boolean capturingInput;
+    private boolean controllingCursor;
 
     // In front of the character callback of imgui-java's backend, as that one does not let the characters be read
     @Nullable
@@ -71,6 +73,7 @@ final class GlfwWindowBackend implements WindowBackend {
         glfwBackend.restoreCallbacks(window);
         // Reset ImGui's cursor shape
         GLFW.glfwSetCursor(window, 0L);
+        controllingCursor = false;
         capturingInput = false;
     }
 
@@ -85,7 +88,14 @@ final class GlfwWindowBackend implements WindowBackend {
     }
 
     @Override
-    public void endFrame() {}
+    public void endFrame() {
+        boolean controls = capturingInput && !ImGui.getIO().hasConfigFlags(ImGuiConfigFlags.NoMouseCursorChange);
+
+        // Dear ImGui's cursor shape must not stay once it stops choosing
+        if (controllingCursor && !controls) GLFW.glfwSetCursor(window, 0L);
+
+        controllingCursor = controls;
+    }
 
     private void onChar(long window, int codePoint) {
         ImGuiTypedText.append(codePoint);

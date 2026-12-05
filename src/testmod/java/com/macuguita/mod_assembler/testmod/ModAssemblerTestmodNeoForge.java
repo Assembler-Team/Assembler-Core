@@ -15,6 +15,7 @@ public class ModAssemblerTestmodNeoForge {
         modEventBus.addListener(RegisterKeyMappingsEvent.class, event -> event.register(ImGuiDemoKey.KEY_MAPPING));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> ImGuiDemoKey.tick(Minecraft.getInstance()));
         ImGuiDemoHud.register();
+        ImGuiDemoScreenDebug.register();
     }
 }
 *///?}

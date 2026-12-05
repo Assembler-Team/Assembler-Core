@@ -7,6 +7,7 @@ import java.util.Objects;
 import com.macuguita.mod_assembler.client.impl.text.effect.TextEffectShaders;
 import com.macuguita.mod_assembler.client.api.ImGuiHudEvents;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
+import com.macuguita.mod_assembler.client.api.ImGuiScreenEvents;
 import com.macuguita.mod_assembler.client.api.theme.ImGuiTheme;
 import com.macuguita.mod_assembler.client.impl.font.ImGuiFontAtlas;
 import com.macuguita.mod_assembler.client.impl.gpu.GpuBackend;
@@ -16,6 +17,7 @@ import com.macuguita.mod_assembler.client.impl.text.ImGuiTextCache;
 import com.macuguita.mod_assembler.client.impl.theme.ImGuiThemeImpl;
 import imgui.ImDrawData;
 import imgui.ImGui;
+import imgui.ImGuiIO;
 import imgui.flag.ImGuiConfigFlags;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -45,6 +47,8 @@ public final class ImGuiBackend {
     private final WindowBackend window;
     private final GpuBackend gpu;
     private boolean inFrame;
+    // Whether anything was drawn over a screen that is not Dear ImGui's in the last frame
+    private boolean drewOverScreen;
 
     private ImGuiBackend() {
         ImGui.createContext();
@@ -76,7 +80,18 @@ public final class ImGuiBackend {
             TextEffectShaders.clear();
         }
 
-        if (currentScreen(mc) instanceof ImGuiScreen screen) {
+        Screen shown = currentScreen(mc);
+
+        if (shown != null && !(shown instanceof ImGuiScreen) && !isReloading(mc)) {
+            getOrCreate().renderOverScreen(shown, partialTick(mc));
+            return;
+        }
+
+        ImGuiInputBlocker.setOverScreen(false);
+
+        if (backend != null) backend.drewOverScreen = false;
+
+        if (shown instanceof ImGuiScreen screen) {
             ImGuiBackend current = getOrCreate();
             current.window.captureInput();
             current.renderScreen(screen);
@@ -135,7 +150,7 @@ public final class ImGuiBackend {
     public static void requireFrame() {
         if (backend == null || !backend.inFrame) {
             throw new IllegalStateException("Only possible while Mod Assembler is building an ImGui frame, "
-                    + "in ImGuiScreen#renderImGui or ImGuiHudEvents.RENDER");
+                    + "in ImGuiScreen#renderImGui, ImGuiHudEvents.RENDER or ImGuiScreenEvents.RENDER");
         }
     }
 
@@ -147,6 +162,35 @@ public final class ImGuiBackend {
         screen.renderImGui();
         theme.pop();
         endFrame();
+    }
+
+    // Input is only taken from the screen while there is something of Dear ImGui's on it, known a frame late
+    private void renderOverScreen(Screen screen, float partialTick) {
+        if (drewOverScreen) {
+            window.captureInput();
+        } else {
+            window.releaseInput();
+        }
+
+        ImGuiIO io = ImGui.getIO();
+
+        if (window.isCapturingInput()) {
+            // The screen chooses the cursor, unless it is over something of Dear ImGui's
+            boolean overImGui = io.getWantCaptureMouse();
+            io.removeConfigFlags(HUD_CONFIG_FLAGS);
+
+            if (!overImGui) io.addConfigFlags(ImGuiConfigFlags.NoMouseCursorChange);
+        } else {
+            io.addConfigFlags(HUD_CONFIG_FLAGS);
+        }
+
+        beginFrame();
+        ImGuiScreenEvents.RENDER.invoker().onRenderImGuiOverScreen(screen, partialTick);
+        drewOverScreen = endFrame();
+        ImGuiInputBlocker.setOverScreen(drewOverScreen && window.isCapturingInput());
+
+        // The screen may change the fonts
+        if (!drewOverScreen) ImGuiTextCache.clear();
     }
 
     private void renderHud(float partialTick) {
@@ -167,18 +211,21 @@ public final class ImGuiBackend {
         ImGuiThemeImpl.captureBaseStyle();
     }
 
-    private void endFrame() {
+    // Whether there was anything to draw
+    private boolean endFrame() {
         ImGuiTypedText.clear();
         ImGui.render();
         inFrame = false;
         window.endFrame();
         ImDrawData drawData = ImGui.getDrawData();
 
-        if (drawData.getCmdListsCount() == 0) return;
+        if (drawData.getCmdListsCount() == 0) return false;
 
         // The draw data refers to slots that Minecraft has yet to fill
         ImGuiRenderAtlas.endFrame();
         gpu.render(drawData);
+
+        return true;
     }
 
     private static boolean isReloading(Minecraft mc) {

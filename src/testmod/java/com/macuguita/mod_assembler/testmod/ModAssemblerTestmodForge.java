@@ -18,6 +18,7 @@ public class ModAssemblerTestmodForge {
         static void registerKeyMappings(RegisterKeyMappingsEvent event) {
             event.register(ImGuiDemoKey.KEY_MAPPING);
             ImGuiDemoHud.register();
+            ImGuiDemoScreenDebug.register();
         }
     }
 

@@ -19,6 +19,7 @@ public class ModAssemblerTestmodFabric implements ClientModInitializer {
         //?}
         ClientTickEvents.END_CLIENT_TICK.register(ImGuiDemoKey::tick);
         ImGuiDemoHud.register();
+        ImGuiDemoScreenDebug.register();
     }
 }
 //?}

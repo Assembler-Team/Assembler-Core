@@ -57,6 +57,10 @@ public final class ImGuiDemoScreen extends ImGuiScreen {
 
             if (ImGui.checkbox("Show demo HUD", ImGuiDemoHud.isShown())) ImGuiDemoHud.toggle();
 
+            if (ImGui.checkbox("Debug window over other screens", ImGuiDemoScreenDebug.isShown())) {
+                ImGuiDemoScreenDebug.toggle();
+            }
+
             ImGui.separator();
             textures();
             ImGui.separator();

@@ -18,6 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
+import org.lwjgl.sdl.SDLKeyboard;
 import org.lwjgl.sdl.SDLMouse;
 import org.lwjgl.system.MemoryStack;
 
@@ -49,7 +50,8 @@ public final class SdlWindowBackend implements WindowBackend {
     };
     private long lastFrame;
     private boolean focused = true;
-    private int shownCursor = ImGuiMouseCursor.Arrow;
+    // ImGuiMouseCursor.COUNT while Minecraft's choice is showing
+    private int shownCursor = ImGuiMouseCursor.COUNT;
 
     SdlWindowBackend() {
         ImGuiIO io = ImGui.getIO();
@@ -77,8 +79,6 @@ public final class SdlWindowBackend implements WindowBackend {
         }
 
         ImGuiTypedText.clear();
-        // Chosen anew on the first frame, whatever Minecraft was showing
-        shownCursor = ImGuiMouseCursor.COUNT;
         capturing = this;
     }
 
@@ -90,7 +90,14 @@ public final class SdlWindowBackend implements WindowBackend {
         ImGuiTypedText.clear();
         Minecraft.getInstance().textInputManager().stopTextInput(this);
 
-        // Minecraft picks its own cursor again as soon as it wants another one than before
+        returnCursor();
+    }
+
+    // Minecraft picks its own cursor again as soon as it wants another one than before
+    private void returnCursor() {
+        if (shownCursor == ImGuiMouseCursor.COUNT) return;
+
+        shownCursor = ImGuiMouseCursor.COUNT;
         SDLMouse.SDL_ShowCursor();
         SDLMouse.SDL_SetCursor(SDLMouse.SDL_GetDefaultCursor());
     }
@@ -127,13 +134,25 @@ public final class SdlWindowBackend implements WindowBackend {
     public void endFrame() {
         if (capturing != this) return;
 
-        // SDL only reports typed characters while asked to
-        Minecraft.getInstance().textInputManager().onTextInputFocusChange(this, ImGui.getIO().getWantTextInput());
-        showCursor(ImGui.getMouseCursor());
+        // SDL only reports typed characters while asked to. Where a screen already asks, taking over would end its
+        // request along with ours
+        Minecraft mc = Minecraft.getInstance();
+
+        if (!ImGui.getIO().getWantTextInput()) {
+            mc.textInputManager().stopTextInput(this);
+        } else if (!SDLKeyboard.SDL_TextInputActive(mc.getWindow().handle())) {
+            mc.textInputManager().startTextInput(this);
+        }
+
+        if (controlsCursor()) {
+            showCursor(ImGui.getMouseCursor());
+        } else {
+            returnCursor();
+        }
     }
 
     private void showCursor(int cursor) {
-        if (cursor == shownCursor || ImGui.getIO().hasConfigFlags(ImGuiConfigFlags.NoMouseCursorChange)) return;
+        if (cursor == shownCursor) return;
 
         shownCursor = cursor;
 
@@ -164,7 +183,7 @@ public final class SdlWindowBackend implements WindowBackend {
 
     // Whether Dear ImGui decides what the cursor looks like, in which case Minecraft must leave it alone
     public static boolean controlsCursor() {
-        return capturing != null;
+        return capturing != null && !ImGui.getIO().hasConfigFlags(ImGuiConfigFlags.NoMouseCursorChange);
     }
 
     public static void onKey(long handle, int action, KeyEvent event) {

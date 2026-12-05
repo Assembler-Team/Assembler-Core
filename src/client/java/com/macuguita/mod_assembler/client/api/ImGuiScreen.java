@@ -28,7 +28,8 @@ import net.minecraft.network.chat.Component;
  *
  * <p>ImGui positions and sizes are in window coordinates, so they are not affected by Minecraft's GUI scale. ImGui is
  * drawn on top of everything Minecraft renders. Minecraft still receives the input too, as it does for any screen,
- * except that Escape does not close the screen while an ImGui text field is being edited.
+ * except that Escape does not close the screen while an ImGui text field is being edited. To draw over screens that are
+ * not an instance of this class, see {@link ImGuiScreenEvents}.
  */
 public abstract class ImGuiScreen extends Screen {
     /**
