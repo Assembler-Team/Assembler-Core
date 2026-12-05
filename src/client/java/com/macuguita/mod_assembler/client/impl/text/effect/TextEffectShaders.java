@@ -8,7 +8,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -218,7 +217,7 @@ public final class TextEffectShaders {
     }
 
     private static ResourceLocation location(String namespace, String path) {
-        return Objects.requireNonNull(ResourceLocation.tryParse(namespace + ":" + path));
+        return ResourceLocation.fromNamespaceAndPath(namespace, path);
     }
 
     private static String read(ResourceLocation location) throws IOException {

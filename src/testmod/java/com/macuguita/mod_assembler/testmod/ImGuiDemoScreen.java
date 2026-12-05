@@ -27,13 +27,13 @@ import net.minecraft.world.item.Items;
 public final class ImGuiDemoScreen extends ImGuiScreen {
     private static final float WINDOW_OFFSET = 40.0F;
     private static final float PREVIEW = 48.0F;
-    private static final ResourceLocation DIAMOND = ResourceLocation.tryParse("minecraft:textures/item/diamond.png");
+    private static final ResourceLocation DIAMOND = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/item/diamond.png");
     private static final ResourceLocation STEVE =
-            ResourceLocation.tryParse("minecraft:textures/entity/player/wide/steve.png");
+            ResourceLocation.fromNamespaceAndPath("minecraft", "textures/entity/player/wide/steve.png");
 
     private int clicks;
     private String clickText = "Clicks: 0";
-    private ResourceLocation particle = ResourceLocation.tryParse("minecraft:flame");
+    private ResourceLocation particle = ResourceLocation.fromNamespaceAndPath("minecraft", "flame");
     private ItemStack item = new ItemStack(Items.DIAMOND_SWORD);
 
     public ImGuiDemoScreen() {

@@ -16,10 +16,10 @@ import net.minecraft.resources.ResourceLocation;
  * below, in a resource pack or in the test mod's resources, to try it.
  */
 public final class FontDemoScreen extends ImGuiScreen {
-    private static final ResourceLocation MAIN = ResourceLocation.tryParse("mod_assembler_testmod:font/demo.ttf");
+    private static final ResourceLocation MAIN = ResourceLocation.fromNamespaceAndPath("mod_assembler_testmod", "font/demo.ttf");
     // Meant for a font with characters the other lacks, such as Chinese ones
     private static final ResourceLocation FALLBACK =
-            ResourceLocation.tryParse("mod_assembler_testmod:font/fallback.ttf");
+            ResourceLocation.fromNamespaceAndPath("mod_assembler_testmod", "font/fallback.ttf");
     private static final ImGuiFont TEXT = ImGuiFont.of(MAIN, 16.0F);
     private static final ImGuiFont TITLE = ImGuiFont.of(MAIN, 24.0F);
     private static final String SAMPLE = "Latin: Fa\u00e7ade \u0141\u00f3d\u017a - Greek: "

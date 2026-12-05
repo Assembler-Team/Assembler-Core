@@ -25,6 +25,12 @@ stonecutter parameters {
     }
 
     replacements {
+        // 1.20.1 only has the constructor
+        regex(current.parsed < "1.21") {
+            replace("ResourceLocation\\.fromNamespaceAndPath\\(", "new ResourceLocation(")
+            reverse("new ResourceLocation\\(", "ResourceLocation.fromNamespaceAndPath(")
+        }
+
         string(current.parsed >= "1.21.11") {
             replace("ResourceLocation", "Identifier")
         }

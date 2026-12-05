@@ -18,7 +18,7 @@ import org.slf4j.Logger;
 public final class GuiSpriteTextures {
     private static final Logger LOGGER = LogUtils.getLogger();
     // Never registered, so that getting it back means nothing is registered under a name
-    private static final AbstractTexture ABSENT = new SimpleTexture(ResourceLocation.tryParse("mod_assembler:absent"));
+    private static final AbstractTexture ABSENT = new SimpleTexture(ResourceLocation.fromNamespaceAndPath("mod_assembler", "absent"));
 
     private GuiSpriteTextures() {}
 

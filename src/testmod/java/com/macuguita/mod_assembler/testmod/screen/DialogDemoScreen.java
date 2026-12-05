@@ -35,9 +35,9 @@ import net.minecraft.world.item.Items;
 public final class DialogDemoScreen extends ImGuiScreen {
     // A GUI sprite: textures/gui/sprites/panel.png, sliced as its .mcmeta says
     private static final ImGuiSprite PANEL =
-            ImGuiSprite.of(ResourceLocation.tryParse("mod_assembler_testmod:panel"));
-    private static final ResourceLocation ICONS = ResourceLocation.tryParse("mod_assembler_testmod:icons");
-    private static final ResourceLocation ENCHANTING = ResourceLocation.tryParse("minecraft:alt");
+            ImGuiSprite.of(ResourceLocation.fromNamespaceAndPath("mod_assembler_testmod", "panel"));
+    private static final ResourceLocation ICONS = ResourceLocation.fromNamespaceAndPath("mod_assembler_testmod", "icons");
+    private static final ResourceLocation ENCHANTING = ResourceLocation.fromNamespaceAndPath("minecraft", "alt");
     private static final float MAX_WIDTH = 320.0F;
     private static final float HEIGHT = 84.0F;
     private static final float MARGIN = 8.0F;

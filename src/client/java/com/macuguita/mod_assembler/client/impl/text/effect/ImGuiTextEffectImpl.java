@@ -20,7 +20,7 @@ public record ImGuiTextEffectImpl(ResourceLocation id, SortedMap<String, String>
     }
 
     public static ImGuiTextEffect builtin(String name) {
-        return create(Objects.requireNonNull(ResourceLocation.tryParse("mod_assembler:" + name)));
+        return create(ResourceLocation.fromNamespaceAndPath("mod_assembler", name));
     }
 
     @Override

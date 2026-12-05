@@ -15,7 +15,7 @@ import org.jetbrains.annotations.ApiStatus;
  */
 @ApiStatus.Internal
 public final class ImGuiItemDecorations {
-    private static final ResourceLocation FONT = ResourceLocation.tryParse("minecraft:textures/font/ascii.png");
+    private static final ResourceLocation FONT = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/font/ascii.png");
     // Colors are in ImGui's order: alpha, blue, green, red
     private static final int BLACK = 0xFF000000;
     private static final int WHITE = 0xFFFFFFFF;

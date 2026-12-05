@@ -274,7 +274,7 @@ public final class TextEditor {
     }
 
     private static ImGuiSprite sprite(String name) {
-        return ImGuiSprite.of(ResourceLocation.tryParse("mod_assembler:" + name));
+        return ImGuiSprite.of(ResourceLocation.fromNamespaceAndPath("mod_assembler", name));
     }
 
     private static boolean isMac() {
