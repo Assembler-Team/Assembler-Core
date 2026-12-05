@@ -26,7 +26,10 @@ import org.spongepowered.asm.mixin.injection.At;
 class GlyphInstanceMixin {
     @Shadow @Final private Style style;
 
-    @ModifyReturnValue(method = "renderType", at = @At("RETURN"))
+    // Named with its types, as NeoForge adds another renderType that the game does not call
+    @ModifyReturnValue(
+            method = "renderType(Lnet/minecraft/client/gui/Font$DisplayMode;)Lnet/minecraft/client/renderer/rendertype/RenderType;",
+            at = @At("RETURN"))
     private RenderType mod_assembler$effectType(RenderType type, Font.DisplayMode mode) {
         List<ImGuiTextEffect> effects = StyleEffects.of(style);
 
