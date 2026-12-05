@@ -26,7 +26,8 @@ val compatibleVersions: List<String> = sc.properties.rawOrNull("mod", "mc_releas
 dependencies {
     annotationProcessor("org.spongepowered:mixin:${sc.properties["deps.mixin"]}:processor")
     compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${sc.properties["deps.mixinextras"]}")!!)
-    implementation(jarJar("io.github.llamalad7:mixinextras-forge:${sc.properties["deps.mixinextras"]}")!!)
+    implementation("io.github.llamalad7:mixinextras-forge:${sc.properties["deps.mixinextras"]}")
+    jarJar("io.github.llamalad7:mixinextras-forge:${sc.properties["deps.mixinextras"]}:slim")
 }
 
 // Adds the `client` source set used by Fabric to the main sources.
