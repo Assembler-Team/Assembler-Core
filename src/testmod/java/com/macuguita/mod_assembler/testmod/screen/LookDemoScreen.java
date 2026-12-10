@@ -29,6 +29,7 @@ import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jspecify.annotations.Nullable;
@@ -81,6 +82,8 @@ public final class LookDemoScreen extends ImGuiScreen {
             .button(ImGuiButtonStyle.ICON, parchment("button"), parchment("button_highlighted"),
                     parchment("button_disabled"))
             .buttonText(ImGuiButtonStyle.ICON, 0xF7EDD2, 0x4A4034)
+            .clickSound(SoundEvent.createVariableRangeEvent(
+                    ResourceLocation.fromNamespaceAndPath("minecraft", "item.book.page_turn")))
             .icon(ImGuiIcon.CLOSE, parchment("icon_close"))
             .build();
 

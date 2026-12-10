@@ -8,6 +8,7 @@ import com.macuguita.mod_assembler.client.api.widget.ImGuiButtonStyle;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiPanel;
 import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiStyleVar;
+import net.minecraft.sounds.SoundEvents;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -45,6 +46,8 @@ public final class BuiltinThemes {
                 ImGuiButtonStyle.DANGER)) {
             builder.buttonText(style, WHITE, DISABLED);
         }
+
+        builder.clickSound(SoundEvents.UI_BUTTON_CLICK.value());
 
         // These also color the pictures of icon buttons
         builder.buttonText(ImGuiButtonStyle.ICON, WHITE, DISABLED_ICON);

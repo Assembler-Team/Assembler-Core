@@ -6,9 +6,12 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
+import com.macuguita.mod_assembler.client.impl.widget.Skin;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 
@@ -20,10 +23,15 @@ import org.jspecify.annotations.Nullable;
  * @param inks the colors that go with a sprite
  * @param panelColors the widget colors on a panel, by {@code ImGuiCol} index
  * @param styleColors the {@code ImGuiCol} indices a theme has set itself
+ * @param sounds the sound of clicking, by the idle sprite of a button style or {@link #ANY_WIDGET}; empty for silence
  */
 @ApiStatus.Internal
 public record ThemeLook(Map<ResourceLocation, ResourceLocation> sprites, Map<ResourceLocation, Inks> inks,
-        Map<ResourceLocation, Map<Integer, Integer>> panelColors, Set<Integer> styleColors) {
+        Map<ResourceLocation, Map<Integer, Integer>> panelColors, Set<Integer> styleColors,
+        Map<ResourceLocation, Optional<SoundEvent>> sounds) {
+    /** What the sound of widgets without one of their own is kept under. */
+    public static final ResourceLocation ANY_WIDGET = Skin.sprite("any_widget");
+
     private static final Deque<ThemeLook> PUSHED = new ArrayDeque<>();
 
     /**
@@ -50,6 +58,14 @@ public record ThemeLook(Map<ResourceLocation, ResourceLocation> sprites, Map<Res
     // The colors that go with a sprite of the library under no theme in particular
     public static Inks defaultInks(ResourceLocation original) {
         return Objects.requireNonNull(BuiltinThemes.DEFAULT_LOOK.inks.get(original), original::toString);
+    }
+
+    // The sound of clicking a button of this style, or another widget for ANY_WIDGET
+    public static Optional<SoundEvent> clickSound(ResourceLocation style) {
+        Map<ResourceLocation, Optional<SoundEvent>> sounds = current().sounds;
+        Optional<SoundEvent> own = sounds.get(style);
+
+        return own != null ? own : sounds.getOrDefault(ANY_WIDGET, Optional.empty());
     }
 
     public static void resetFrame() {
@@ -84,6 +100,13 @@ public record ThemeLook(Map<ResourceLocation, ResourceLocation> sprites, Map<Res
         Set<Integer> newColors = new HashSet<>(styleColors);
         newColors.addAll(over.styleColors);
 
-        return new ThemeLook(newSprites, newInks, newPanels, newColors);
+        // A sound set for all widgets replaces those the styles had before
+        Map<ResourceLocation, Optional<SoundEvent>> newSounds = new HashMap<>();
+
+        if (!over.sounds.containsKey(ANY_WIDGET)) newSounds.putAll(sounds);
+
+        newSounds.putAll(over.sounds);
+
+        return new ThemeLook(newSprites, newInks, newPanels, newColors, newSounds);
     }
 }

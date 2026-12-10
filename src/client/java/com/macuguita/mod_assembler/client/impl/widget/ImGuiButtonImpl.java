@@ -96,6 +96,8 @@ public record ImGuiButtonImpl(Component label, @Nullable String id, ResourceLoca
         boolean clicked = ImGui.invisibleButton(buttonId, buttonWidth, buttonHeight);
         boolean off = Skin.isLastItemDisabled();
 
+        if (clicked) ClickSounds.play(normal);
+
         if (!ImGui.isItemVisible()) return clicked;
 
         ResourceLocation texture = ThemeLook.sprite(off ? disabled : ImGui.isItemHovered() ? highlighted : normal);

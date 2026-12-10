@@ -135,6 +135,8 @@ public final class TexturedWidgets {
         boolean off = Skin.isLastItemDisabled();
         boolean hovered = ImGui.isItemHovered();
 
+        if (clicked) ClickSounds.play(style.normalSprite());
+
         if (ImGui.isItemVisible()) {
             ResourceLocation background =
                     off ? style.disabledSprite() : hovered ? style.highlightedSprite() : style.normalSprite();
@@ -175,7 +177,10 @@ public final class TexturedWidgets {
         boolean clicked = ImGui.invisibleButton(label.isEmpty() ? "##toggle" : "##" + label, width, height);
         boolean off = Skin.isLastItemDisabled();
 
-        if (clicked) value.set(!value.get());
+        if (clicked) {
+            value.set(!value.get());
+            ClickSounds.play(ThemeLook.ANY_WIDGET);
+        }
 
         if (ImGui.isItemVisible()) {
             ImDrawList drawList = ImGui.getWindowDrawList();

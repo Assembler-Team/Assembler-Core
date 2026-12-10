@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 import com.macuguita.mod_assembler.client.api.widget.ImGuiButtonStyle;
@@ -17,9 +18,12 @@ import com.macuguita.mod_assembler.client.impl.widget.Skin;
 import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiStyleVar;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Makes a theme of your own out of another one, with its own colors, spacing and sprites for the textured widgets.
+ * Makes a theme of your own out of another one, with its own colors, spacing, sprites and click sounds for the textured
+ * widgets.
  * Get one from {@link ImGuiTheme#builder}.
  *
  * <p>Usage:
@@ -46,6 +50,7 @@ public final class ImGuiThemeBuilder {
     private final Map<ResourceLocation, ThemeLook.Inks> inks = new HashMap<>();
 
     private final Map<ResourceLocation, Map<Integer, Integer>> panelColors = new HashMap<>();
+    private final Map<ResourceLocation, Optional<SoundEvent>> sounds = new HashMap<>();
 
     ImGuiThemeBuilder(ImGuiTheme base) {
         this.base = base;
@@ -123,6 +128,34 @@ public final class ImGuiThemeBuilder {
         replace(style.normalSprite(), normal);
         replace(style.highlightedSprite(), highlighted);
         replace(style.disabledSprite(), disabled);
+        return this;
+    }
+
+    /**
+     * Sets the sound of clicking the textured widgets that can be clicked: buttons, icon buttons, choices and toggles.
+     * It is Minecraft's button click otherwise. Sounds given to single styles before are forgotten.
+     *
+     * @param sound the sound, which a mod may also leave unregistered and only list in its {@code sounds.json}; or
+     *         {@code null} for silence
+     * @return this builder
+     */
+    public ImGuiThemeBuilder clickSound(@Nullable SoundEvent sound) {
+        sounds.clear();
+        sounds.put(ThemeLook.ANY_WIDGET, Optional.ofNullable(sound));
+        return this;
+    }
+
+    /**
+     * Sets the sound of clicking buttons of one style only, such as a graver one for
+     * {@link ImGuiButtonStyle#DANGER}. {@link ImGuiButtonStyle#ICON} is the style of icon buttons.
+     *
+     * @param style the style
+     * @param sound the sound, or {@code null} for silence
+     * @return this builder
+     */
+    public ImGuiThemeBuilder clickSound(ImGuiButtonStyle style, @Nullable SoundEvent sound) {
+        Objects.requireNonNull(style, "style");
+        sounds.put(style.normalSprite(), Optional.ofNullable(sound));
         return this;
     }
 
@@ -246,7 +279,8 @@ public final class ImGuiThemeBuilder {
         Map<ResourceLocation, Map<Integer, Integer>> panels = new HashMap<>();
         panelColors.forEach((panel, own) -> panels.put(panel, Map.copyOf(own)));
         ThemeLook look =
-                new ThemeLook(Map.copyOf(sprites), Map.copyOf(inks), Map.copyOf(panels), Set.copyOf(colors.keySet()));
+                new ThemeLook(Map.copyOf(sprites), Map.copyOf(inks), Map.copyOf(panels), Set.copyOf(colors.keySet()),
+                        Map.copyOf(sounds));
 
         return new CustomTheme(base, List.copyOf(colors.values()), List.copyOf(values.values()), look);
     }
