@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import com.macuguita.mod_assembler.client.api.widget.ImGuiButtonStyle;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiIcon;
@@ -44,6 +45,8 @@ public final class ImGuiThemeBuilder {
     private final Map<ResourceLocation, ResourceLocation> sprites = new HashMap<>();
     private final Map<ResourceLocation, ThemeLook.Inks> inks = new HashMap<>();
 
+    private final Map<ResourceLocation, Map<Integer, Integer>> panelColors = new HashMap<>();
+
     ImGuiThemeBuilder(ImGuiTheme base) {
         this.base = base;
     }
@@ -70,9 +73,7 @@ public final class ImGuiThemeBuilder {
      * @throws IllegalArgumentException if there is no such color or the opacity is out of range
      */
     public ImGuiThemeBuilder color(int imGuiCol, int rgb, float alpha) {
-        if (imGuiCol < 0 || imGuiCol >= ImGuiCol.COUNT) {
-            throw new IllegalArgumentException("Not an ImGuiCol: " + imGuiCol);
-        }
+        requireColor(imGuiCol);
 
         if (!(alpha >= 0.0F && alpha <= 1.0F)) throw new IllegalArgumentException("Opacity out of range: " + alpha);
 
@@ -157,6 +158,24 @@ public final class ImGuiThemeBuilder {
     }
 
     /**
+     * Sets a color Dear ImGui's widgets have only on one panel, over what {@link #color} says. On
+     * {@link ImGuiPanel#LIGHT} the base theme usually has lighter ones; setting a color with {@link #color}, or a
+     * background with {@link #panel}, drops those inherited from it.
+     *
+     * @param panel the panel the widgets are on
+     * @param imGuiCol which color, an {@code ImGuiCol} constant
+     * @param rgb the color as {@code 0xRRGGBB}
+     * @return this builder
+     * @throws IllegalArgumentException if there is no such color
+     */
+    public ImGuiThemeBuilder panelColor(ImGuiPanel panel, int imGuiCol, int rgb) {
+        Objects.requireNonNull(panel, "panel");
+        requireColor(imGuiCol);
+        panelColors.computeIfAbsent(panel.sprite(), key -> new HashMap<>()).put(imGuiCol, rgb & Tints.WHITE);
+        return this;
+    }
+
+    /**
      * Replaces the pictures of an icon button. They are shown 16 by 16 GUI units.
      *
      * @param icon the icon to replace
@@ -228,9 +247,18 @@ public final class ImGuiThemeBuilder {
      * {@return the theme as set up so far; changing the builder afterwards does not change it}
      */
     public ImGuiTheme build() {
-        ThemeLook look = new ThemeLook(Map.copyOf(sprites), Map.copyOf(inks), java.util.Set.copyOf(colors.keySet()));
+        Map<ResourceLocation, Map<Integer, Integer>> panels = new HashMap<>();
+        panelColors.forEach((panel, own) -> panels.put(panel, Map.copyOf(own)));
+        ThemeLook look =
+                new ThemeLook(Map.copyOf(sprites), Map.copyOf(inks), Map.copyOf(panels), Set.copyOf(colors.keySet()));
 
         return new CustomTheme(base, List.copyOf(colors.values()), List.copyOf(values.values()), look);
+    }
+
+    private static void requireColor(int imGuiCol) {
+        if (imGuiCol < 0 || imGuiCol >= ImGuiCol.COUNT) {
+            throw new IllegalArgumentException("Not an ImGuiCol: " + imGuiCol);
+        }
     }
 
     private void replace(ResourceLocation original, ResourceLocation replacement) {

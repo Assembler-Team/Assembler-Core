@@ -5,6 +5,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import net.minecraft.resources.ResourceLocation;
@@ -17,13 +18,12 @@ import org.jspecify.annotations.Nullable;
  *
  * @param sprites the replacement of each replaced sprite
  * @param inks the colors that go with a sprite
+ * @param panelColors the widget colors on a panel, by {@code ImGuiCol} index
  * @param styleColors the {@code ImGuiCol} indices a theme has set itself
  */
 @ApiStatus.Internal
 public record ThemeLook(Map<ResourceLocation, ResourceLocation> sprites, Map<ResourceLocation, Inks> inks,
-        Set<Integer> styleColors) {
-    public static final ThemeLook NONE = new ThemeLook(Map.of(), Map.of(), Set.of());
-
+        Map<ResourceLocation, Map<Integer, Integer>> panelColors, Set<Integer> styleColors) {
     private static final Deque<ThemeLook> PUSHED = new ArrayDeque<>();
 
     /**
@@ -35,7 +35,7 @@ public record ThemeLook(Map<ResourceLocation, ResourceLocation> sprites, Map<Res
     public static ThemeLook current() {
         ThemeLook look = PUSHED.peek();
 
-        return look != null ? look : NONE;
+        return look != null ? look : BuiltinThemes.DEFAULT_LOOK;
     }
 
     public static ResourceLocation sprite(ResourceLocation original) {
@@ -45,6 +45,11 @@ public record ThemeLook(Map<ResourceLocation, ResourceLocation> sprites, Map<Res
     @Nullable
     public static Inks inks(ResourceLocation original) {
         return current().inks.get(original);
+    }
+
+    // The colors that go with a sprite of the library under no theme in particular
+    public static Inks defaultInks(ResourceLocation original) {
+        return Objects.requireNonNull(BuiltinThemes.DEFAULT_LOOK.inks.get(original), original::toString);
     }
 
     public static void resetFrame() {
@@ -65,9 +70,20 @@ public record ThemeLook(Map<ResourceLocation, ResourceLocation> sprites, Map<Res
         newSprites.putAll(over.sprites);
         Map<ResourceLocation, Inks> newInks = new HashMap<>(inks);
         newInks.putAll(over.inks);
+        // A new background, or a color set for all widgets, replaces what the panels had before
+        Map<ResourceLocation, Map<Integer, Integer>> newPanels = new HashMap<>();
+        panelColors.forEach((panel, colors) -> {
+            if (over.sprites.containsKey(panel)) return;
+
+            Map<Integer, Integer> kept = new HashMap<>(colors);
+            kept.keySet().removeAll(over.styleColors);
+            newPanels.put(panel, kept);
+        });
+        over.panelColors.forEach(
+                (panel, colors) -> newPanels.computeIfAbsent(panel, key -> new HashMap<>()).putAll(colors));
         Set<Integer> newColors = new HashSet<>(styleColors);
         newColors.addAll(over.styleColors);
 
-        return new ThemeLook(newSprites, newInks, newColors);
+        return new ThemeLook(newSprites, newInks, newPanels, newColors);
     }
 }

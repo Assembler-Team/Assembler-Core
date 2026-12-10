@@ -20,7 +20,7 @@ import com.macuguita.mod_assembler.client.impl.input.TypedText;
 import com.macuguita.mod_assembler.client.impl.render.GuiCanvas;
 import com.macuguita.mod_assembler.client.impl.render.RenderAtlas;
 import com.macuguita.mod_assembler.client.impl.text.TextCache;
-import com.macuguita.mod_assembler.client.impl.theme.ImGuiThemeImpl;
+import com.macuguita.mod_assembler.client.impl.theme.DearImGuiTheme;
 import com.macuguita.mod_assembler.client.impl.theme.ThemeLook;
 import com.macuguita.mod_assembler.client.impl.widget.PanelWindows;
 import com.macuguita.mod_assembler.client.impl.widget.Tooltips;
@@ -268,7 +268,7 @@ public final class ImGuiBackend {
         RenderAtlas.beginFrame();
         TextCache.beginFrame();
         inFrame = true;
-        ImGuiThemeImpl.captureBaseStyle();
+        DearImGuiTheme.captureBaseStyle();
     }
 
     // Whether there was anything to draw

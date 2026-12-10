@@ -6,8 +6,9 @@ import com.macuguita.mod_assembler.client.api.ImGuiScreen;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiButton;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiPanel;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiWidgets;
+import com.macuguita.mod_assembler.client.impl.theme.BuiltinThemes;
+import com.macuguita.mod_assembler.client.impl.theme.DearImGuiTheme;
 import com.macuguita.mod_assembler.client.impl.theme.FontTheme;
-import com.macuguita.mod_assembler.client.impl.theme.ImGuiThemeImpl;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -39,7 +40,7 @@ public interface ImGuiTheme {
      * @return the theme
      */
     static ImGuiTheme assembler() {
-        return ImGuiThemeImpl.ASSEMBLER;
+        return BuiltinThemes.ASSEMBLER;
     }
 
     /**
@@ -49,7 +50,7 @@ public interface ImGuiTheme {
      * @return the theme
      */
     static ImGuiTheme dearImGui() {
-        return ImGuiThemeImpl.DEAR_IMGUI;
+        return DearImGuiTheme.INSTANCE;
     }
 
     /**

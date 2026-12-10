@@ -2,6 +2,7 @@ package com.macuguita.mod_assembler.client.impl.widget;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Map;
 
 import com.macuguita.mod_assembler.client.api.widget.ImGuiPanel;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
@@ -21,13 +22,6 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.Internal
 public final class PanelWindows {
     private static final int FLAGS = ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoTitleBar;
-
-    // Dear ImGui's widgets are lighter on a light panel, so that its dark text stays readable on them
-    private static final int[] LIGHT_COLORS = {
-            ImGuiCol.FrameBg, 0xA8A8A8, ImGuiCol.FrameBgHovered, 0xB4B4B4, ImGuiCol.FrameBgActive, 0x989898,
-            ImGuiCol.Button, 0xA8A8A8, ImGuiCol.ButtonHovered, 0xB4B4B4, ImGuiCol.ButtonActive, 0x989898,
-            ImGuiCol.ScrollbarBg, 0xA8A8A8, ImGuiCol.CheckMark, 0x1E1E1E, ImGuiCol.SliderGrab, 0x5A5A5A,
-            ImGuiCol.SliderGrabActive, 0x3F3F3F};
 
     // How many panels with dark text, which are light ones, surround what is being submitted
     private static int lightPanels;
@@ -95,17 +89,9 @@ public final class PanelWindows {
         int text = inks != null ? inks.first() : panel.textColor();
         ImGui.pushStyleColor(ImGuiCol.Text, Tints.of(text, 1.0F));
         ImGui.pushStyleColor(ImGuiCol.PopupBg, Tints.of(inks != null ? inks.second() : panel.color(), 1.0F));
-        int count = 2;
-
-        // A theme with a background of its own colors the widgets on it itself
-        if (panel == ImGuiPanel.LIGHT && inks == null) {
-            for (int i = 0; i < LIGHT_COLORS.length; i += 2) {
-                if (ThemeLook.current().styleColors().contains(LIGHT_COLORS[i])) continue;
-
-                ImGui.pushStyleColor(LIGHT_COLORS[i], Tints.of(LIGHT_COLORS[i + 1], 1.0F));
-                count++;
-            }
-        }
+        Map<Integer, Integer> own = ThemeLook.current().panelColors().getOrDefault(panel.sprite(), Map.of());
+        own.forEach((index, rgb) -> ImGui.pushStyleColor(index, Tints.of(rgb, 1.0F)));
+        int count = 2 + own.size();
 
         boolean darkText = isDark(text);
         if (darkText) lightPanels++;

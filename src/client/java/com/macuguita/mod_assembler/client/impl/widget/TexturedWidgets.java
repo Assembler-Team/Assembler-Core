@@ -1,6 +1,7 @@
 package com.macuguita.mod_assembler.client.impl.widget;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
 
 import com.macuguita.mod_assembler.client.api.render.ImGuiComponents;
@@ -49,8 +50,6 @@ public final class TexturedWidgets {
     private static final float SEPARATOR_OPACITY = 0.25F;
     private static final float DISABLED_OPACITY = 0.5F;
     private static final int SLOT_HIGHLIGHT = 0x60FFFFFF;
-    private static final int FIELD_TEXT = 0xFFFFFFFF;
-    private static final int FIELD_HINT = 0xFFC6C6C6;
 
     private static final ResourceLocation TOGGLE_ON = Skin.sprite("toggle_on");
     private static final ResourceLocation TOGGLE_OFF = Skin.sprite("toggle_off");
@@ -261,9 +260,9 @@ public final class TexturedWidgets {
         ImGui.pushStyleColor(ImGuiCol.FrameBgHovered, 0);
         ImGui.pushStyleColor(ImGuiCol.FrameBgActive, 0);
         ImGui.pushStyleColor(ImGuiCol.ScrollbarBg, 0);
-        ThemeLook.Inks inks = ThemeLook.inks(TEXT_FIELD);
-        ImGui.pushStyleColor(ImGuiCol.Text, inks != null ? Tints.of(inks.first(), 1.0F) : FIELD_TEXT);
-        ImGui.pushStyleColor(ImGuiCol.TextDisabled, inks != null ? Tints.of(inks.second(), 1.0F) : FIELD_HINT);
+        ThemeLook.Inks inks = Objects.requireNonNull(ThemeLook.inks(TEXT_FIELD), "text field colors");
+        ImGui.pushStyleColor(ImGuiCol.Text, Tints.of(inks.first(), 1.0F));
+        ImGui.pushStyleColor(ImGuiCol.TextDisabled, Tints.of(inks.second(), 1.0F));
         ImGui.pushStyleVar(ImGuiStyleVar.FrameBorderSize, 0.0F);
         ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, paddingX, paddingY);
     }

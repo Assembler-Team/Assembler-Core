@@ -25,8 +25,6 @@ public record ImGuiButtonImpl(Component label, @Nullable String id, ResourceLoca
     private static final float PADDING = 8.0F;
     private static final float ICON_SIZE = 16.0F;
     private static final float DISABLED_ICON_OPACITY = 0.4F;
-    private static final int TEXT = 0xFFFFFF;
-    private static final int DISABLED_TEXT = 0xA0A0A0;
 
     enum Sizing {
         FIXED_OR_FITTED,
@@ -102,8 +100,8 @@ public record ImGuiButtonImpl(Component label, @Nullable String id, ResourceLoca
 
         ResourceLocation texture = ThemeLook.sprite(off ? disabled : ImGui.isItemHovered() ? highlighted : normal);
         ThemeLook.Inks inks = ThemeLook.inks(normal);
-        int text = inks != null ? inks.first() : TEXT;
-        int disabledText = inks != null ? inks.second() : DISABLED_TEXT;
+        // Sprites of one's own have the label colors of an ordinary button
+        if (inks == null) inks = ThemeLook.defaultInks(ImGuiButtonStyle.NORMAL.normalSprite());
         ImDrawList drawList = ImGui.getWindowDrawList();
         ImGuiSprite.of(texture).draw(drawList, x, y, buttonWidth, buttonHeight);
         float labelX = x;
@@ -119,7 +117,7 @@ public record ImGuiButtonImpl(Component label, @Nullable String id, ResourceLoca
             labelWidth -= inset + iconSize;
         }
 
-        Skin.drawLabel(drawList, label, labelX, y, labelWidth, buttonHeight, off ? disabledText : text);
+        Skin.drawLabel(drawList, label, labelX, y, labelWidth, buttonHeight, off ? inks.second() : inks.first());
 
         return clicked;
     }
