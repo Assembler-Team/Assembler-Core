@@ -75,15 +75,19 @@ mod.mc_compat = "[26.1,26.1.2]"
 deps.neo_loader = "26.1.2.130"
 
 ["26.4"]
-# Still a release candidate, so the version of Minecraft differs from that of the project
-deps.minecraft = "26.4-rc-1"
-deps.yumi_foundation = "1.2.0+26.4"
+deps.minecraft = "26.4"
+deps.yumi_foundation = "1.2.2+26.4"
 deps.yumi_commons = "2.0.0"
 # List of releases to be marked compatible on Modrinth/Curseforge
-mod.mc_releases = ["26.4-rc-1"]
+mod.mc_releases = ["26.4"]
 
 [fabric."26.4"]
 # Mod compatibility range in fabric.mod.json/neoforge.mods.toml
-mod.mc_compat = ">=26.4- <26.5"
-deps.fabric_api = "0.169.0+26.4"
+mod.mc_compat = ">=26.4 <26.5"
+deps.fabric_api = "0.169.3+26.4"
 deps.key_api = "fabric-key-mapping-api-v1"
+
+[neoforge."26.4"]
+# Mod compatibility range in fabric.mod.json/neoforge.mods.toml
+mod.mc_compat = "[26.4,26.5)"
+deps.neo_loader = "26.4.0.4-beta"

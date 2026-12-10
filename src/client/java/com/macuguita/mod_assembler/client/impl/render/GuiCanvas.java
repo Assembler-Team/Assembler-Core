@@ -38,11 +38,12 @@ import net.minecraft.client.gui.render.pip.GuiSignRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.fog.FogRenderer;
 *///?}
-//? if neoforge && >=26.1 && <26.4 {
+//? if neoforge && >=26.1 && <26.4
+//import net.minecraft.client.renderer.state.gui.pip.GuiSignRenderState;
+//? if neoforge && >=26.1 {
 /*import net.minecraft.client.renderer.state.gui.pip.GuiBannerResultRenderState;
 import net.minecraft.client.renderer.state.gui.pip.GuiBookModelRenderState;
 import net.minecraft.client.renderer.state.gui.pip.GuiEntityRenderState;
-import net.minecraft.client.renderer.state.gui.pip.GuiSignRenderState;
 import net.minecraft.client.renderer.state.gui.pip.GuiSkinRenderState;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.gui.PictureInPictureRendererRegistration;
@@ -196,7 +197,18 @@ public final class GuiCanvas {
         //? if <26.4
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
 
-        //? if >=26.4 {
+        //? if neoforge && >=26.4 {
+        /^return new GuiRenderer(state, features,
+                // NeoForge adds those of other mods to these
+                ClientHooks.gatherPictureInPictureRenderers(List.of(
+                        new PictureInPictureRendererRegistration<>(GuiEntityRenderState.class,
+                                () -> new GuiEntityRenderer(mc.getEntityRenderDispatcher())),
+                        new PictureInPictureRendererRegistration<>(GuiSkinRenderState.class, GuiSkinRenderer::new),
+                        new PictureInPictureRendererRegistration<>(GuiBookModelRenderState.class,
+                                GuiBookModelRenderer::new),
+                        new PictureInPictureRendererRegistration<>(GuiBannerResultRenderState.class,
+                                () -> new GuiBannerResultRenderer(mc.getAtlasManager())))));
+        ^///?} elif >=26.4 {
         /^return new GuiRenderer(state, features, List.of(
                 new GuiEntityRenderer(mc.getEntityRenderDispatcher()),
                 new GuiSkinRenderer(),
