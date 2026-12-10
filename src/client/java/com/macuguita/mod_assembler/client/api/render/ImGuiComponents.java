@@ -17,8 +17,8 @@ import net.minecraft.network.chat.TextColor;
  * Shows Minecraft text components with Dear ImGui.
  *
  * <p>Translations and text colors are applied. Other formatting, such as bold or italics, is not, and characters the
- * current ImGui font lacks show as a replacement character; the default font covers little more than Latin script
- * unless {@linkplain ImGuiFont#addFallback fallback fonts} are added.
+ * current ImGui font lacks show as a replacement character. The default font covers Latin, Greek and Cyrillic among
+ * others, and Chinese, Japanese and Korean as far as the game's language uses them; see {@link ImGuiFont}.
  */
 public final class ImGuiComponents {
     private ImGuiComponents() {}

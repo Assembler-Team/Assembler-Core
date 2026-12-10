@@ -17,6 +17,11 @@ import org.jetbrains.annotations.ApiStatus;
  * resources, or {@linkplain #minecraft() Minecraft's}. For text drawn by Minecraft, with any of its fonts, use
  * {@link ImGuiText}.
  *
+ * <p>Dear ImGui's default font, the one in use when none is pushed, is Noto Sans at size 16. It shows Hebrew, which Dear
+ * ImGui lays out from left to right like any other script, and Japanese kana in every language, and Chinese ideographs, kanji (in their Simplified Chinese forms) and Hangul when the game's language
+ * uses them; in other languages only those that appear in the translations. Fonts made here, and Minecraft's, take all
+ * of these from the {@linkplain #addFallback fallback fonts} only.
+ *
  * <p>A font file is any resource, such as {@code assets/<namespace>/font/<name>.ttf}, so resource packs can replace
  * it. Every character the file contains is loaded, up to {@code U+FFFF}; Dear ImGui cannot show those beyond, such as
  * most emoji, and does not shape scripts such as Arabic or Devanagari. Characters a font lacks are taken from the
@@ -42,7 +47,7 @@ public interface ImGuiFont {
      * Refers to a font at a size. Equal arguments refer to the same loaded font.
      *
      * @param file the font file
-     * @param size the height of a line in ImGui coordinates; Dear ImGui's default font is 13
+     * @param size the height of a line in ImGui coordinates; the default font is 16
      * @return the font
      * @throws IllegalArgumentException if the size is not positive
      */

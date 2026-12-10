@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -12,6 +13,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.macuguita.mod_assembler.client.impl.GuiScales;
+import com.macuguita.mod_assembler.client.mixin.ClientLanguageAccessor;
+import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
 import com.macuguita.mod_assembler.client.impl.gpu.GpuBackend;
 import com.mojang.logging.LogUtils;
 import imgui.ImFont;
@@ -22,6 +25,8 @@ import imgui.ImVec2;
 import imgui.ImGui;
 import imgui.type.ImInt;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.language.ClientLanguage;
+import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import org.jetbrains.annotations.ApiStatus;
@@ -40,16 +45,27 @@ import org.slf4j.Logger;
  * 4. Minecraft's font, once asked for, is copied into it picture by picture at the current GUI scale
  * </pre>
  *
+ * <p>The default font is Noto Sans, with Heebo merged into it for Hebrew, and Noto Sans CJK. As there are tens of thousands of Chinese,
+ * Japanese and Korean characters, only those of the game's language and those its translations use are taken.
+ *
  * <p>The texture only has to hold how opaque each pixel is, so it is uploaded with one byte per pixel instead of the
- * four Dear ImGui's backend would use, where the graphics card can present it as white. Until something asks for a
- * font or fallback, Dear ImGui's texture is left alone. Render thread only.
+ * four Dear ImGui's backend would use, where the graphics card can present it as white. Render thread only.
  */
 @ApiStatus.Internal
 public final class ImGuiFontAtlas {
     private static final Logger LOGGER = LogUtils.getLogger();
     // Each takes room in the texture, so this many means sizes are being made up on the fly
     private static final int MAX_FONTS = 32;
-    private static final float DEFAULT_FONT_SIZE = 13.0F;
+    private static final float DEFAULT_FONT_SIZE = 16.0F;
+    private static final ResourceLocation DEFAULT_FONT = builtIn("font/noto_sans.ttf");
+    private static final ResourceLocation CJK_FONT = builtIn("font/noto_sans_cjk.otf");
+    private static final ResourceLocation HEBREW_FONT = builtIn("font/heebo.ttf");
+    // The Hebrew block and its presentation forms, few enough to take in every language
+    private static final short[] HEBREW_CHARACTERS = {0x0590, 0x05FF, (short) 0xFB1D, (short) 0xFB4F, 0};
+    // Cheap enough to take in every language: symbols, CJK punctuation, kana and full width forms
+    private static final short[] CJK_COMMON = {0x2000, 0x2BFF, 0x3000, 0x31FF, (short) 0xFF00, (short) 0xFFEF, 0};
+    // Wide enough that thousands of characters do not make the texture taller than allowed
+    private static final int LARGE_ATLAS_WIDTH = 4096;
     // Every character Dear ImGui can hold, as pairs of first and last, ended by zero. Fonts skip those they lack.
     private static final short[] ALL_CHARACTERS = {0x20, (short) 0xFFFF, 0};
     // How TrueType and OpenType files and collections of them begin
@@ -65,9 +81,8 @@ public final class ImGuiFontAtlas {
 
     // The pictures Minecraft's font was built from
     private static final Map<Integer, MinecraftGlyphs.Glyph> GLYPHS = new LinkedHashMap<>();
-    private static final int MINECRAFT_ATLAS_WIDTH = 2048;
 
-    private static volatile boolean outdated;
+    private static volatile boolean outdated = true;
     private static boolean reloaded;
     private static boolean minecraftWanted;
     private static float builtDensity;
@@ -75,6 +90,8 @@ public final class ImGuiFontAtlas {
     // Minecraft's font, while it is loaded
     @Nullable
     private static ImFont minecraft;
+    // The characters taken from the CJK font, which is only merged into the default font
+    private static short[] cjkCharacters = CJK_COMMON;
 
     private enum FontMode {
         BASE,
@@ -82,6 +99,10 @@ public final class ImGuiFontAtlas {
     }
 
     private ImGuiFontAtlas() {}
+
+    private static ResourceLocation builtIn(String path) {
+        return ResourceLocation.fromNamespaceAndPath(ModAssemblerConstants.MOD_ID, path);
+    }
 
     public static void addFallback(ResourceLocation file) {
         add(file, ALL_CHARACTERS);
@@ -100,12 +121,6 @@ public final class ImGuiFontAtlas {
     private static Map<ResourceLocation, short[]> snapshotFallbacks() {
         synchronized (FALLBACK_LOCK) {
             return new LinkedHashMap<>(FALLBACKS);
-        }
-    }
-
-    private static boolean hasFallbacks() {
-        synchronized (FALLBACK_LOCK) {
-            return !FALLBACKS.isEmpty();
         }
     }
 
@@ -156,8 +171,6 @@ public final class ImGuiFontAtlas {
 
     // Between frames, once the backends know the size of the framebuffer
     public static void update(GpuBackend gpu) {
-        if (FONTS.isEmpty() && !hasFallbacks() && !minecraftWanted) return;
-
         // Resources are not settled while they reload
         if (Minecraft.getInstance().getOverlay() != null) return;
 
@@ -166,7 +179,7 @@ public final class ImGuiFontAtlas {
         if (reloaded) {
             reloaded = false;
             // A rebuild that is already due reads the files anyway
-            if (!outdated) outdated = filesChanged(fallbacks) || glyphsChanged();
+            if (!outdated) outdated = filesChanged(fallbacks) || glyphsChanged() || cjkChanged();
         }
 
         // Characters are rasterized at the resolution of the framebuffer
@@ -186,16 +199,48 @@ public final class ImGuiFontAtlas {
     private static void build(GpuBackend gpu, float density, Map<ResourceLocation, short[]> fallbacks) {
         FILES.clear();
         FILES.putAll(readFiles(fallbacks));
-        LOADED.clear();
 
         ImFontAtlas atlas = ImGui.getIO().getFonts();
-        atlas.clear();
+        cjkCharacters = readCjkCharacters(atlas);
+
+        if (fill(gpu, atlas, density, fallbacks, true)) return;
+
+        LOGGER.warn("The fonts do not fit into a texture, so Chinese, Japanese and Korean are left out");
+
+        if (fill(gpu, atlas, density, fallbacks, false)) return;
+
+        LOGGER.error("The fonts do not fit into a texture, so only Dear ImGui's default font is available");
+        clear(atlas);
+        atlas.addFontDefault();
+        upload(gpu, atlas);
+    }
+
+    private static void clear(ImFontAtlas atlas) {
+        LOADED.clear();
         minecraft = null;
         GLYPHS.clear();
+        atlas.clear();
         atlas.setTexDesiredWidth(0);
+    }
+
+    // False if the graphics card refused the texture
+    private static boolean fill(GpuBackend gpu, ImFontAtlas atlas, float density,
+            Map<ResourceLocation, short[]> fallbacks, boolean withCjk) {
+        clear(atlas);
         // The first font is the one used when none is pushed
-        atlas.addFontDefault();
+        addBase(atlas, DEFAULT_FONT_SIZE, density);
         addFallbacks(atlas, fallbacks, DEFAULT_FONT_SIZE, density);
+        byte[] hebrew = FILES.get(HEBREW_FONT);
+
+        if (hebrew != null) add(atlas, hebrew, DEFAULT_FONT_SIZE, density, FontMode.MERGED, HEBREW_CHARACTERS);
+
+        byte[] cjk = FILES.get(CJK_FONT);
+
+        // Four bytes per pixel would make this many characters too costly
+        if (withCjk && cjk != null && gpu.supportsOpacityFonts()) {
+            add(atlas, cjk, DEFAULT_FONT_SIZE, density, FontMode.MERGED, cjkCharacters);
+            atlas.setTexDesiredWidth(LARGE_ATLAS_WIDTH);
+        }
 
         for (ImGuiFontImpl font : FONTS) {
             byte[] data = FILES.get(font.file());
@@ -208,20 +253,28 @@ public final class ImGuiFontAtlas {
 
         if (minecraftWanted) addMinecraft(gpu, atlas, fallbacks, density);
 
-        if (upload(gpu, atlas)) return;
-
-        LOGGER.error("The fonts do not fit into a texture, so only Dear ImGui's default font is available");
-        LOADED.clear();
-        minecraft = null;
-        GLYPHS.clear();
-        atlas.clear();
-        atlas.setTexDesiredWidth(0);
-        atlas.addFontDefault();
-        upload(gpu, atlas);
+        return upload(gpu, atlas);
     }
 
-    // Dear ImGui's default font at the same size is the base, for characters Minecraft's pictures do not cover. It and
-    // the fallbacks are rasterized per framebuffer pixel, and the whole font is then scaled to Minecraft's text size
+    // Noto Sans, or Dear ImGui's own font should a resource pack have broken it
+    private static ImFont addBase(ImFontAtlas atlas, float size, float density) {
+        byte[] data = FILES.get(DEFAULT_FONT);
+
+        if (data != null) return add(atlas, data, size, density, FontMode.BASE, ALL_CHARACTERS);
+
+        ImFontConfig config = new ImFontConfig();
+
+        try {
+            config.setSizePixels(size);
+            config.setRasterizerDensity(density);
+            return atlas.addFontDefault(config);
+        } finally {
+            config.destroy();
+        }
+    }
+
+    // Noto Sans at the same size is the base, for characters Minecraft's pictures do not cover. It and the fallbacks
+    // are rasterized per framebuffer pixel, and the whole font is then scaled to Minecraft's text size
     private static void addMinecraft(GpuBackend gpu, ImFontAtlas atlas, Map<ResourceLocation, short[]> fallbacks,
             float density) {
         // The pictures can only be copied into the single channel texture
@@ -232,23 +285,11 @@ public final class ImGuiFontAtlas {
 
         GLYPHS.putAll(MinecraftGlyphs.read());
         int size = MinecraftImGuiFont.SIZE * builtScale;
-        ImFont font;
-        ImFontConfig config = new ImFontConfig();
-
-        try {
-            config.setSizePixels(size);
-            config.setOversampleH(1);
-            config.setOversampleV(1);
-            config.setPixelSnapH(true);
-            font = atlas.addFontDefault(config);
-        } finally {
-            config.destroy();
-        }
+        ImFont font = addBase(atlas, size, 1.0F);
 
         addFallbacks(atlas, fallbacks, size, 1.0F);
         font.setScale(1.0F / density);
-        // Wide enough that thousands of pictures do not make the texture taller than allowed
-        atlas.setTexDesiredWidth(MINECRAFT_ATLAS_WIDTH);
+        atlas.setTexDesiredWidth(LARGE_ATLAS_WIDTH);
         ImVec2 offset = new ImVec2();
 
         GLYPHS.forEach((codePoint, glyph) -> {
@@ -291,6 +332,58 @@ public final class ImGuiFontAtlas {
                 }
             }
         });
+    }
+
+    private static boolean cjkChanged() {
+        return !Arrays.equals(readCjkCharacters(ImGui.getIO().getFonts()), cjkCharacters);
+    }
+
+    // The characters of the game's language, and those its translations use, such as the names of languages
+    private static short[] readCjkCharacters(ImFontAtlas atlas) {
+        BitSet characters = new BitSet();
+        addRanges(characters, CJK_COMMON);
+        String language = Minecraft.getInstance().getLanguageManager().getSelected();
+
+        if (language.startsWith("ja")) {
+            addRanges(characters, atlas.getGlyphRangesJapanese());
+        } else if (language.startsWith("zh") || language.equals("lzh")) {
+            addRanges(characters, atlas.getGlyphRangesChineseFull());
+        } else if (language.startsWith("ko")) {
+            addRanges(characters, atlas.getGlyphRangesKorean());
+        }
+
+        if (Language.getInstance() instanceof ClientLanguage translations) {
+            for (String value : ((ClientLanguageAccessor) translations).mod_assembler$storage().values()) {
+                value.chars().forEach(characters::set);
+            }
+        }
+
+        // Zero ends the list, so it cannot be part of it
+        characters.clear(0);
+
+        return toRanges(characters);
+    }
+
+    private static void addRanges(BitSet characters, short[] ranges) {
+        for (int i = 0; i + 1 < ranges.length && ranges[i] != 0; i += 2) {
+            characters.set(Short.toUnsignedInt(ranges[i]), Short.toUnsignedInt(ranges[i + 1]) + 1);
+        }
+    }
+
+    // Pairs of first and last character, ended by zero
+    private static short[] toRanges(BitSet characters) {
+        short[] ranges = new short[characters.cardinality() * 2 + 1];
+        int length = 0;
+
+        for (int first = characters.nextSetBit(0); first >= 0;) {
+            int end = characters.nextClearBit(first);
+            ranges[length++] = (short) first;
+            ranges[length++] = (short) (end - 1);
+            first = characters.nextSetBit(end);
+        }
+
+        // The rest is zero already
+        return Arrays.copyOf(ranges, length + 1);
     }
 
     private static boolean glyphsChanged() {
@@ -345,6 +438,9 @@ public final class ImGuiFontAtlas {
     private static Map<ResourceLocation, byte[]> readFiles(Map<ResourceLocation, short[]> fallbacks) {
         // Several sizes often share a file, which is read, and complained about, once
         Set<ResourceLocation> wanted = new LinkedHashSet<>(fallbacks.keySet());
+        wanted.add(DEFAULT_FONT);
+        wanted.add(HEBREW_FONT);
+        wanted.add(CJK_FONT);
         FONTS.forEach(font -> wanted.add(font.file()));
 
         Map<ResourceLocation, byte[]> files = new HashMap<>();
