@@ -1,43 +1,74 @@
 package com.macuguita.mod_assembler.client.api.widget;
 
+import java.util.Objects;
+
 import com.macuguita.mod_assembler.client.impl.widget.Skin;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The square picture buttons of the Assembler look, for
- * {@link ImGuiWidgets#iconButton(ImGuiIcon, net.minecraft.network.chat.Component)}.
+ * The picture on an icon button, for
+ * {@link ImGuiWidgets#iconButton(ImGuiIcon, net.minecraft.network.chat.Component)}. The library has a few, and mods
+ * make as many of their own as they need.
+ *
+ * <p>The picture is one GUI sprite of 16 by 16 GUI units, transparent around what it shows. The button behind it is
+ * drawn separately, in {@link ImGuiButtonStyle#ICON}. The picture is multiplied by the label color of that style, so a
+ * white one can be recolored by a theme.
  */
-public enum ImGuiIcon {
+public final class ImGuiIcon {
     /** A cross. */
-    CLOSE("icon_close"),
+    public static final ImGuiIcon CLOSE = of(Skin.sprite("icon_close"));
     /** An arrow pointing left. */
-    LEFT("icon_left"),
+    public static final ImGuiIcon LEFT = of(Skin.sprite("icon_left"));
     /** An arrow pointing right. */
-    RIGHT("icon_right"),
+    public static final ImGuiIcon RIGHT = of(Skin.sprite("icon_right"));
     /** A plus sign. */
-    PLUS("icon_plus"),
+    public static final ImGuiIcon PLUS = of(Skin.sprite("icon_plus"));
     /** A minus sign. */
-    MINUS("icon_minus"),
+    public static final ImGuiIcon MINUS = of(Skin.sprite("icon_minus"));
     /** A pen, for editing. */
-    PEN("icon_pen"),
+    public static final ImGuiIcon PEN = of(Skin.sprite("icon_pen"));
     /** Undo. */
-    UNDO("icon_undo"),
+    public static final ImGuiIcon UNDO = of(Skin.sprite("icon_undo"));
     /** Redo. */
-    REDO("icon_redo");
+    public static final ImGuiIcon REDO = of(Skin.sprite("icon_redo"));
 
     private final ResourceLocation sprite;
 
-    ImGuiIcon(String name) {
-        this.sprite = Skin.sprite(name);
+    private ImGuiIcon(ResourceLocation sprite) {
+        this.sprite = sprite;
     }
 
     /**
-     * The GUI sprite of the idle button. The ones under the mouse and disabled have {@code _hover} and
-     * {@code _disabled} added to the path.
+     * Describes an icon. Icons of the same sprite are equal.
+     *
+     * @param sprite the GUI sprite of the picture
+     * @return the icon
+     */
+    public static ImGuiIcon of(ResourceLocation sprite) {
+        return new ImGuiIcon(Objects.requireNonNull(sprite, "sprite"));
+    }
+
+    /**
+     * The GUI sprite of the picture.
      *
      * @return the sprite's identifier
      */
     public ResourceLocation sprite() {
         return sprite;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof ImGuiIcon icon && icon.sprite.equals(sprite);
+    }
+
+    @Override
+    public int hashCode() {
+        return sprite.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "ImGuiIcon[" + sprite + "]";
     }
 }

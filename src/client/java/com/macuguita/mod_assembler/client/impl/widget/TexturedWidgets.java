@@ -9,6 +9,7 @@ import com.macuguita.mod_assembler.client.api.render.ImGuiItems;
 import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiButton;
+import com.macuguita.mod_assembler.client.api.widget.ImGuiButtonStyle;
 import com.macuguita.mod_assembler.client.impl.Checks;
 import com.macuguita.mod_assembler.client.impl.GuiScales;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
@@ -124,7 +125,7 @@ public final class TexturedWidgets {
         }
     }
 
-    public static boolean iconButton(ResourceLocation sprite, Component name) {
+    public static boolean iconButton(ResourceLocation sprite, ImGuiButtonStyle style, Component name) {
         ImGuiBackend.requireFrame();
 
         float size = ICON_BUTTON_SIZE * GuiScales.guiPixel();
@@ -135,9 +136,15 @@ public final class TexturedWidgets {
         boolean hovered = ImGui.isItemHovered();
 
         if (ImGui.isItemVisible()) {
-            String suffix = off ? "_disabled" : hovered ? "_hover" : "";
-            ResourceLocation texture = suffix.isEmpty() ? sprite : sprite.withPath(path -> path + suffix);
-            themed(texture).draw(ImGui.getWindowDrawList(), x, y, size, size);
+            ResourceLocation background =
+                    off ? style.disabledSprite() : hovered ? style.highlightedSprite() : style.normalSprite();
+            ThemeLook.Inks inks = ThemeLook.inks(style.normalSprite());
+            // Styles of one's own color the picture like the library's icon buttons
+            if (inks == null) inks = ThemeLook.defaultInks(ImGuiButtonStyle.ICON.normalSprite());
+
+            ImDrawList drawList = ImGui.getWindowDrawList();
+            themed(background).draw(drawList, x, y, size, size);
+            themed(sprite).withColor(off ? inks.second() : inks.first()).draw(drawList, x, y, size, size);
         }
 
         if (hovered) {

@@ -82,31 +82,42 @@ public final class ImGuiWidgets {
     }
 
     /**
-     * Submits a square button showing a picture, 16 GUI units on each side. Its name shows as a tooltip.
+     * Submits a square button showing a picture, 16 GUI units on each side, in {@link ImGuiButtonStyle#ICON}. Its name
+     * shows as a tooltip.
      *
      * @param icon the picture
      * @param name what the button does
      * @return whether it was clicked
      */
     public static boolean iconButton(ImGuiIcon icon, Component name) {
-        Objects.requireNonNull(icon, "icon");
-
-        return iconButton(icon.sprite(), name);
+        return iconButton(icon, ImGuiButtonStyle.ICON, name);
     }
 
     /**
-     * Like {@link #iconButton(ImGuiIcon, Component)} with a picture of your own.
+     * Like {@link #iconButton(ImGuiIcon, Component)} with another button behind the picture.
      *
-     * @param sprite the GUI sprite of the idle button; the ones under the mouse and disabled have {@code _hover} and
-     *        {@code _disabled} added to the path
+     * @param icon the picture
+     * @param style the button behind it
+     * @param name what the button does
+     * @return whether it was clicked
+     */
+    public static boolean iconButton(ImGuiIcon icon, ImGuiButtonStyle style, Component name) {
+        Objects.requireNonNull(icon, "icon");
+        Objects.requireNonNull(style, "style");
+        Objects.requireNonNull(name, "name");
+
+        return TexturedWidgets.iconButton(icon.sprite(), style, name);
+    }
+
+    /**
+     * Like {@link #iconButton(ImGuiIcon, Component)} with the sprite of the picture given directly.
+     *
+     * @param sprite the GUI sprite of the picture
      * @param name what the button does
      * @return whether it was clicked
      */
     public static boolean iconButton(ResourceLocation sprite, Component name) {
-        Objects.requireNonNull(sprite, "sprite");
-        Objects.requireNonNull(name, "name");
-
-        return TexturedWidgets.iconButton(sprite, name);
+        return iconButton(ImGuiIcon.of(sprite), name);
     }
 
     /**

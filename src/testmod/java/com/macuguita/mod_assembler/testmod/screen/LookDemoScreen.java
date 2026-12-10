@@ -39,6 +39,13 @@ public final class LookDemoScreen extends ImGuiScreen {
     private static final String QUESTION = "Delete the villager?";
     private static final List<String> MODES = List.of("Walking", "Standing", "Following the player");
 
+    // Kinds the library does not have, which look the same way under any theme that leaves them alone
+    private static final ImGuiButtonStyle SUCCESS = ImGuiButtonStyle.of(testmod("button_success"));
+    private static final ImGuiIcon STAR = ImGuiIcon.of(testmod("icon_star"));
+    private static final ImGuiPanel SLATE = ImGuiPanel.of(testmod("slate"), 0xE8EDF5, 0x2D3440);
+    private static final List<ImGuiIcon> ICONS = List.of(ImGuiIcon.CLOSE, ImGuiIcon.LEFT, ImGuiIcon.RIGHT,
+            ImGuiIcon.PLUS, ImGuiIcon.MINUS, ImGuiIcon.PEN, ImGuiIcon.UNDO, ImGuiIcon.REDO, STAR);
+
     // A theme as another mod would make one, with sprites of its own
     private static final ImGuiTheme PARCHMENT = ImGuiTheme.builder(ImGuiTheme.assembler())
             .color(ImGuiCol.Text, 0x3B2A1A)
@@ -66,6 +73,9 @@ public final class LookDemoScreen extends ImGuiScreen {
             .textField(parchment("text_field"), parchment("text_field_focused"))
             .textFieldText(0x3B2A1A, 0x8A6A3A)
             .itemSlot(parchment("item_slot"))
+            .button(ImGuiButtonStyle.ICON, parchment("button"), parchment("button_highlighted"),
+                    parchment("button_disabled"))
+            .buttonText(ImGuiButtonStyle.ICON, 0xF7EDD2, 0x4A4034)
             .icon(ImGuiIcon.CLOSE, parchment("icon_close"))
             .build();
 
@@ -88,8 +98,12 @@ public final class LookDemoScreen extends ImGuiScreen {
         this.parent = parent;
     }
 
+    private static ResourceLocation testmod(String name) {
+        return ResourceLocation.fromNamespaceAndPath("mod_assembler_testmod", name);
+    }
+
     private static ResourceLocation parchment(String name) {
-        return ResourceLocation.fromNamespaceAndPath("mod_assembler_testmod", "parchment/" + name);
+        return testmod("parchment/" + name);
     }
 
     @Override
@@ -217,15 +231,22 @@ public final class LookDemoScreen extends ImGuiScreen {
     }
 
     private void icons() {
-        for (ImGuiIcon icon : ImGuiIcon.values()) {
-            if (icon.ordinal() > 0) ImGui.sameLine();
+        for (int i = 0; i < ICONS.size(); i++) {
+            ImGuiIcon icon = ICONS.get(i);
+            String name = icon.sprite().getPath();
 
-            if (ImGuiWidgets.iconButton(icon, Component.literal(icon.name()))) {
+            if (i > 0) ImGui.sameLine();
+
+            if (ImGuiWidgets.iconButton(icon, Component.literal(name))) {
                 // The pen swaps the other windows for a panel like an editor's
-                if (icon == ImGuiIcon.PEN) editing = true;
+                if (icon.equals(ImGuiIcon.PEN)) editing = true;
 
-                last = "Clicked " + icon.name();
+                last = "Clicked " + name;
             }
+        }
+
+        if (ImGuiButton.of(Component.literal("A style of the test mod's own")).withStyle(SUCCESS).filled().submit()) {
+            last = "Succeeded";
         }
     }
 
@@ -275,13 +296,13 @@ public final class LookDemoScreen extends ImGuiScreen {
         ImGui.setNextWindowPos(x, y, ImGuiCond.FirstUseEver);
         ImGui.setNextWindowSize(140.0F * unit, 72.0F * unit, ImGuiCond.FirstUseEver);
 
-        if (ImGuiPanel.MENU.begin("Look list", 0)) {
+        if (SLATE.begin("Look list", 0)) {
             for (int i = 1; i <= 20; i++) {
                 ImGuiWidgets.label(Component.literal("Line number " + i));
             }
         }
 
-        ImGuiPanel.MENU.end();
+        SLATE.end();
     }
 
     // Built like a settings panel of an editor

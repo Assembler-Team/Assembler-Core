@@ -10,7 +10,8 @@ import imgui.ImDrawList;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * A textured background of the Assembler look, under an ImGui window, a modal popup or any area.
+ * A textured background under an ImGui window, a modal popup or any area. The library has two, and mods make their own
+ * with {@link #of}.
  *
  * <p>Usage:
  * <pre>
@@ -30,20 +31,32 @@ import net.minecraft.resources.ResourceLocation;
  * heading. The corner grip of a resizable one is not visible. Text, popups and, on the light panel, ImGui widgets
  * inside take colors to match. Render thread only, inside an ImGui frame.
  */
-public enum ImGuiPanel {
+public final class ImGuiPanel {
     /** Dark, with white text, for menus and questions. */
-    MENU("menu", 0xFFFFFF, 0x464646),
+    public static final ImGuiPanel MENU = of(Skin.sprite("menu"), 0xFFFFFF, 0x464646);
     /** Light, with dark text, for settings. */
-    LIGHT("panel", 0x3F3F3F, 0xC6C6C6);
+    public static final ImGuiPanel LIGHT = of(Skin.sprite("panel"), 0x3F3F3F, 0xC6C6C6);
 
     private final ResourceLocation sprite;
     private final int textColor;
     private final int color;
 
-    ImGuiPanel(String sprite, int textColor, int color) {
-        this.sprite = Skin.sprite(sprite);
+    private ImGuiPanel(ResourceLocation sprite, int textColor, int color) {
+        this.sprite = sprite;
         this.textColor = textColor;
         this.color = color;
+    }
+
+    /**
+     * Describes a panel of your own.
+     *
+     * @param sprite the GUI sprite of the background
+     * @param textColor the color of text on it, as {@code 0xRRGGBB}
+     * @param color the flat color closest to it, which popups opened from it take
+     * @return the panel
+     */
+    public static ImGuiPanel of(ResourceLocation sprite, int textColor, int color) {
+        return new ImGuiPanel(Objects.requireNonNull(sprite, "sprite"), textColor & 0xFFFFFF, color & 0xFFFFFF);
     }
 
     /**
@@ -132,5 +145,21 @@ public enum ImGuiPanel {
      */
     public void draw(ImDrawList drawList, float x, float y, float width, float height) {
         ImGuiWidgets.drawShadowed(drawList, ImGuiSprite.of(ThemeLook.sprite(sprite)), x, y, width, height);
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof ImGuiPanel panel && panel.sprite.equals(sprite) && panel.textColor == textColor
+                && panel.color == color;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(sprite, textColor, color);
+    }
+
+    @Override
+    public String toString() {
+        return "ImGuiPanel[" + sprite + "]";
     }
 }

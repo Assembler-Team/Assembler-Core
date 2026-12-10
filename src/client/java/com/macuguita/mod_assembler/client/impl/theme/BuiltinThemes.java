@@ -1,5 +1,7 @@
 package com.macuguita.mod_assembler.client.impl.theme;
 
+import java.util.List;
+
 import com.macuguita.mod_assembler.client.api.theme.ImGuiTheme;
 import com.macuguita.mod_assembler.client.api.theme.ImGuiThemeBuilder;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiButtonStyle;
@@ -17,6 +19,7 @@ public final class BuiltinThemes {
     private static final int WHITE = 0xFFFFFF;
     private static final int DISABLED = 0xA0A0A0;
     private static final int HINT = 0xC6C6C6;
+    private static final int DISABLED_ICON = 0x474747;
     private static final int DARK = 0x2E2E2E;
     private static final int MENU = 0x464646;
     private static final int BUTTON = 0x717171;
@@ -38,9 +41,13 @@ public final class BuiltinThemes {
 
     // The colors of the textured widgets, which they have under any theme
     private static ImGuiThemeBuilder widgets(ImGuiThemeBuilder builder) {
-        for (ImGuiButtonStyle style : ImGuiButtonStyle.values()) {
+        for (ImGuiButtonStyle style : List.of(ImGuiButtonStyle.NORMAL, ImGuiButtonStyle.PRIMARY,
+                ImGuiButtonStyle.DANGER)) {
             builder.buttonText(style, WHITE, DISABLED);
         }
+
+        // These also color the pictures of icon buttons
+        builder.buttonText(ImGuiButtonStyle.ICON, WHITE, DISABLED_ICON);
 
         // Dear ImGui's widgets are lighter on a light panel, so that its dark text stays readable on them
         return builder.textFieldText(WHITE, HINT)

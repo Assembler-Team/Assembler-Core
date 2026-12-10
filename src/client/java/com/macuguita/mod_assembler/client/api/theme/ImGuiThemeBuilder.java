@@ -127,7 +127,8 @@ public final class ImGuiThemeBuilder {
     }
 
     /**
-     * Sets the colors of the labels of buttons in one style, which are white and gray otherwise.
+     * Sets the colors of the labels of buttons in one style, which are white and gray otherwise. On an icon button the
+     * picture is multiplied by them.
      *
      * @param style the style
      * @param rgb the color as {@code 0xRRGGBB}
@@ -176,21 +177,16 @@ public final class ImGuiThemeBuilder {
     }
 
     /**
-     * Replaces the pictures of an icon button. They are shown 16 by 16 GUI units.
+     * Replaces the picture of an icon. The button behind it is that of {@link ImGuiButtonStyle#ICON}, replaced with
+     * {@link #button}.
      *
      * @param icon the icon to replace
-     * @param sprite the sprite of the idle button; the ones under the mouse and disabled have {@code _hover} and
-     *        {@code _disabled} added to the path
+     * @param sprite the picture, shown 16 by 16 GUI units
      * @return this builder
      */
     public ImGuiThemeBuilder icon(ImGuiIcon icon, ResourceLocation sprite) {
         Objects.requireNonNull(icon, "icon");
-        Objects.requireNonNull(sprite, "sprite");
-
-        for (String suffix : List.of("", "_hover", "_disabled")) {
-            replace(icon.sprite().withPath(path -> path + suffix), sprite.withPath(path -> path + suffix));
-        }
-
+        replace(icon.sprite(), sprite);
         return this;
     }
 
