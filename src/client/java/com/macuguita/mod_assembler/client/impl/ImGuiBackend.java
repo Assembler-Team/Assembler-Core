@@ -21,6 +21,7 @@ import com.macuguita.mod_assembler.client.impl.render.GuiCanvas;
 import com.macuguita.mod_assembler.client.impl.render.RenderAtlas;
 import com.macuguita.mod_assembler.client.impl.text.TextCache;
 import com.macuguita.mod_assembler.client.impl.theme.ImGuiThemeImpl;
+import com.macuguita.mod_assembler.client.impl.theme.ThemeLook;
 import com.macuguita.mod_assembler.client.impl.widget.PanelWindows;
 import com.macuguita.mod_assembler.client.impl.widget.Tooltips;
 import com.macuguita.mod_assembler.client.impl.window.WindowBackend;
@@ -262,6 +263,7 @@ public final class ImGuiBackend {
         ImGuiFontAtlas.update(gpu);
         ImGui.newFrame();
         PanelWindows.resetFrame();
+        ThemeLook.resetFrame();
         Tooltips.resetFrame();
         RenderAtlas.beginFrame();
         TextCache.beginFrame();

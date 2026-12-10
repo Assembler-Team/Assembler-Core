@@ -1,8 +1,12 @@
 package com.macuguita.mod_assembler.client.impl.widget;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+
 import com.macuguita.mod_assembler.client.api.widget.ImGuiPanel;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.Tints;
+import com.macuguita.mod_assembler.client.impl.theme.ThemeLook;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImGuiStyle;
@@ -18,7 +22,6 @@ import org.jetbrains.annotations.ApiStatus;
 public final class PanelWindows {
     private static final int FLAGS = ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoTitleBar;
 
-    private static final int COLOR_COUNT = 2;
     // Dear ImGui's widgets are lighter on a light panel, so that its dark text stays readable on them
     private static final int[] LIGHT_COLORS = {
             ImGuiCol.FrameBg, 0xA8A8A8, ImGuiCol.FrameBgHovered, 0xB4B4B4, ImGuiCol.FrameBgActive, 0x989898,
@@ -26,13 +29,19 @@ public final class PanelWindows {
             ImGuiCol.ScrollbarBg, 0xA8A8A8, ImGuiCol.CheckMark, 0x1E1E1E, ImGuiCol.SliderGrab, 0x5A5A5A,
             ImGuiCol.SliderGrabActive, 0x3F3F3F};
 
-    // How many light panels surround what is being submitted
+    // How many panels with dark text, which are light ones, surround what is being submitted
     private static int lightPanels;
+
+    // What each surrounding panel has pushed
+    private static final Deque<Pushed> PUSHED = new ArrayDeque<>();
+
+    private record Pushed(int colors, boolean darkText) {}
 
     private PanelWindows() {}
 
     public static void resetFrame() {
         lightPanels = 0;
+        PUSHED.clear();
     }
 
     static boolean isOnLightPanel() {
@@ -54,7 +63,7 @@ public final class PanelWindows {
         ImGuiBackend.requireFrame();
 
         ImGui.end();
-        popColors(panel);
+        popColors();
     }
 
     public static boolean beginModal(ImGuiPanel panel, String name) {
@@ -68,7 +77,7 @@ public final class PanelWindows {
         if (open) {
             drawBackground(panel);
         } else {
-            popColors(panel);
+            popColors();
         }
 
         return open;
@@ -78,26 +87,41 @@ public final class PanelWindows {
         ImGuiBackend.requireFrame();
 
         ImGui.endPopup();
-        popColors(panel);
+        popColors();
     }
 
     private static void pushColors(ImGuiPanel panel) {
-        ImGui.pushStyleColor(ImGuiCol.Text, Tints.of(panel.textColor(), 1.0F));
-        ImGui.pushStyleColor(ImGuiCol.PopupBg, Tints.of(panel.color(), 1.0F));
+        ThemeLook.Inks inks = ThemeLook.inks(panel.sprite());
+        int text = inks != null ? inks.first() : panel.textColor();
+        ImGui.pushStyleColor(ImGuiCol.Text, Tints.of(text, 1.0F));
+        ImGui.pushStyleColor(ImGuiCol.PopupBg, Tints.of(inks != null ? inks.second() : panel.color(), 1.0F));
+        int count = 2;
 
-        if (panel != ImGuiPanel.LIGHT) return;
+        // A theme with a background of its own colors the widgets on it itself
+        if (panel == ImGuiPanel.LIGHT && inks == null) {
+            for (int i = 0; i < LIGHT_COLORS.length; i += 2) {
+                if (ThemeLook.current().styleColors().contains(LIGHT_COLORS[i])) continue;
 
-        lightPanels++;
-
-        for (int i = 0; i < LIGHT_COLORS.length; i += 2) {
-            ImGui.pushStyleColor(LIGHT_COLORS[i], Tints.of(LIGHT_COLORS[i + 1], 1.0F));
+                ImGui.pushStyleColor(LIGHT_COLORS[i], Tints.of(LIGHT_COLORS[i + 1], 1.0F));
+                count++;
+            }
         }
+
+        boolean darkText = isDark(text);
+        if (darkText) lightPanels++;
+
+        PUSHED.push(new Pushed(count, darkText));
     }
 
-    private static void popColors(ImGuiPanel panel) {
-        ImGui.popStyleColor(panel == ImGuiPanel.LIGHT ? COLOR_COUNT + LIGHT_COLORS.length / 2 : COLOR_COUNT);
+    private static void popColors() {
+        Pushed pushed = PUSHED.pop();
+        ImGui.popStyleColor(pushed.colors());
 
-        if (panel == ImGuiPanel.LIGHT && lightPanels > 0) lightPanels--;
+        if (pushed.darkText() && lightPanels > 0) lightPanels--;
+    }
+
+    private static boolean isDark(int rgb) {
+        return 0.299F * (rgb >> 16 & 0xFF) + 0.587F * (rgb >> 8 & 0xFF) + 0.114F * (rgb & 0xFF) < 128.0F;
     }
 
     // ImGui has drawn the scrollbar by now, so the background goes around it

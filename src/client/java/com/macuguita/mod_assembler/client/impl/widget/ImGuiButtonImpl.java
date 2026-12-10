@@ -9,6 +9,7 @@ import com.macuguita.mod_assembler.client.api.widget.ImGuiButtonStyle;
 import com.macuguita.mod_assembler.client.impl.Checks;
 import com.macuguita.mod_assembler.client.impl.GuiScales;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
+import com.macuguita.mod_assembler.client.impl.theme.ThemeLook;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import net.minecraft.network.chat.Component;
@@ -99,7 +100,10 @@ public record ImGuiButtonImpl(Component label, @Nullable String id, ResourceLoca
 
         if (!ImGui.isItemVisible()) return clicked;
 
-        ResourceLocation texture = off ? disabled : ImGui.isItemHovered() ? highlighted : normal;
+        ResourceLocation texture = ThemeLook.sprite(off ? disabled : ImGui.isItemHovered() ? highlighted : normal);
+        ThemeLook.Inks inks = ThemeLook.inks(normal);
+        int text = inks != null ? inks.first() : TEXT;
+        int disabledText = inks != null ? inks.second() : DISABLED_TEXT;
         ImDrawList drawList = ImGui.getWindowDrawList();
         ImGuiSprite.of(texture).draw(drawList, x, y, buttonWidth, buttonHeight);
         float labelX = x;
@@ -115,7 +119,7 @@ public record ImGuiButtonImpl(Component label, @Nullable String id, ResourceLoca
             labelWidth -= inset + iconSize;
         }
 
-        Skin.drawLabel(drawList, label, labelX, y, labelWidth, buttonHeight, off ? DISABLED_TEXT : TEXT);
+        Skin.drawLabel(drawList, label, labelX, y, labelWidth, buttonHeight, off ? disabledText : text);
 
         return clicked;
     }

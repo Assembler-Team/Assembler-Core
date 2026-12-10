@@ -150,11 +150,15 @@ public enum ImGuiThemeImpl implements ImGuiTheme {
             pushBase();
             ImGui.pushFont(Objects.requireNonNull(baseFont, "base font"));
         }
+
+        // Nothing of a surrounding theme's sprites carries over into these
+        ThemeLook.push(ThemeLook.NONE);
     }
 
     @Override
     public void pop() {
         ImGuiBackend.requireFrame();
+        ThemeLook.pop();
 
         if (this == DEAR_IMGUI) ImGui.popFont();
 

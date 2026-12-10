@@ -3,6 +3,7 @@ package com.macuguita.mod_assembler.client.api.widget;
 import java.util.Objects;
 
 import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
+import com.macuguita.mod_assembler.client.impl.theme.ThemeLook;
 import com.macuguita.mod_assembler.client.impl.widget.PanelWindows;
 import com.macuguita.mod_assembler.client.impl.widget.Skin;
 import imgui.ImDrawList;
@@ -46,7 +47,7 @@ public enum ImGuiPanel {
     }
 
     /**
-     * The GUI sprite of the background.
+     * The GUI sprite of the background, unless a theme replaces it.
      *
      * @return the sprite's identifier
      */
@@ -130,6 +131,6 @@ public enum ImGuiPanel {
      * @throws IllegalStateException if called outside an ImGui frame
      */
     public void draw(ImDrawList drawList, float x, float y, float width, float height) {
-        ImGuiWidgets.drawShadowed(drawList, ImGuiSprite.of(sprite), x, y, width, height);
+        ImGuiWidgets.drawShadowed(drawList, ImGuiSprite.of(ThemeLook.sprite(sprite)), x, y, width, height);
     }
 }

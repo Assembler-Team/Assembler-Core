@@ -1,0 +1,276 @@
+package com.macuguita.mod_assembler.client.api.theme;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+import com.macuguita.mod_assembler.client.api.widget.ImGuiButtonStyle;
+import com.macuguita.mod_assembler.client.api.widget.ImGuiIcon;
+import com.macuguita.mod_assembler.client.api.widget.ImGuiPanel;
+import com.macuguita.mod_assembler.client.impl.Tints;
+import com.macuguita.mod_assembler.client.impl.theme.CustomTheme;
+import com.macuguita.mod_assembler.client.impl.theme.ThemeLook;
+import com.macuguita.mod_assembler.client.impl.widget.Skin;
+import imgui.flag.ImGuiCol;
+import imgui.flag.ImGuiStyleVar;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * Makes a theme of your own out of another one, with its own colors, spacing and sprites for the textured widgets.
+ * Get one from {@link ImGuiTheme#builder}.
+ *
+ * <p>Usage:
+ * <pre>
+ * 1. once, in a constant:
+ *    ImGuiTheme theme = ImGuiTheme.builder(ImGuiTheme.assembler())
+ *            .color(ImGuiCol.Button, 0x7A4A2B)
+ *            .styleVar(ImGuiStyleVar.FrameRounding, 2)
+ *            .panel(ImGuiPanel.LIGHT, yourmod:parchment, 0x3B2A1A, 0xE8D8B0)
+ *            .button(ImGuiButtonStyle.NORMAL, yourmod:button, yourmod:button_hover, yourmod:button_off)
+ *            .build()
+ * 2. return it from ImGuiScreen.theme(), or theme.push() and theme.pop() around widgets
+ * </pre>
+ *
+ * <p>What is not set stays as in the base theme. Sprites are GUI sprites, under
+ * {@code assets/<namespace>/textures/gui/sprites/}, scaled as their {@code .mcmeta} files say. A replaced sprite is
+ * replaced only while the theme is pushed, so other mods keep their looks.
+ */
+public final class ImGuiThemeBuilder {
+    private final ImGuiTheme base;
+    private final Map<Integer, CustomTheme.StyleColor> colors = new LinkedHashMap<>();
+    private final Map<Integer, CustomTheme.StyleValue> values = new LinkedHashMap<>();
+    private final Map<ResourceLocation, ResourceLocation> sprites = new HashMap<>();
+    private final Map<ResourceLocation, ThemeLook.Inks> inks = new HashMap<>();
+
+    ImGuiThemeBuilder(ImGuiTheme base) {
+        this.base = base;
+    }
+
+    /**
+     * Sets an opaque color of Dear ImGui's widgets.
+     *
+     * @param imGuiCol which one, an {@code ImGuiCol} constant
+     * @param rgb the color as {@code 0xRRGGBB}
+     * @return this builder
+     * @throws IllegalArgumentException if there is no such color
+     */
+    public ImGuiThemeBuilder color(int imGuiCol, int rgb) {
+        return color(imGuiCol, rgb, 1.0F);
+    }
+
+    /**
+     * Sets a color of Dear ImGui's widgets.
+     *
+     * @param imGuiCol which one, an {@code ImGuiCol} constant
+     * @param rgb the color as {@code 0xRRGGBB}
+     * @param alpha the opacity, from 0 to 1
+     * @return this builder
+     * @throws IllegalArgumentException if there is no such color or the opacity is out of range
+     */
+    public ImGuiThemeBuilder color(int imGuiCol, int rgb, float alpha) {
+        if (imGuiCol < 0 || imGuiCol >= ImGuiCol.COUNT) {
+            throw new IllegalArgumentException("Not an ImGuiCol: " + imGuiCol);
+        }
+
+        if (!(alpha >= 0.0F && alpha <= 1.0F)) throw new IllegalArgumentException("Opacity out of range: " + alpha);
+
+        colors.put(imGuiCol, new CustomTheme.StyleColor(imGuiCol, rgb & Tints.WHITE, alpha));
+        return this;
+    }
+
+    /**
+     * Sets a style variable of one number, such as a rounding or a border size. Lengths are in Minecraft GUI units.
+     *
+     * @param imGuiStyleVar which one, an {@code ImGuiStyleVar} constant
+     * @param value the number
+     * @return this builder
+     * @throws IllegalArgumentException if there is no such variable, it takes two numbers or the number is not finite
+     */
+    public ImGuiThemeBuilder styleVar(int imGuiStyleVar, float value) {
+        return value(imGuiStyleVar, value, 0.0F, false);
+    }
+
+    /**
+     * Sets a style variable of two numbers, such as a padding or a spacing. Lengths are in Minecraft GUI units;
+     * alignments are fractions from 0 to 1.
+     *
+     * @param imGuiStyleVar which one, an {@code ImGuiStyleVar} constant
+     * @param x the horizontal number
+     * @param y the vertical number
+     * @return this builder
+     * @throws IllegalArgumentException if there is no such variable, it takes one number or a number is not finite
+     */
+    public ImGuiThemeBuilder styleVar(int imGuiStyleVar, float x, float y) {
+        return value(imGuiStyleVar, x, y, true);
+    }
+
+    /**
+     * Replaces the sprites of {@link com.macuguita.mod_assembler.client.api.widget.ImGuiButton} in one style.
+     * {@link ImGuiButtonStyle#NORMAL} is also what choices use.
+     *
+     * @param style the style whose sprites are replaced
+     * @param normal the sprite of an idle button
+     * @param highlighted the sprite of a button under the mouse
+     * @param disabled the sprite of a disabled button
+     * @return this builder
+     */
+    public ImGuiThemeBuilder button(ImGuiButtonStyle style, ResourceLocation normal, ResourceLocation highlighted,
+            ResourceLocation disabled) {
+        Objects.requireNonNull(style, "style");
+        replace(style.normalSprite(), normal);
+        replace(style.highlightedSprite(), highlighted);
+        replace(style.disabledSprite(), disabled);
+        return this;
+    }
+
+    /**
+     * Sets the colors of the labels of buttons in one style, which are white and gray otherwise.
+     *
+     * @param style the style
+     * @param rgb the color as {@code 0xRRGGBB}
+     * @param disabledRgb the color on a disabled button
+     * @return this builder
+     */
+    public ImGuiThemeBuilder buttonText(ImGuiButtonStyle style, int rgb, int disabledRgb) {
+        Objects.requireNonNull(style, "style");
+        inks.put(style.normalSprite(), inksOf(rgb, disabledRgb));
+        return this;
+    }
+
+    /**
+     * Replaces the background of a panel, with the colors that go with it. Dear ImGui's widgets on it take the theme's
+     * colors, without the lighter ones {@link ImGuiPanel#LIGHT} gives them otherwise.
+     *
+     * @param panel the panel to replace
+     * @param sprite the background
+     * @param textRgb the color of text on it, as {@code 0xRRGGBB}
+     * @param popupRgb the color of popups opened from it, such as the list of a combo box
+     * @return this builder
+     */
+    public ImGuiThemeBuilder panel(ImGuiPanel panel, ResourceLocation sprite, int textRgb, int popupRgb) {
+        Objects.requireNonNull(panel, "panel");
+        replace(panel.sprite(), sprite);
+        inks.put(panel.sprite(), inksOf(textRgb, popupRgb));
+        return this;
+    }
+
+    /**
+     * Replaces the pictures of an icon button. They are shown 16 by 16 GUI units.
+     *
+     * @param icon the icon to replace
+     * @param sprite the sprite of the idle button; the ones under the mouse and disabled have {@code _hover} and
+     *        {@code _disabled} added to the path
+     * @return this builder
+     */
+    public ImGuiThemeBuilder icon(ImGuiIcon icon, ResourceLocation sprite) {
+        Objects.requireNonNull(icon, "icon");
+        Objects.requireNonNull(sprite, "sprite");
+
+        for (String suffix : List.of("", "_hover", "_disabled")) {
+            replace(icon.sprite().withPath(path -> path + suffix), sprite.withPath(path -> path + suffix));
+        }
+
+        return this;
+    }
+
+    /**
+     * Replaces the switch of a toggle, shown 22 by 12 GUI units.
+     *
+     * @param on the switch when on
+     * @param off the switch when off
+     * @return this builder
+     */
+    public ImGuiThemeBuilder toggle(ResourceLocation on, ResourceLocation off) {
+        replace(Skin.sprite("toggle_on"), on);
+        replace(Skin.sprite("toggle_off"), off);
+        return this;
+    }
+
+    /**
+     * Replaces the frame of text fields and text areas.
+     *
+     * @param normal the frame
+     * @param focused the frame while it is typed in
+     * @return this builder
+     */
+    public ImGuiThemeBuilder textField(ResourceLocation normal, ResourceLocation focused) {
+        replace(Skin.sprite("text_field"), normal);
+        replace(Skin.sprite("text_field_focused"), focused);
+        return this;
+    }
+
+    /**
+     * Sets the colors of what is in text fields and text areas, which are white and gray otherwise.
+     *
+     * @param rgb the color of the text, as {@code 0xRRGGBB}
+     * @param hintRgb the color of the hint
+     * @return this builder
+     */
+    public ImGuiThemeBuilder textFieldText(int rgb, int hintRgb) {
+        inks.put(Skin.sprite("text_field"), inksOf(rgb, hintRgb));
+        return this;
+    }
+
+    /**
+     * Replaces the background of item slots, shown 18 by 18 GUI units.
+     *
+     * @param sprite the background
+     * @return this builder
+     */
+    public ImGuiThemeBuilder itemSlot(ResourceLocation sprite) {
+        replace(Skin.sprite("item_slot"), sprite);
+        return this;
+    }
+
+    /**
+     * {@return the theme as set up so far; changing the builder afterwards does not change it}
+     */
+    public ImGuiTheme build() {
+        ThemeLook look = new ThemeLook(Map.copyOf(sprites), Map.copyOf(inks), java.util.Set.copyOf(colors.keySet()));
+
+        return new CustomTheme(base, List.copyOf(colors.values()), List.copyOf(values.values()), look);
+    }
+
+    private void replace(ResourceLocation original, ResourceLocation replacement) {
+        sprites.put(original, Objects.requireNonNull(replacement, "sprite"));
+    }
+
+    private static ThemeLook.Inks inksOf(int first, int second) {
+        return new ThemeLook.Inks(first & Tints.WHITE, second & Tints.WHITE);
+    }
+
+    // Dear ImGui crashes the game on a variable given the wrong amount of numbers
+    private ImGuiThemeBuilder value(int variable, float x, float y, boolean pair) {
+        // The alignment of angled table headers is left out, as not every Dear ImGui build has it
+        if (variable < 0 || variable >= ImGuiStyleVar.COUNT || variable == ImGuiStyleVar.TableAngledHeadersTextAlign) {
+            throw new IllegalArgumentException("Not a supported ImGuiStyleVar: " + variable);
+        }
+
+        boolean takesPair = switch (variable) {
+            case ImGuiStyleVar.WindowPadding, ImGuiStyleVar.WindowMinSize, ImGuiStyleVar.WindowTitleAlign,
+                    ImGuiStyleVar.FramePadding, ImGuiStyleVar.ItemSpacing, ImGuiStyleVar.ItemInnerSpacing,
+                    ImGuiStyleVar.CellPadding, ImGuiStyleVar.ButtonTextAlign, ImGuiStyleVar.SelectableTextAlign,
+                    ImGuiStyleVar.SeparatorTextAlign, ImGuiStyleVar.SeparatorTextPadding -> true;
+            default -> false;
+        };
+
+        if (pair != takesPair) {
+            throw new IllegalArgumentException(
+                    "ImGuiStyleVar " + variable + " takes " + (takesPair ? "two numbers" : "one number"));
+        }
+
+        if (!Float.isFinite(x) || !Float.isFinite(y)) throw new IllegalArgumentException("Not a finite number");
+
+        boolean length = switch (variable) {
+            case ImGuiStyleVar.Alpha, ImGuiStyleVar.DisabledAlpha, ImGuiStyleVar.WindowTitleAlign,
+                    ImGuiStyleVar.TableAngledHeadersAngle, ImGuiStyleVar.ButtonTextAlign,
+                    ImGuiStyleVar.SelectableTextAlign, ImGuiStyleVar.SeparatorTextAlign -> false;
+            default -> true;
+        };
+
+        values.put(variable, new CustomTheme.StyleValue(variable, x, y, pair, length));
+        return this;
+    }
+}

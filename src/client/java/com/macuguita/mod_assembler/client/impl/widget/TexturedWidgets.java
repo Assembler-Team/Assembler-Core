@@ -11,6 +11,8 @@ import com.macuguita.mod_assembler.client.api.widget.ImGuiButton;
 import com.macuguita.mod_assembler.client.impl.Checks;
 import com.macuguita.mod_assembler.client.impl.GuiScales;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
+import com.macuguita.mod_assembler.client.impl.Tints;
+import com.macuguita.mod_assembler.client.impl.theme.ThemeLook;
 import imgui.ImDrawList;
 import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiStyleVar;
@@ -50,11 +52,11 @@ public final class TexturedWidgets {
     private static final int FIELD_TEXT = 0xFFFFFFFF;
     private static final int FIELD_HINT = 0xFFC6C6C6;
 
-    private static final ImGuiSprite TOGGLE_ON = ImGuiSprite.of(Skin.sprite("toggle_on"));
-    private static final ImGuiSprite TOGGLE_OFF = ImGuiSprite.of(Skin.sprite("toggle_off"));
-    private static final ImGuiSprite ITEM_SLOT = ImGuiSprite.of(Skin.sprite("item_slot"));
-    private static final ImGuiSprite TEXT_FIELD = ImGuiSprite.of(Skin.sprite("text_field"));
-    private static final ImGuiSprite TEXT_FIELD_FOCUSED = ImGuiSprite.of(Skin.sprite("text_field_focused"));
+    private static final ResourceLocation TOGGLE_ON = Skin.sprite("toggle_on");
+    private static final ResourceLocation TOGGLE_OFF = Skin.sprite("toggle_off");
+    private static final ResourceLocation ITEM_SLOT = Skin.sprite("item_slot");
+    private static final ResourceLocation TEXT_FIELD = Skin.sprite("text_field");
+    private static final ResourceLocation TEXT_FIELD_FOCUSED = Skin.sprite("text_field_focused");
     private static final Style TITLE_STYLE = titleStyle();
 
     private TexturedWidgets() {}
@@ -136,7 +138,7 @@ public final class TexturedWidgets {
         if (ImGui.isItemVisible()) {
             String suffix = off ? "_disabled" : hovered ? "_hover" : "";
             ResourceLocation texture = suffix.isEmpty() ? sprite : sprite.withPath(path -> path + suffix);
-            ImGuiSprite.of(texture).draw(ImGui.getWindowDrawList(), x, y, size, size);
+            themed(texture).draw(ImGui.getWindowDrawList(), x, y, size, size);
         }
 
         if (hovered) {
@@ -173,7 +175,7 @@ public final class TexturedWidgets {
             ImDrawList drawList = ImGui.getWindowDrawList();
             float alpha = off ? DISABLED_OPACITY : 1.0F;
             text.withAlpha(alpha).draw(drawList, x, y + (height - GLYPH_HEIGHT * pixel) / 2.0F);
-            ImGuiSprite switchSprite = value.get() ? TOGGLE_ON : TOGGLE_OFF;
+            ImGuiSprite switchSprite = themed(value.get() ? TOGGLE_ON : TOGGLE_OFF);
             switchSprite.withAlpha(alpha)
                     .draw(drawList, x + width - SWITCH_WIDTH * pixel, y + (height - SWITCH_HEIGHT * pixel) / 2.0F,
                             SWITCH_WIDTH * pixel, SWITCH_HEIGHT * pixel);
@@ -220,7 +222,7 @@ public final class TexturedWidgets {
         boolean focused = ImGui.getActiveID() == ImGui.getID(label);
 
         if (width > 0.0F && ImGui.isRectVisible(width, height)) {
-            ImGuiSprite frame = focused ? TEXT_FIELD_FOCUSED : TEXT_FIELD;
+            ImGuiSprite frame = themed(focused ? TEXT_FIELD_FOCUSED : TEXT_FIELD);
             frame.draw(ImGui.getWindowDrawList(), x, y, width, height);
         }
 
@@ -241,7 +243,7 @@ public final class TexturedWidgets {
         boolean focused = ImGui.getActiveID() == ImGui.getID(label);
 
         if (ImGui.isRectVisible(width, height)) {
-            ImGuiSprite frame = focused ? TEXT_FIELD_FOCUSED : TEXT_FIELD;
+            ImGuiSprite frame = themed(focused ? TEXT_FIELD_FOCUSED : TEXT_FIELD);
             frame.draw(ImGui.getWindowDrawList(), ImGui.getCursorScreenPosX(), ImGui.getCursorScreenPosY(), width,
                     height);
         }
@@ -259,8 +261,9 @@ public final class TexturedWidgets {
         ImGui.pushStyleColor(ImGuiCol.FrameBgHovered, 0);
         ImGui.pushStyleColor(ImGuiCol.FrameBgActive, 0);
         ImGui.pushStyleColor(ImGuiCol.ScrollbarBg, 0);
-        ImGui.pushStyleColor(ImGuiCol.Text, FIELD_TEXT);
-        ImGui.pushStyleColor(ImGuiCol.TextDisabled, FIELD_HINT);
+        ThemeLook.Inks inks = ThemeLook.inks(TEXT_FIELD);
+        ImGui.pushStyleColor(ImGuiCol.Text, inks != null ? Tints.of(inks.first(), 1.0F) : FIELD_TEXT);
+        ImGui.pushStyleColor(ImGuiCol.TextDisabled, inks != null ? Tints.of(inks.second(), 1.0F) : FIELD_HINT);
         ImGui.pushStyleVar(ImGuiStyleVar.FrameBorderSize, 0.0F);
         ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, paddingX, paddingY);
     }
@@ -283,7 +286,7 @@ public final class TexturedWidgets {
 
         if (ImGui.isItemVisible()) {
             ImDrawList drawList = ImGui.getWindowDrawList();
-            ITEM_SLOT.withAlpha(off ? DISABLED_OPACITY : 1.0F).draw(drawList, x, y, size, size);
+            themed(ITEM_SLOT).withAlpha(off ? DISABLED_OPACITY : 1.0F).draw(drawList, x, y, size, size);
             ImGuiItems.draw(drawList, stack, x + pixel, y + pixel, size - 2.0F * pixel);
 
             if (hovered && !off) {
@@ -294,6 +297,10 @@ public final class TexturedWidgets {
         if (hovered) ImGuiItems.tooltip(stack);
 
         return clicked;
+    }
+
+    private static ImGuiSprite themed(ResourceLocation sprite) {
+        return ImGuiSprite.of(ThemeLook.sprite(sprite));
     }
 
     public static void drawShadowed(ImDrawList drawList, ImGuiSprite sprite, float x, float y, float width,

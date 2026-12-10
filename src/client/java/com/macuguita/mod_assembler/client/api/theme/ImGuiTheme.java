@@ -26,7 +26,8 @@ import org.jetbrains.annotations.ApiStatus;
  * </pre>
  *
  * <p>A theme changes ImGui's style and, for some, its font. The textured widgets of {@link ImGuiWidgets},
- * {@link ImGuiButton} and {@link ImGuiPanel} keep their textures under every theme; resource packs can replace those.
+ * {@link ImGuiButton} and {@link ImGuiPanel} keep their textures under the two themes here; resource packs can replace
+ * those, and a theme made with {@link #builder} can use others.
  * Spacing and borders of the Assembler look follow Minecraft's GUI scale. Text of Dear ImGui's own widgets and of text
  * fields uses ImGui's current font unless the theme is given {@linkplain #withFont another}. Render thread only.
  */
@@ -49,6 +50,18 @@ public interface ImGuiTheme {
      */
     static ImGuiTheme dearImGui() {
         return ImGuiThemeImpl.DEAR_IMGUI;
+    }
+
+    /**
+     * Starts a theme of your own, with its own colors, spacing and sprites for the textured widgets.
+     *
+     * @param base the theme that supplies everything not set, such as {@link #assembler()}
+     * @return a builder of the theme
+     */
+    static ImGuiThemeBuilder builder(ImGuiTheme base) {
+        Objects.requireNonNull(base, "base");
+
+        return new ImGuiThemeBuilder(base);
     }
 
     /**

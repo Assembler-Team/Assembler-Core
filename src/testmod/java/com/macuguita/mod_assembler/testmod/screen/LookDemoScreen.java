@@ -14,19 +14,22 @@ import com.macuguita.mod_assembler.client.api.widget.ImGuiWidgets;
 import com.macuguita.mod_assembler.testmod.DemoItems;
 import com.macuguita.mod_assembler.testmod.Screens;
 import imgui.ImGui;
+import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiCond;
+import imgui.flag.ImGuiStyleVar;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
 import imgui.type.ImInt;
 import imgui.type.ImString;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The textured widgets of the Assembler look, next to Dear ImGui's own under both themes.
+ * The textured widgets of the Assembler look, next to Dear ImGui's own under both themes and one of the test mod's own.
  */
 public final class LookDemoScreen extends ImGuiScreen {
     private static final float MARGIN = 8.0F;
@@ -35,6 +38,36 @@ public final class LookDemoScreen extends ImGuiScreen {
     private static final float ROW = 16.0F;
     private static final String QUESTION = "Delete the villager?";
     private static final List<String> MODES = List.of("Walking", "Standing", "Following the player");
+
+    // A theme as another mod would make one, with sprites of its own
+    private static final ImGuiTheme PARCHMENT = ImGuiTheme.builder(ImGuiTheme.assembler())
+            .color(ImGuiCol.Text, 0x3B2A1A)
+            .color(ImGuiCol.WindowBg, 0xE8D8B0)
+            .color(ImGuiCol.PopupBg, 0xE8D8B0)
+            .color(ImGuiCol.Border, 0x3B2A1A)
+            .color(ImGuiCol.TitleBg, 0xC9A04E)
+            .color(ImGuiCol.TitleBgActive, 0xC9A04E)
+            .color(ImGuiCol.FrameBg, 0xF7EDD2)
+            .color(ImGuiCol.FrameBgHovered, 0xFFF8E4)
+            .color(ImGuiCol.FrameBgActive, 0xCDB98C)
+            .color(ImGuiCol.Button, 0xC9A04E)
+            .color(ImGuiCol.ButtonHovered, 0xDDB865)
+            .color(ImGuiCol.ButtonActive, 0xA8823A)
+            .color(ImGuiCol.CheckMark, 0x3B2A1A)
+            .color(ImGuiCol.ScrollbarBg, 0xCDB98C)
+            .styleVar(ImGuiStyleVar.FrameRounding, 2.0F)
+            .styleVar(ImGuiStyleVar.ItemSpacing, 4.0F, 4.0F)
+            .panel(ImGuiPanel.LIGHT, parchment("panel"), 0x3B2A1A, 0xE8D8B0)
+            .panel(ImGuiPanel.MENU, parchment("panel"), 0x3B2A1A, 0xE8D8B0)
+            .button(ImGuiButtonStyle.NORMAL, parchment("button"), parchment("button_highlighted"),
+                    parchment("button_disabled"))
+            .buttonText(ImGuiButtonStyle.NORMAL, 0xF7EDD2, 0xC4B89C)
+            .toggle(parchment("toggle_on"), parchment("toggle_off"))
+            .textField(parchment("text_field"), parchment("text_field_focused"))
+            .textFieldText(0x3B2A1A, 0x8A6A3A)
+            .itemSlot(parchment("item_slot"))
+            .icon(ImGuiIcon.CLOSE, parchment("icon_close"))
+            .build();
 
     private final Screen parent;
     private @Nullable List<ItemStack> slots;
@@ -46,6 +79,7 @@ public final class LookDemoScreen extends ImGuiScreen {
     private final float[] speed = {0.5F};
     private final ImString speech = new ImString("Thanks for your work!\nZaż\u00f3łć gęślą jaźń, 12345", 400);
     private final ImBoolean minecraftFont = new ImBoolean(true);
+    private boolean parchment;
     private boolean editing;
     private String last = "Nothing clicked yet";
 
@@ -54,9 +88,13 @@ public final class LookDemoScreen extends ImGuiScreen {
         this.parent = parent;
     }
 
+    private static ResourceLocation parchment(String name) {
+        return ResourceLocation.fromNamespaceAndPath("mod_assembler_testmod", "parchment/" + name);
+    }
+
     @Override
     public ImGuiTheme theme() {
-        ImGuiTheme theme = ImGuiTheme.assembler();
+        ImGuiTheme theme = parchment ? PARCHMENT : ImGuiTheme.assembler();
 
         return minecraftFont.get() ? theme.withFont(ImGuiFont.minecraft()) : theme;
     }
@@ -198,18 +236,26 @@ public final class LookDemoScreen extends ImGuiScreen {
         if (ImGui.begin("Dear ImGui's widgets", ImGuiWindowFlags.AlwaysAutoResize)) {
             if (ImGui.checkbox("Minecraft's font", minecraftFont.get())) minecraftFont.set(!minecraftFont.get());
 
+            if (ImGui.checkbox("A theme of the test mod's own", parchment)) parchment = !parchment;
+
             samples();
-            ImGui.separator();
-            ImGuiTheme theme = ImGuiTheme.dearImGui();
-            theme.push();
-            ImGui.text("The same under its conventional theme");
-            ImGui.pushID("plain");
-            samples();
-            ImGui.popID();
-            theme.pop();
+
+            // Its white text would not show on the parchment window
+            if (!parchment) conventional();
         }
 
         ImGui.end();
+    }
+
+    private void conventional() {
+        ImGui.separator();
+        ImGuiTheme theme = ImGuiTheme.dearImGui();
+        theme.push();
+        ImGui.text("The same under its conventional theme");
+        ImGui.pushID("plain");
+        samples();
+        ImGui.popID();
+        theme.pop();
     }
 
     private void samples() {
