@@ -1,0 +1,144 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        " ": 3,
+        "\ue100": -1,
+        "\ue101": -2,
+        "\ue102": -4,
+        "\ue103": -8,
+        "\ue104": -16,
+        "\ue105": -32,
+        "\ue106": -64,
+        "\ue107": -128,
+        "\ue110": 1,
+        "\ue111": 2,
+        "\ue112": 4,
+        "\ue113": 8,
+        "\ue114": 16,
+        "\ue115": 32,
+        "\ue116": 64,
+        "\ue117": 128
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "mod_assembler:font/keys/cap_left.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": [
+        "\ue000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mod_assembler:font/keys/cap_middle.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mod_assembler:font/keys/cap_right.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mod_assembler:font/keys/cmd.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": [
+        "\ue010"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mod_assembler:font/keys/opt.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": [
+        "\ue011"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mod_assembler:font/keys/mouse_left.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": [
+        "\ue012"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mod_assembler:font/keys/mouse_right.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": [
+        "\ue013"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mod_assembler:font/keys/mouse_middle.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": [
+        "\ue014"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mod_assembler:font/keys/mouse_drag.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": [
+        "\ue015"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mod_assembler:font/keys/scroll.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": [
+        "\ue016"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mod_assembler:font/keys/letters.png",
+      "ascent": 7,
+      "height": 7,
+      "chars": [
+        "ABCDEFGHIJKLMNOP",
+        "QRSTUVWXYZ012345",
+        "6789-=[];',./\\`+",
+        "*?\u2190\u2191\u2192\u2193\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "mod_assembler:font/keys/letters.png",
+      "ascent": 7,
+      "height": 7,
+      "chars": [
+        "abcdefghijklmnop",
+        "qrstuvwxyz\u0000\u0000\u0000\u0000\u0000\u0000",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+        "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      ]
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:default"
+    }
+  ]
+}

@@ -4,6 +4,8 @@ import java.util.List;
 
 import com.macuguita.mod_assembler.client.api.ImGuiScaling;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
+import com.macuguita.mod_assembler.client.api.KeyIcons;
+import com.macuguita.mod_assembler.client.api.render.ImGuiText;
 import com.macuguita.mod_assembler.client.api.theme.ImGuiFont;
 import com.macuguita.mod_assembler.client.api.theme.ImGuiTheme;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiButton;
@@ -21,6 +23,9 @@ import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
 import imgui.type.ImInt;
 import imgui.type.ImString;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -230,6 +235,25 @@ public final class LookDemoScreen extends ImGuiScreen {
         ImGuiPanel.MENU.endModal();
     }
 
+    private void keyHints() {
+        Options options = Minecraft.getInstance().options;
+        List<Component> hints = List.of(
+                Component.empty().append("Press ").append(KeyIcons.of(options.keyInventory)).append(" for items"),
+                Component.empty().append(KeyIcons.control()).append(KeyIcons.of("S")).append(" saves, ")
+                        .append(KeyIcons.alt()).append(KeyIcons.of(options.keyShift)),
+                Component.empty().append(KeyIcons.mouseLeft()).append(KeyIcons.mouseRight())
+                        .append(KeyIcons.mouseMiddle()).append(KeyIcons.mouseDrag()).append(KeyIcons.scroll())
+                        .append(KeyIcons.command()).append(KeyIcons.option()),
+                // Narrow and wide labels, and styles around them, which the keys must not take
+                Component.empty().append(KeyIcons.of("I")).append(KeyIcons.of("W")).append(KeyIcons.of("1"))
+                        .append(KeyIcons.of("\u2190")).append(KeyIcons.of("F12")).append(KeyIcons.of("Space"))
+                        .withStyle(ChatFormatting.BOLD, ChatFormatting.ITALIC));
+
+        for (Component hint : hints) {
+            ImGuiText.of(hint).withShadow().submit();
+        }
+    }
+
     private void icons() {
         for (int i = 0; i < ICONS.size(); i++) {
             ImGuiIcon icon = ICONS.get(i);
@@ -297,6 +321,7 @@ public final class LookDemoScreen extends ImGuiScreen {
         ImGui.setNextWindowSize(140.0F * unit, 72.0F * unit, ImGuiCond.FirstUseEver);
 
         if (SLATE.begin("Look list", 0)) {
+            keyHints();
             for (int i = 1; i <= 20; i++) {
                 ImGuiWidgets.label(Component.literal("Line number " + i));
             }

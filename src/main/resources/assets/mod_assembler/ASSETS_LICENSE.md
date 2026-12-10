@@ -1,6 +1,6 @@
 # License of these assets
 
-The textures in `textures/gui/sprites/`:
+The textures in `textures/gui/sprites/` and `textures/font/keys/`:
 
 All Rights Reserved
 
