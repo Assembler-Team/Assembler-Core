@@ -5,13 +5,11 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
-import java.util.SortedMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.macuguita.mod_assembler.api.text.TextEffect;
 import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
-import com.macuguita.mod_assembler.impl.text.effect.TextEffectImpl;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -48,13 +46,9 @@ final class TextEffectSources {
         int index = 0;
 
         for (TextEffect effect : effects) {
-            TextEffectImpl impl = (TextEffectImpl) effect;
-            String source = read(location(impl.id().getNamespace(), "text_effects/" + impl.id().getPath() + ".glsl"));
+            ResourceLocation id = effect.id();
+            String source = read(location(id.getNamespace(), "text_effects/" + id.getPath() + ".glsl"));
             String bare = COMMENTS.matcher(source).replaceAll("");
-            SortedMap<String, String> macros = impl.macros();
-            macros.forEach((macro, value) -> code.append("#define ").append(macro).append(' ')
-                    .append(value).append('\n'));
-
             // Every effect gets names of its own for its functions
             for (String hook : HOOKS) code.append("#define ").append(hook).append(' ').append(hook).append(index)
                     .append('\n');
@@ -63,8 +57,7 @@ final class TextEffectSources {
 
             for (String hook : HOOKS) code.append("#undef ").append(hook).append('\n');
 
-            // Neither these values nor the defaults the file set may reach the next one
-            macros.keySet().forEach(macro -> code.append("#undef ").append(macro).append('\n'));
+            // What the file defines may not reach the next one
             bare.lines()
                     .map(String::strip)
                     .forEach(line -> {

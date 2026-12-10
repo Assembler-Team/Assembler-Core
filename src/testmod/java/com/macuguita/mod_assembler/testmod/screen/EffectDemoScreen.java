@@ -13,6 +13,7 @@ import imgui.flag.ImGuiWindowFlags;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Shader effects on text.
@@ -21,8 +22,7 @@ public final class EffectDemoScreen extends ImGuiScreen {
     private static final List<Component> LINES = List.of(
             line("wave + rainbow + outline", TextEffects.WAVE, TextEffects.RAINBOW,
                     TextEffects.OUTLINE),
-            line("fast green wave", TextEffects.WAVE.withValue("SPEED", 3.0F),
-                    TextEffects.GRADIENT.withColor("FROM", 0x80FF80).withColor("TO", 0x008040)),
+            line("fast green wave", own("fast_wave"), own("green_gradient")),
             line("shake", TextEffects.SHAKE),
             line("wave", TextEffects.WAVE),
             line("grow", TextEffects.GROW),
@@ -42,6 +42,11 @@ public final class EffectDemoScreen extends ImGuiScreen {
     public EffectDemoScreen(Screen parent) {
         super(Component.translatable("screen.mod_assembler_testmod.effects"));
         this.parent = parent;
+    }
+
+    // Effects of the test mod, copies of the library's with other numbers
+    private static TextEffect own(String name) {
+        return TextEffect.of(ResourceLocation.fromNamespaceAndPath("mod_assembler_testmod", name));
     }
 
     private static Component line(String name, TextEffect... effects) {

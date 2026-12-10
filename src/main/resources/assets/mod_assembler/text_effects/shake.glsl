@@ -1,10 +1,6 @@
 // Letters jitter. STRENGTH in font pixels, SPEED in jumps per second
-#ifndef STRENGTH
 #define STRENGTH 0.7
-#endif
-#ifndef SPEED
 #define SPEED 18.0
-#endif
 
 void shapeGlyph(inout Glyph glyph) {
     float frameStep = floor(glyph.time * SPEED);

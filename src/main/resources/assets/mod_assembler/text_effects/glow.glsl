@@ -1,10 +1,6 @@
 // A soft pulsing light around the letters, in the color of the text
-#ifndef STRENGTH
 #define STRENGTH 1.0
-#endif
-#ifndef SPEED
 #define SPEED 3.0
-#endif
 
 void colorGlyph(inout Glyph glyph, inout vec4 color) {
     if (color.a > 0.1 || glyph.shadow) return;

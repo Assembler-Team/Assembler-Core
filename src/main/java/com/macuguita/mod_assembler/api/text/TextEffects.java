@@ -4,8 +4,8 @@ import com.macuguita.mod_assembler.impl.text.effect.TextEffectImpl;
 
 /**
  * The effects that come with the library. Resource packs can replace each one, in
- * {@code assets/mod_assembler/text_effects/}. The values they take are named in the files there; for example
- * {@code WAVE.withValue("SPEED", 2.0F)} or {@code GRADIENT.withColor("FROM", 0x00FF00)}.
+ * {@code assets/mod_assembler/text_effects/}. The files there are also what to copy for a variation, such as a faster
+ * wave or a gradient of other colors, to be referred to with {@link TextEffect#of}.
  */
 public final class TextEffects {
     public static final TextEffect SHAKE = TextEffectImpl.builtin("shake");

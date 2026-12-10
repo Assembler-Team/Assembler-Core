@@ -16,8 +16,7 @@ import org.jetbrains.annotations.ApiStatus;
  * <p>Components are saved and sent with their effects, as {@code mod_assembler:effects} next to {@code color} and the
  * like, so commands can give them too:
  * <pre>
- * {"text": "Hello", "mod_assembler:effects": ["mod_assembler:wave",
- *         {"id": "mod_assembler:gradient", "colors": {"FROM": "#00FF00"}}]}
+ * {"text": "Hello", "mod_assembler:effects": ["mod_assembler:wave"]}
  * </pre>
  * This needs the library on the server, which is optional: without it, effects only exist where a client's own code puts
  * them. Clients without the library show the text plain.
@@ -29,7 +28,8 @@ import org.jetbrains.annotations.ApiStatus;
  * </pre>
  *
  * <p>An effect is a piece of GLSL in {@code assets/<namespace>/text_effects/<path>.glsl}, which any resource pack can
- * provide. It runs for each pixel of a letter and of the two font pixels around it, and defines either or both of
+ * provide. An effect has no settings: for another speed or color, make an effect of your own from a copy of the file.
+ * It runs for each pixel of a letter and of the two font pixels around it, and defines either or both of
  * {@code void shapeGlyph(inout Glyph glyph)}, which moves or distorts the letter, and
  * {@code void colorGlyph(inout Glyph glyph, inout vec4 color)}, which changes colors.
  * {@code assets/mod_assembler/shaders/text/library.glsl} describes {@code Glyph} and has ready-made functions. The shapes
@@ -80,23 +80,4 @@ public interface TextEffect {
      * {@return the effect that was referred to}
      */
     ResourceLocation id();
-
-    /**
-     * {@return a copy with a number the effect file reads, defined for it as a GLSL macro}
-     *
-     * @param name the macro, in capitals, digits and underscores
-     * @param value the number
-     * @throws IllegalArgumentException if the name is not of that form, or the number is not finite
-     */
-    TextEffect withValue(String name, float value);
-
-    /**
-     * Like {@link #withValue} for a color, defined as a {@code vec3}.
-     *
-     * @param name the macro, in capitals, digits and underscores
-     * @param rgb the color as {@code 0xRRGGBB}
-     * @return the copy
-     * @throws IllegalArgumentException if the name is not of that form
-     */
-    TextEffect withColor(String name, int rgb);
 }
