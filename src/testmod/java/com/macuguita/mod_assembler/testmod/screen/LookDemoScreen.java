@@ -178,7 +178,7 @@ public final class LookDemoScreen extends ImGuiScreen {
         ImGui.sameLine();
 
         if (ImGuiButton.of(Component.literal("Save"))
-                .withStyle(ImGuiButtonStyle.BLUE)
+                .withStyle(ImGuiButtonStyle.PRIMARY)
                 .withSize(third, ROW * unit)
                 .submit()) {
             last = "Saved";
@@ -306,7 +306,7 @@ public final class LookDemoScreen extends ImGuiScreen {
             ImGuiWidgets.label(Component.literal("None: the player just continues."));
             ImGuiWidgets.separator();
             ImGuiButton.of(Component.literal("+ Add answer"))
-                    .withStyle(ImGuiButtonStyle.BLUE)
+                    .withStyle(ImGuiButtonStyle.PRIMARY)
                     .withSize(DIALOG_WIDTH * unit, 20.0F * unit)
                     .submit();
         }

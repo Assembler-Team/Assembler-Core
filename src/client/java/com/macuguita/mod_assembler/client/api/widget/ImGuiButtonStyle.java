@@ -4,14 +4,14 @@ import com.macuguita.mod_assembler.client.impl.widget.Skin;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The colors a {@link ImGuiButton} comes in.
+ * What a {@link ImGuiButton} is for, which decides how it looks.
  */
 public enum ImGuiButtonStyle {
-    /** Gray, for most buttons. */
+    /** For most buttons. Gray in the Assembler look. */
     NORMAL("button"),
-    /** Blue, for the main choice. */
-    BLUE("button_blue"),
-    /** Red, for choices that destroy something. */
+    /** For the main choice. Blue in the Assembler look. */
+    PRIMARY("button_primary"),
+    /** For choices that destroy something. Red in the Assembler look. */
     DANGER("button_danger");
 
     private final ResourceLocation normal;

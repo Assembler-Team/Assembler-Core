@@ -26,7 +26,7 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.NonExtendable
 public interface ImGuiButton {
     /**
-     * Describes a gray button.
+     * Describes an ordinary button, in the style {@link ImGuiButtonStyle#NORMAL}.
      *
      * @param label the text on it
      * @return the button
@@ -38,7 +38,7 @@ public interface ImGuiButton {
     }
 
     /**
-     * Sets the color.
+     * Sets what the button is for, which decides how it looks.
      *
      * @param style the style
      * @return a copy in that style
