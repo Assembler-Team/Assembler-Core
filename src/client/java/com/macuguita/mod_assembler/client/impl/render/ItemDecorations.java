@@ -1,13 +1,22 @@
 package com.macuguita.mod_assembler.client.impl.render;
 
+import com.macuguita.mod_assembler.client.api.render.ImGuiText;
+import com.macuguita.mod_assembler.client.impl.GuiScales;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.texture.MinecraftTextures;
 import imgui.ImDrawList;
+import imgui.ImGui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.Nullable;
+//? if >=26.1 {
+/*import net.minecraft.network.chat.FontDescription;
+*///?}
 
 /**
  * The durability bar, use cooldown and count of an item, laid out as in Minecraft's inventory. They are drawn with
@@ -30,7 +39,8 @@ public final class ItemDecorations {
 
     private ItemDecorations() {}
 
-    public static void draw(ImDrawList drawList, ItemStack stack, float x, float y, float size) {
+    public static void draw(ImDrawList drawList, ItemStack stack, float x, float y, float size,
+            @Nullable ResourceLocation countFont) {
         // One pixel of the item
         float unit = size / ITEM_PIXELS;
 
@@ -52,8 +62,31 @@ public final class ItemDecorations {
         }
 
         if (stack.getCount() != 1) {
-            count(drawList, stack.getCount(), x + 17.0F * unit, y + 9.0F * unit, unit);
+            if (countFont != null) {
+                countWithFont(drawList, stack.getCount(), x + 17.0F * unit, y + 9.0F * unit, unit, countFont);
+            } else {
+                count(drawList, stack.getCount(), x + 17.0F * unit, y + 9.0F * unit, unit);
+            }
         }
+    }
+
+    private static void countWithFont(ImDrawList drawList, int count, float right, float top, float unit,
+            ResourceLocation fontId) {
+        float scale = unit / GuiScales.guiPixel();
+        float alpha = Math.max(0.0F, Math.min(1.0F, ImGui.getStyle().getAlpha()));
+        ImGuiText text = ImGuiText.of(Component.literal(String.valueOf(count)).withStyle(fontStyle(fontId)))
+                .withShadow()
+                .withScale(scale)
+                .withAlpha(alpha);
+        text.draw(drawList, right - text.width(), top);
+    }
+
+    private static Style fontStyle(ResourceLocation fontId) {
+        //? if >=26.1 {
+        /*return Style.EMPTY.withFont(new FontDescription.Resource(fontId));
+        *///?} else {
+        return Style.EMPTY.withFont(fontId);
+        //?}
     }
 
     private static float cooldown(ItemStack stack) {

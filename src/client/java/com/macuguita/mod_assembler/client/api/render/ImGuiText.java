@@ -8,6 +8,7 @@ import com.macuguita.mod_assembler.client.impl.text.ImGuiTextImpl;
 import imgui.ImDrawList;
 import net.minecraft.network.chat.FormattedText;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
 
 /**
  * Text drawn by Minecraft itself, shown with Dear ImGui. Everything the game can do with text works: resource pack
@@ -38,6 +39,7 @@ public interface ImGuiText {
      * @param text the text, such as a {@link net.minecraft.network.chat.Component}
      * @return the text
      */
+    @Contract(value = "_ -> new", pure = true)
     static ImGuiText of(FormattedText text) {
         Objects.requireNonNull(text, "text");
 
@@ -47,6 +49,7 @@ public interface ImGuiText {
     /**
      * {@return a copy with the drop shadow of Minecraft's text}
      */
+    @Contract(value = "-> new", pure = true)
     ImGuiText withShadow();
 
     /**
@@ -55,6 +58,7 @@ public interface ImGuiText {
      * @param rgb the color as {@code 0xRRGGBB}
      * @return a copy in that color
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiText withColor(int rgb);
 
     /**
@@ -64,6 +68,7 @@ public interface ImGuiText {
      * @return a copy with that opacity
      * @throws IllegalArgumentException if the opacity is out of range
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiText withAlpha(float alpha);
 
     /**
@@ -73,7 +78,19 @@ public interface ImGuiText {
      * @return a copy at that size
      * @throws IllegalArgumentException if the factor is not positive
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiText withScale(float scale);
+
+    /**
+     * Scales the rendered text on the GPU without re-rasterizing it, for smooth animations such as zooming a canvas
+     * without churning the text cache. Multiplies {@linkplain #withScale the rasterized scale}.
+     *
+     * @param zoom the display factor, 1 leaving the rasterized size unchanged
+     * @return a zoomed copy
+     * @throws IllegalArgumentException if the factor is not positive
+     */
+    @Contract(value = "_ -> new", pure = true)
+    ImGuiText withZoom(float zoom);
 
     /**
      * Breaks lines the way Minecraft does, so none is wider than the given width.
@@ -82,11 +99,24 @@ public interface ImGuiText {
      * @return a wrapped copy
      * @throws IllegalArgumentException if the width is not positive
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiText wrapped(float width);
+
+    /**
+     * Clips the text to the given width and scrolls it smoothly back and forth when a line is wider, like Minecraft's
+     * scrolling button labels. Clears any {@linkplain #wrapped wrapping}.
+     *
+     * @param width the maximum visible width in ImGui coordinates
+     * @return a scrolling copy
+     * @throws IllegalArgumentException if the width is not positive
+     */
+    @Contract(value = "_ -> new", pure = true)
+    ImGuiText scrolling(float width);
 
     /**
      * {@return a copy with each line centered within the widest one}
      */
+    @Contract(value = "-> new", pure = true)
     ImGuiText centered();
 
     /**
@@ -96,6 +126,7 @@ public interface ImGuiText {
      * @return a copy with that line height
      * @throws IllegalArgumentException if the distance is not positive
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiText withLineHeight(float guiUnits);
 
     /**
@@ -105,6 +136,7 @@ public interface ImGuiText {
      *
      * @return a copy that is always redrawn
      */
+    @Contract(value = "-> new", pure = true)
     ImGuiText redrawnEveryFrame();
 
     /**
@@ -112,6 +144,7 @@ public interface ImGuiText {
      *
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract(pure = true)
     int lineCount();
 
     /**
@@ -119,6 +152,7 @@ public interface ImGuiText {
      *
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract(pure = true)
     float width();
 
     /**
@@ -126,6 +160,7 @@ public interface ImGuiText {
      *
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract(pure = true)
     float height();
 
     /**
@@ -143,5 +178,6 @@ public interface ImGuiText {
      * @param y the top edge of the first line in screen coordinates
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract(mutates = "param1")
     void draw(ImDrawList drawList, float x, float y);
 }

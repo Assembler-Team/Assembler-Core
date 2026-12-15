@@ -19,6 +19,7 @@ import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiStyleVar;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
+import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -64,6 +65,7 @@ public final class ImGuiThemeBuilder {
      * @return this builder
      * @throws IllegalArgumentException if there is no such color
      */
+    @Contract(value = "_, _ -> this", mutates = "this")
     public ImGuiThemeBuilder color(int imGuiCol, int rgb) {
         return color(imGuiCol, rgb, 1.0F);
     }
@@ -77,6 +79,7 @@ public final class ImGuiThemeBuilder {
      * @return this builder
      * @throws IllegalArgumentException if there is no such color or the opacity is out of range
      */
+    @Contract(value = "_, _, _ -> this", mutates = "this")
     public ImGuiThemeBuilder color(int imGuiCol, int rgb, float alpha) {
         requireColor(imGuiCol);
 
@@ -94,6 +97,7 @@ public final class ImGuiThemeBuilder {
      * @return this builder
      * @throws IllegalArgumentException if there is no such variable, it takes two numbers or the number is not finite
      */
+    @Contract(value = "_, _ -> this", mutates = "this")
     public ImGuiThemeBuilder styleVar(int imGuiStyleVar, float value) {
         return value(imGuiStyleVar, value, 0.0F, false);
     }
@@ -108,6 +112,7 @@ public final class ImGuiThemeBuilder {
      * @return this builder
      * @throws IllegalArgumentException if there is no such variable, it takes one number or a number is not finite
      */
+    @Contract(value = "_, _, _ -> this", mutates = "this")
     public ImGuiThemeBuilder styleVar(int imGuiStyleVar, float x, float y) {
         return value(imGuiStyleVar, x, y, true);
     }
@@ -122,6 +127,7 @@ public final class ImGuiThemeBuilder {
      * @param disabled the sprite of a disabled button
      * @return this builder
      */
+    @Contract(value = "_, _, _, _ -> this", mutates = "this")
     public ImGuiThemeBuilder button(ImGuiButtonStyle style, ResourceLocation normal, ResourceLocation highlighted,
             ResourceLocation disabled) {
         Objects.requireNonNull(style, "style");
@@ -139,6 +145,7 @@ public final class ImGuiThemeBuilder {
      *         {@code null} for silence
      * @return this builder
      */
+    @Contract(value = "_ -> this", mutates = "this")
     public ImGuiThemeBuilder clickSound(@Nullable SoundEvent sound) {
         sounds.clear();
         sounds.put(ThemeLook.ANY_WIDGET, Optional.ofNullable(sound));
@@ -153,6 +160,7 @@ public final class ImGuiThemeBuilder {
      * @param sound the sound, or {@code null} for silence
      * @return this builder
      */
+    @Contract(value = "_, _ -> this", mutates = "this")
     public ImGuiThemeBuilder clickSound(ImGuiButtonStyle style, @Nullable SoundEvent sound) {
         Objects.requireNonNull(style, "style");
         sounds.put(style.normalSprite(), Optional.ofNullable(sound));
@@ -168,6 +176,7 @@ public final class ImGuiThemeBuilder {
      * @param disabledRgb the color on a disabled button
      * @return this builder
      */
+    @Contract(value = "_, _, _ -> this", mutates = "this")
     public ImGuiThemeBuilder buttonText(ImGuiButtonStyle style, int rgb, int disabledRgb) {
         Objects.requireNonNull(style, "style");
         inks.put(style.normalSprite(), inksOf(rgb, disabledRgb));
@@ -184,6 +193,7 @@ public final class ImGuiThemeBuilder {
      * @param popupRgb the color of popups opened from it, such as the list of a combo box
      * @return this builder
      */
+    @Contract(value = "_, _, _, _ -> this", mutates = "this")
     public ImGuiThemeBuilder panel(ImGuiPanel panel, ResourceLocation sprite, int textRgb, int popupRgb) {
         Objects.requireNonNull(panel, "panel");
         replace(panel.sprite(), sprite);
@@ -202,6 +212,7 @@ public final class ImGuiThemeBuilder {
      * @return this builder
      * @throws IllegalArgumentException if there is no such color
      */
+    @Contract(value = "_, _, _ -> this", mutates = "this")
     public ImGuiThemeBuilder panelColor(ImGuiPanel panel, int imGuiCol, int rgb) {
         Objects.requireNonNull(panel, "panel");
         requireColor(imGuiCol);
@@ -217,6 +228,7 @@ public final class ImGuiThemeBuilder {
      * @param sprite the picture, shown 16 by 16 GUI units
      * @return this builder
      */
+    @Contract(value = "_, _ -> this", mutates = "this")
     public ImGuiThemeBuilder icon(ImGuiIcon icon, ResourceLocation sprite) {
         Objects.requireNonNull(icon, "icon");
         replace(icon.sprite(), sprite);
@@ -230,6 +242,7 @@ public final class ImGuiThemeBuilder {
      * @param off the switch when off
      * @return this builder
      */
+    @Contract(value = "_, _ -> this", mutates = "this")
     public ImGuiThemeBuilder toggle(ResourceLocation on, ResourceLocation off) {
         replace(Skin.sprite("toggle_on"), on);
         replace(Skin.sprite("toggle_off"), off);
@@ -243,6 +256,7 @@ public final class ImGuiThemeBuilder {
      * @param focused the frame while it is typed in
      * @return this builder
      */
+    @Contract(value = "_, _ -> this", mutates = "this")
     public ImGuiThemeBuilder textField(ResourceLocation normal, ResourceLocation focused) {
         replace(Skin.sprite("text_field"), normal);
         replace(Skin.sprite("text_field_focused"), focused);
@@ -256,6 +270,7 @@ public final class ImGuiThemeBuilder {
      * @param hintRgb the color of the hint
      * @return this builder
      */
+    @Contract(value = "_, _ -> this", mutates = "this")
     public ImGuiThemeBuilder textFieldText(int rgb, int hintRgb) {
         inks.put(Skin.sprite("text_field"), inksOf(rgb, hintRgb));
         return this;
@@ -267,6 +282,7 @@ public final class ImGuiThemeBuilder {
      * @param sprite the background
      * @return this builder
      */
+    @Contract(value = "_ -> this", mutates = "this")
     public ImGuiThemeBuilder itemSlot(ResourceLocation sprite) {
         replace(Skin.sprite("item_slot"), sprite);
         return this;
@@ -275,6 +291,7 @@ public final class ImGuiThemeBuilder {
     /**
      * {@return the theme as set up so far; changing the builder afterwards does not change it}
      */
+    @Contract(value = "-> new", pure = true)
     public ImGuiTheme build() {
         Map<ResourceLocation, Map<Integer, Integer>> panels = new HashMap<>();
         panelColors.forEach((panel, own) -> panels.put(panel, Map.copyOf(own)));

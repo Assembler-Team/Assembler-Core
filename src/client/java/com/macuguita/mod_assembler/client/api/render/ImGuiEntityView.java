@@ -8,6 +8,7 @@ import com.macuguita.mod_assembler.client.impl.render.ImGuiEntityViewImpl;
 import imgui.ImDrawList;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
 
 /**
  * Shows an entity with Dear ImGui the way Minecraft's inventory shows the player, with its equipment, pose and
@@ -34,6 +35,7 @@ public interface ImGuiEntityView {
      * @param entity the entity
      * @return the view
      */
+    @Contract(value = "_ -> new", pure = true)
     static ImGuiEntityView of(Entity entity) {
         Objects.requireNonNull(entity, "entity");
 
@@ -47,6 +49,7 @@ public interface ImGuiEntityView {
      * @return a copy at that size
      * @throws IllegalArgumentException if the size is not positive
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiEntityView withBlockSize(float size);
 
     /**
@@ -56,6 +59,7 @@ public interface ImGuiEntityView {
      * @return a zoomed copy
      * @throws IllegalArgumentException if the factor is not positive
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiEntityView withZoom(float zoom);
 
     /**
@@ -65,6 +69,7 @@ public interface ImGuiEntityView {
      * @param y how far down, in ImGui coordinates
      * @return a moved copy
      */
+    @Contract(value = "_, _ -> new", pure = true)
     ImGuiEntityView withOffset(float x, float y);
 
     /**
@@ -73,6 +78,7 @@ public interface ImGuiEntityView {
      * @param degrees the angle, 0 facing the viewer
      * @return a turned copy
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiEntityView withYaw(float degrees);
 
     /**
@@ -82,6 +88,7 @@ public interface ImGuiEntityView {
      * @param screenY the vertical screen coordinate of the point
      * @return a copy looking at the point
      */
+    @Contract(value = "_, _ -> new", pure = true)
     ImGuiEntityView lookingAt(float screenX, float screenY);
 
     /**
@@ -91,6 +98,7 @@ public interface ImGuiEntityView {
      * @return a copy with that opacity
      * @throws IllegalArgumentException if the opacity is out of range
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiEntityView withAlpha(float alpha);
 
     /**
@@ -114,5 +122,6 @@ public interface ImGuiEntityView {
      * @throws IllegalArgumentException if the width or height is not positive
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract(mutates = "param1")
     void draw(ImDrawList drawList, float x, float y, float width, float height);
 }

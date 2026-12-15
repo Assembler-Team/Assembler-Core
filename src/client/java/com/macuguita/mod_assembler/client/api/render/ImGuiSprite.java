@@ -6,16 +6,30 @@ import com.macuguita.mod_assembler.client.impl.texture.ImGuiSpriteImpl;
 import imgui.ImDrawList;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
 
 /**
- * Draws one of Minecraft's GUI sprites with Dear ImGui at any size, scaled the way Minecraft scales it: stretched,
+ * Draws a GUI sprite or sliced texture with Dear ImGui at any size, scaled the way Minecraft scales it: stretched,
  * tiled, or in nine slices that keep the frame of a panel or button undistorted.
  *
- * <p>Sprites are the images under {@code assets/<namespace>/textures/gui/sprites/}. How one scales is set by the
+ * <p>Sprites are the images under {@code assets/<namespace>/textures/gui/sprites/}; arbitrary textures elsewhere (such
+ * as data-pack dialog frames or custom block skins) work through {@link #ofTexture}. How one scales is set by the
  * {@code gui.scaling} section of its {@code .mcmeta} file, in Minecraft's own format, so resource packs can change
- * both the image and its scaling. Minecraft 1.20.1 has no GUI sprites of its own; the same files of mods and resource
- * packs work there, but vanilla's sprites do not exist, and sprites do not animate. Minecraft 1.21.1 does not know the
- * {@code stretch_inner} option of nine slices, and ignores it.
+ * both the image and its scaling. An optional {@code mod_assembler} section in the same {@code .mcmeta} adds features
+ * vanilla lacks:
+ * <pre>
+ * "mod_assembler": {
+ *     "padding": { "left": 0, "top": 0, "right": 0, "bottom": 4 },
+ *     "fixed": { "width": 67, "height": 71 }
+ * }
+ * </pre>
+ * {@code padding} (an integer or per-side object) extends the drawn sprite past the requested area so notches or bumps
+ * protrude without shrinking the layout box. {@code fixed} keeps a top-left sub-region (such as a portrait frame inside
+ * a dialog box) at its original size when a nine-sliced texture is drawn taller than its source height.
+ *
+ * <p>Minecraft 1.20.1 has no GUI sprites of its own; the same files of mods and resource packs work there, but
+ * vanilla's sprites do not exist, and sprites do not animate. Minecraft 1.21.1 does not know the {@code stretch_inner}
+ * option of nine slices, and ignores it.
  *
  * <p>Usage:
  * <pre>
@@ -28,7 +42,7 @@ import org.jetbrains.annotations.ApiStatus;
  * {@code sprite.withColor(0x000000).withAlpha(0.4F)}.
  *
  * <p>Sprite pixels are shown at the size of Minecraft's GUI units, unless {@linkplain #withPixelSize set otherwise}.
- * Instances are immutable and cheap: every method that changes something returns a copy. For other textures use
+ * Instances are immutable and cheap: every method that changes something returns a copy. For unsliced textures use
  * {@link ImGuiTextures}. Drawing must happen on the render thread.
  */
 @ApiStatus.NonExtendable
@@ -41,11 +55,37 @@ public interface ImGuiSprite {
      *        {@code minecraft:widget/button}
      * @return the sprite
      */
+    @Contract(value = "_ -> new", pure = true)
     static ImGuiSprite of(ResourceLocation sprite) {
         Objects.requireNonNull(sprite, "sprite");
 
         return ImGuiSpriteImpl.of(sprite);
     }
+
+    /**
+     * Refers to any texture file (including its path and {@code .png}), reading {@code gui.scaling} and optional
+     * {@code mod_assembler} metadata from its {@code .mcmeta} file. Useful for textures outside
+     * {@code textures/gui/sprites/}, such as data-pack dialog boxes.
+     *
+     * @param texture the full texture location, such as {@code yourmod:textures/gui/dialog/box.png}
+     * @return the sprite
+     */
+    @Contract(value = "_ -> new", pure = true)
+    static ImGuiSprite ofTexture(ResourceLocation texture) {
+        Objects.requireNonNull(texture, "texture");
+
+        return ImGuiSpriteImpl.ofTexture(texture);
+    }
+
+    /**
+     * Draws pixels from another texture (such as a runtime {@code DynamicTexture} with a selection outline) while
+     * keeping this sprite's scaling, borders, padding and fixed sub-region.
+     *
+     * @param texture the texture to sample from, obtained in the current frame
+     * @return a copy sampling from that texture
+     */
+    @Contract(value = "_ -> new", pure = true)
+    ImGuiSprite withTexture(ImGuiTexture texture);
 
     /**
      * Sets how large a sprite pixel is shown.
@@ -54,6 +94,7 @@ public interface ImGuiSprite {
      * @return a copy with that pixel size
      * @throws IllegalArgumentException if the size is not positive
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiSprite withPixelSize(float size);
 
     /**
@@ -63,6 +104,7 @@ public interface ImGuiSprite {
      * @param rgb the color as {@code 0xRRGGBB}
      * @return a copy in that tint
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiSprite withColor(int rgb);
 
     /**
@@ -72,7 +114,24 @@ public interface ImGuiSprite {
      * @return a copy with that opacity
      * @throws IllegalArgumentException if the opacity is out of range
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiSprite withAlpha(float alpha);
+
+    /**
+     * {@return the natural width of the sprite in sprite pixels, from its scaling metadata or image dimensions}
+     *
+     * @throws IllegalStateException if called outside an ImGui frame
+     */
+    @Contract(pure = true)
+    int spriteWidth();
+
+    /**
+     * {@return the natural height of the sprite in sprite pixels, from its scaling metadata or image dimensions}
+     *
+     * @throws IllegalStateException if called outside an ImGui frame
+     */
+    @Contract(pure = true)
+    int spriteHeight();
 
     /**
      * Submits a widget showing the sprite at a size.
@@ -95,5 +154,6 @@ public interface ImGuiSprite {
      * @throws IllegalArgumentException if the width or height is not positive
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract(mutates = "param1")
     void draw(ImDrawList drawList, float x, float y, float width, float height);
 }

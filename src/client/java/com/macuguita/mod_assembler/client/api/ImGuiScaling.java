@@ -4,6 +4,7 @@ import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
 import com.macuguita.mod_assembler.client.impl.GuiScales;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
+import org.jetbrains.annotations.Contract;
 
 /**
  * Converts between Minecraft's GUI units, which follow the "GUI Scale" video setting, and Dear ImGui's coordinates,
@@ -27,6 +28,7 @@ public final class ImGuiScaling {
      *
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract(pure = true)
     public static float guiPixel() {
         ImGuiBackend.requireFrame();
 
@@ -40,6 +42,7 @@ public final class ImGuiScaling {
      * @return the length in ImGui coordinates
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract(pure = true)
     public static float toImGui(float guiLength) {
         return guiLength * guiPixel();
     }
@@ -51,6 +54,7 @@ public final class ImGuiScaling {
      * @return the length in GUI units
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract(pure = true)
     public static float toGui(float imGuiLength) {
         return imGuiLength / guiPixel();
     }

@@ -11,6 +11,7 @@ import com.macuguita.mod_assembler.client.impl.font.MinecraftImGuiFont;
 import imgui.ImFont;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
 
 /**
  * A font for Dear ImGui's own widgets, such as labels, buttons and text fields: a TrueType font from the game's
@@ -51,6 +52,7 @@ public interface ImGuiFont {
      * @return the font
      * @throws IllegalArgumentException if the size is not positive
      */
+    @Contract(value = "_, _ -> new", pure = true)
     static ImGuiFont of(ResourceLocation file, float size) {
         Objects.requireNonNull(file, "file");
 
@@ -67,6 +69,7 @@ public interface ImGuiFont {
      *
      * @return the font
      */
+    @Contract(pure = true)
     static ImGuiFont minecraft() {
         return MinecraftImGuiFont.INSTANCE;
     }
@@ -105,6 +108,17 @@ public interface ImGuiFont {
     }
 
     /**
+     * Marks this font as wanted so it is included the next time Dear ImGui's font atlas is built.
+     *
+     * <p>Safe to call outside an ImGui frame, for example during client initialization, so the font is built together
+     * with the default font on startup instead of causing an extra atlas rebuild and a one-frame fallback when a
+     * screen first opens. Calling this more than once for the same font does nothing.
+     *
+     * @throws IllegalStateException if too many different fonts are in use
+     */
+    void preload();
+
+    /**
      * Makes this the font of the widgets that follow, until {@code ImGui.popFont()}.
      *
      * @throws IllegalStateException if called outside an ImGui frame, or too many different fonts are in use
@@ -125,5 +139,6 @@ public interface ImGuiFont {
      *
      * @throws IllegalStateException if called outside an ImGui frame on {@link #minecraft()}
      */
+    @Contract(pure = true)
     float size();
 }

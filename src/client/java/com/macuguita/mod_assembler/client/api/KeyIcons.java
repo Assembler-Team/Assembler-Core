@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Contract;
 //? if >=26.1 {
 /*import net.minecraft.network.chat.FontDescription;
 *///?}
@@ -84,6 +85,7 @@ public final class KeyIcons {
      * @param label the name of the key, such as {@code E} or {@code Esc}; shown in capitals
      * @return the picture
      */
+    @Contract(value = "_ -> new", pure = true)
     public static MutableComponent of(String label) {
         Objects.requireNonNull(label, "label");
 
@@ -119,6 +121,7 @@ public final class KeyIcons {
      * @param mapping the key binding
      * @return the picture
      */
+    @Contract(value = "_ -> new", pure = true)
     public static MutableComponent of(KeyMapping mapping) {
         Objects.requireNonNull(mapping, "mapping");
 
@@ -131,6 +134,7 @@ public final class KeyIcons {
      * @param key the key
      * @return the picture
      */
+    @Contract(value = "_ -> new", pure = true)
     public static MutableComponent of(InputConstants.Key key) {
         Objects.requireNonNull(key, "key");
 
@@ -179,6 +183,7 @@ public final class KeyIcons {
     /**
      * {@return the key of shortcuts such as copying: Command on macOS and Ctrl elsewhere} Render thread only.
      */
+    @Contract(value = "-> new", pure = true)
     public static MutableComponent control() {
         return MAC ? command() : of("Ctrl");
     }
@@ -186,6 +191,7 @@ public final class KeyIcons {
     /**
      * {@return the Alt key, which is Option on macOS} Render thread only.
      */
+    @Contract(value = "-> new", pure = true)
     public static MutableComponent alt() {
         return MAC ? option() : of("Alt");
     }
@@ -193,6 +199,7 @@ public final class KeyIcons {
     /**
      * {@return the Command key of Apple keyboards}
      */
+    @Contract(value = "-> new", pure = true)
     public static MutableComponent command() {
         return picture(String.valueOf(COMMAND));
     }
@@ -200,6 +207,7 @@ public final class KeyIcons {
     /**
      * {@return the Option key of Apple keyboards}
      */
+    @Contract(value = "-> new", pure = true)
     public static MutableComponent option() {
         return picture(String.valueOf(OPTION));
     }
@@ -207,6 +215,7 @@ public final class KeyIcons {
     /**
      * {@return a mouse with its left button marked}
      */
+    @Contract(value = "-> new", pure = true)
     public static MutableComponent mouseLeft() {
         return picture(String.valueOf(MOUSE_LEFT));
     }
@@ -214,6 +223,7 @@ public final class KeyIcons {
     /**
      * {@return a mouse with its right button marked}
      */
+    @Contract(value = "-> new", pure = true)
     public static MutableComponent mouseRight() {
         return picture(String.valueOf(MOUSE_RIGHT));
     }
@@ -221,6 +231,7 @@ public final class KeyIcons {
     /**
      * {@return a mouse with its wheel marked, for a click of it}
      */
+    @Contract(value = "-> new", pure = true)
     public static MutableComponent mouseMiddle() {
         return picture(String.valueOf(MOUSE_MIDDLE));
     }
@@ -228,6 +239,7 @@ public final class KeyIcons {
     /**
      * {@return a mouse being dragged}
      */
+    @Contract(value = "-> new", pure = true)
     public static MutableComponent mouseDrag() {
         return picture(String.valueOf(MOUSE_DRAG));
     }
@@ -235,6 +247,7 @@ public final class KeyIcons {
     /**
      * {@return a mouse whose wheel is turned}
      */
+    @Contract(value = "-> new", pure = true)
     public static MutableComponent scroll() {
         return picture(String.valueOf(SCROLL));
     }

@@ -18,6 +18,11 @@ public enum MinecraftImGuiFont implements ImGuiFont {
     static final int SIZE = 9;
 
     @Override
+    public void preload() {
+        ImGuiFontAtlas.preloadMinecraft();
+    }
+
+    @Override
     public void push() {
         ImGui.pushFont(imFont());
     }

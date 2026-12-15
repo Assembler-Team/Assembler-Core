@@ -5,15 +5,19 @@ import java.util.Objects;
 import java.util.function.Function;
 
 import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
+import com.macuguita.mod_assembler.client.api.render.ImGuiText;
 import com.macuguita.mod_assembler.client.api.theme.ImGuiFont;
 import com.macuguita.mod_assembler.client.impl.widget.TexturedWidgets;
+import com.macuguita.mod_assembler.client.impl.widget.Tooltips;
 import imgui.ImDrawList;
 import imgui.type.ImBoolean;
 import imgui.type.ImInt;
 import imgui.type.ImString;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Contract;
 
 /**
  * Textured widgets of the Assembler look, used like Dear ImGui's own. Text buttons are {@link ImGuiButton} and
@@ -63,6 +67,20 @@ public final class ImGuiWidgets {
     }
 
     /**
+     * Like {@link #title(Component)}, clipped to {@code maxWidth} and scrolling smoothly back and forth when the title
+     * is wider.
+     *
+     * @param text     the title
+     * @param maxWidth the maximum visible width in ImGui coordinates
+     * @throws IllegalArgumentException if {@code maxWidth} is not positive
+     */
+    public static void title(Component text, float maxWidth) {
+        Objects.requireNonNull(text, "text");
+
+        TexturedWidgets.title(text, maxWidth);
+    }
+
+    /**
      * Submits a separator with a heading, for a part of a window: the text in bold at the size of a label, followed by
      * a line to the right edge.
      *
@@ -72,6 +90,21 @@ public final class ImGuiWidgets {
         Objects.requireNonNull(text, "text");
 
         TexturedWidgets.section(text);
+    }
+
+    /**
+     * Submits a collapsible section heading with a fold arrow: clicking toggles {@code open}.
+     *
+     * @param text the heading
+     * @param open whether the section is currently expanded; flipped on a click
+     * @return whether the section is open
+     */
+    @Contract(mutates = "param2")
+    public static boolean section(Component text, ImBoolean open) {
+        Objects.requireNonNull(text, "text");
+        Objects.requireNonNull(open, "open");
+
+        return TexturedWidgets.section(text, open);
     }
 
     /**
@@ -128,6 +161,7 @@ public final class ImGuiWidgets {
      * @param value the setting, flipped on a click
      * @return whether it was flipped
      */
+    @Contract(mutates = "param2")
     public static boolean toggle(Component name, ImBoolean value) {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(value, "value");
@@ -147,6 +181,7 @@ public final class ImGuiWidgets {
      * @return whether the choice changed
      * @throws IllegalArgumentException if there are no values
      */
+    @Contract(mutates = "param3")
     public static <T> boolean choice(Component name, List<T> values, ImInt index,
             Function<? super T, Component> title) {
         Objects.requireNonNull(name, "name");
@@ -170,6 +205,7 @@ public final class ImGuiWidgets {
      * @param value the text being edited
      * @return whether the text changed
      */
+    @Contract(mutates = "param2")
     public static boolean textField(String id, ImString value) {
         return textField(id, "", value);
     }
@@ -182,6 +218,7 @@ public final class ImGuiWidgets {
      * @param value the text being edited
      * @return whether the text changed
      */
+    @Contract(mutates = "param3")
     public static boolean textField(String id, String hint, ImString value) {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(hint, "hint");
@@ -200,6 +237,7 @@ public final class ImGuiWidgets {
      * @return whether the text changed
      * @throws IllegalArgumentException if the width or height is not positive
      */
+    @Contract(mutates = "param2")
     public static boolean textArea(String id, ImString value, float width, float height) {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(value, "value");
@@ -222,6 +260,46 @@ public final class ImGuiWidgets {
     }
 
     /**
+     * Shows a tooltip whose lines are rendered with {@link ImGuiText}, so Minecraft styles, custom fonts,
+     * {@link com.macuguita.mod_assembler.client.api.KeyIcons} and
+     * {@link com.macuguita.mod_assembler.api.text.TextEffect}s all work inside it. On a light panel the tooltip stays
+     * dark with white text so colored names remain readable.
+     *
+     * @param lines the lines to show; nothing is shown if empty
+     */
+    public static void tooltip(Component... lines) {
+        Objects.requireNonNull(lines, "lines");
+
+        tooltip(List.of(lines));
+    }
+
+    /**
+     * Like {@link #tooltip(Component...)}, taking a list of formatted texts.
+     *
+     * @param lines the lines to show; nothing is shown if empty
+     */
+    public static void tooltip(List<? extends FormattedText> lines) {
+        Objects.requireNonNull(lines, "lines");
+
+        TexturedWidgets.tooltip(lines);
+    }
+
+    /**
+     * Begins a tooltip styled for the current panel (dark with white text when opened from a light panel), for custom
+     * tooltip contents built with {@link ImGuiText}, items or other widgets. Pair with {@link #endTooltip()}.
+     */
+    public static void beginTooltip() {
+        Tooltips.begin();
+    }
+
+    /**
+     * Ends a tooltip begun with {@link #beginTooltip()}.
+     */
+    public static void endTooltip() {
+        Tooltips.end();
+    }
+
+    /**
      * Adds a GUI sprite to a draw list with the drop shadow of the Assembler look under it. Of the textured widgets,
      * only panels have one; this gives it to other things that stand on the background.
      *
@@ -233,6 +311,7 @@ public final class ImGuiWidgets {
      * @param height the height in ImGui coordinates
      * @throws IllegalArgumentException if the width or height is not positive
      */
+    @Contract(mutates = "param1")
     public static void drawShadowed(ImDrawList drawList, ImGuiSprite sprite, float x, float y, float width,
             float height) {
         Objects.requireNonNull(drawList, "drawList");

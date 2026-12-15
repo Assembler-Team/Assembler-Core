@@ -6,6 +6,7 @@ import com.macuguita.mod_assembler.client.impl.widget.ImGuiButtonImpl;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
 
 /**
  * A textured button of the Assembler look with a label in Minecraft's own font.
@@ -31,6 +32,7 @@ public interface ImGuiButton {
      * @param label the text on it
      * @return the button
      */
+    @Contract(value = "_ -> new", pure = true)
     static ImGuiButton of(Component label) {
         Objects.requireNonNull(label, "label");
 
@@ -43,6 +45,7 @@ public interface ImGuiButton {
      * @param style the style
      * @return a copy in that style
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiButton withStyle(ImGuiButtonStyle style);
 
     /**
@@ -53,6 +56,7 @@ public interface ImGuiButton {
      * @param disabled the sprite of a disabled button
      * @return a copy with those sprites
      */
+    @Contract(value = "_, _, _ -> new", pure = true)
     ImGuiButton withSprites(ResourceLocation normal, ResourceLocation highlighted, ResourceLocation disabled);
 
     /**
@@ -61,6 +65,7 @@ public interface ImGuiButton {
      * @param icon the GUI sprite of the icon
      * @return a copy with the icon
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiButton withIcon(ResourceLocation icon);
 
     /**
@@ -71,6 +76,7 @@ public interface ImGuiButton {
      * @return a copy of that size
      * @throws IllegalArgumentException if the width or height is not positive
      */
+    @Contract(value = "_, _ -> new", pure = true)
     ImGuiButton withSize(float width, float height);
 
     /**
@@ -78,6 +84,7 @@ public interface ImGuiButton {
      *
      * @return a copy that fills the width
      */
+    @Contract(value = "-> new", pure = true)
     ImGuiButton filled();
 
     /**
@@ -86,6 +93,7 @@ public interface ImGuiButton {
      * @param id the ImGui identifier, unique among the widgets around it
      * @return a copy with that identifier
      */
+    @Contract(value = "_ -> new", pure = true)
     ImGuiButton withId(String id);
 
     /**

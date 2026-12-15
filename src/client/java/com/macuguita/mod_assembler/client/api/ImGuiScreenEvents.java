@@ -26,22 +26,32 @@ import net.minecraft.client.gui.screens.Screen;
  *
  * <p>All listeners share one ImGui frame, so windows need unique names. Positions and sizes are in window
  * coordinates, not affected by Minecraft's GUI scale. ImGui is drawn on top of everything Minecraft renders. Widgets
- * look as Dear ImGui's own unless a theme is pushed.
+ * look as Dear ImGui's own unless a theme is pushed. Use {@link #BACKGROUND}, {@link #DEFAULT} and {@link #FOREGROUND}
+ * (or custom phases ordered with {@link Event#addPhaseOrdering}) to layer overlays reliably.
  */
 public final class ImGuiScreenEvents {
-    private static final EventManager<String> EVENTS = new EventManager<>("default", Function.identity());
+    /** Phase drawn first over the underlying Minecraft screen. */
+    public static final String BACKGROUND = "mod_assembler:background";
+    /** The default phase, used by {@link Event#register(Object)}. */
+    public static final String DEFAULT = "default";
+    /** Phase drawn last, on top of other ImGui overlays. */
+    public static final String FOREGROUND = "mod_assembler:foreground";
+
+    private static final EventManager<String> EVENTS = new EventManager<>(DEFAULT, Function.identity());
 
     /**
      * Invoked every frame in which a screen other than an {@link ImGuiScreen} is open and nothing like a resource
-     * reload covers it. Listeners run in registration order unless phases say otherwise.
+     * reload covers it. Phases run in the order {@link #BACKGROUND}, {@link #DEFAULT}, {@link #FOREGROUND}; listeners
+     * within a phase run in registration order.
      */
-    public static final Event<String, Render> RENDER = EVENTS.create(
+    public static final Event<String, Render> RENDER = EVENTS.createWithPhases(
             Render.class,
             listeners -> (screen, partialTick) -> {
                 for (Render listener : listeners) {
                     listener.onRenderImGuiOverScreen(screen, partialTick);
                 }
-            });
+            },
+            BACKGROUND, DEFAULT, FOREGROUND);
 
     private ImGuiScreenEvents() {}
 

@@ -10,6 +10,7 @@ import com.macuguita.mod_assembler.client.impl.theme.BuiltinThemes;
 import com.macuguita.mod_assembler.client.impl.theme.DearImGuiTheme;
 import com.macuguita.mod_assembler.client.impl.theme.FontTheme;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
 
 /**
  * The look of Dear ImGui's own widgets: their colors, borders, rounding and spacing.
@@ -39,6 +40,7 @@ public interface ImGuiTheme {
      *
      * @return the theme
      */
+    @Contract(pure = true)
     static ImGuiTheme assembler() {
         return BuiltinThemes.ASSEMBLER;
     }
@@ -49,6 +51,7 @@ public interface ImGuiTheme {
      *
      * @return the theme
      */
+    @Contract(pure = true)
     static ImGuiTheme dearImGui() {
         return DearImGuiTheme.INSTANCE;
     }
@@ -59,6 +62,7 @@ public interface ImGuiTheme {
      * @param base the theme that supplies everything not set, such as {@link #assembler()}
      * @return a builder of the theme
      */
+    @Contract(value = "_ -> new", pure = true)
     static ImGuiThemeBuilder builder(ImGuiTheme base) {
         Objects.requireNonNull(base, "base");
 
@@ -73,6 +77,7 @@ public interface ImGuiTheme {
      * @param font the font
      * @return the theme with that font
      */
+    @Contract(value = "_ -> new", pure = true)
     default ImGuiTheme withFont(ImGuiFont font) {
         Objects.requireNonNull(font, "font");
 

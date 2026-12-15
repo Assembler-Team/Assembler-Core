@@ -13,7 +13,6 @@ import imgui.internal.ImGui;
 import imgui.internal.flag.ImGuiItemFlags;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -65,19 +64,7 @@ public final class Skin {
             return;
         }
 
-        float left = x + LABEL_INSET * pixel;
-        drawList.pushClipRect(left, y, left + space, y + height, true);
-        text.draw(drawList, left - scrollOffset((textWidth - space) / pixel) * pixel, top);
-        drawList.popClipRect();
-    }
-
-    // Eases in and out at both ends like Minecraft's scrolling button labels, and longer overflows take longer
-    private static float scrollOffset(float overflow) {
-        double seconds = System.nanoTime() / 1.0e9;
-        double period = Math.max(overflow * 0.5, 3.0);
-        double phase = Math.sin(Math.PI / 2.0 * Math.cos(Math.PI * 2.0 * seconds / period)) / 2.0 + 0.5;
-
-        return Mth.lerp((float) phase, 0.0F, overflow);
+        text.scrolling(space).draw(drawList, x + LABEL_INSET * pixel, top);
     }
 
     // The color of ImGui's text, as Minecraft writes colors

@@ -7,6 +7,7 @@ import com.macuguita.mod_assembler.client.impl.input.TypedText;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Contract;
 
 /**
  * A Minecraft {@link Screen} whose interface is drawn with Dear ImGui.
@@ -73,6 +74,7 @@ public abstract class ImGuiScreen extends Screen {
      * @return the characters in the order they were typed, empty if there were none
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract(pure = true)
     public static String typedText() {
         return TypedText.get();
     }

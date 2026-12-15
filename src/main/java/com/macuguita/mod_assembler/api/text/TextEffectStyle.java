@@ -4,6 +4,7 @@ import java.util.List;
 
 import net.minecraft.network.chat.Style;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
 
 /**
  * What the library adds to Minecraft's {@link Style}. Every style implements it: mods built with Fabric Loom or
@@ -23,6 +24,7 @@ public interface TextEffectStyle {
      *
      * @param effects the effects, in the order they run; none removes them
      */
+    @Contract(pure = true)
     default Style mod_assembler$withTextEffects(TextEffect... effects) {
         throw new AssertionError("Implemented by a mixin");
     }
@@ -30,6 +32,7 @@ public interface TextEffectStyle {
     /**
      * {@return the effects of this style}
      */
+    @Contract(pure = true)
     default List<TextEffect> mod_assembler$textEffects() {
         throw new AssertionError("Implemented by a mixin");
     }

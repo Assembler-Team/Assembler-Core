@@ -9,6 +9,7 @@ import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.texture.ParticleSprites;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Contract;
 
 /**
  * Previews Minecraft particles with Dear ImGui, for example to let the player choose one.
@@ -36,6 +37,7 @@ public final class ImGuiParticles {
      * @return the sprite to show now, or empty if the particle has no preview
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract(pure = true)
     public static Optional<ImGuiTexture> texture(ResourceLocation particle) {
         int age = (int) Math.floorMod(System.nanoTime() / FRAME_NANOS, (long) PREVIEW_FRAMES);
 
@@ -53,6 +55,7 @@ public final class ImGuiParticles {
      * @throws IllegalArgumentException if the age or lifetime is out of range
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract(pure = true)
     public static Optional<ImGuiTexture> texture(ResourceLocation particle, int age, int lifetime) {
         Objects.requireNonNull(particle, "particle");
 

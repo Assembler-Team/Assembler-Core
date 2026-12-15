@@ -4,6 +4,8 @@ import java.util.Objects;
 
 import com.macuguita.mod_assembler.client.impl.widget.Skin;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Contract;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The picture on an icon button, for
@@ -44,6 +46,7 @@ public final class ImGuiIcon {
      * @param sprite the GUI sprite of the picture
      * @return the icon
      */
+    @Contract(value = "_ -> new", pure = true)
     public static ImGuiIcon of(ResourceLocation sprite) {
         return new ImGuiIcon(Objects.requireNonNull(sprite, "sprite"));
     }
@@ -53,20 +56,24 @@ public final class ImGuiIcon {
      *
      * @return the sprite's identifier
      */
+    @Contract(pure = true)
     public ResourceLocation sprite() {
         return sprite;
     }
 
+    @Contract(value = "null -> false", pure = true)
     @Override
-    public boolean equals(Object other) {
+    public boolean equals(@Nullable Object other) {
         return other instanceof ImGuiIcon icon && icon.sprite.equals(sprite);
     }
 
+    @Contract(pure = true)
     @Override
     public int hashCode() {
         return sprite.hashCode();
     }
 
+    @Contract(pure = true)
     @Override
     public String toString() {
         return "ImGuiIcon[" + sprite + "]";

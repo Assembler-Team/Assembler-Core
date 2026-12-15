@@ -24,21 +24,31 @@ import dev.yumi.commons.event.EventManager;
  *
  * <p>All listeners share one ImGui frame, so windows need unique names. Positions and sizes are in window
  * coordinates, not affected by Minecraft's GUI scale. The HUD is drawn on top of everything Minecraft renders,
- * including its own HUD, chat messages and the debug overlay.
+ * including its own HUD, chat messages and the debug overlay. Use {@link #BACKGROUND}, {@link #DEFAULT} and
+ * {@link #FOREGROUND} (or your own phases ordered with {@link Event#addPhaseOrdering}) to layer HUD elements reliably.
  */
 public final class ImGuiHudEvents {
-    private static final EventManager<String> EVENTS = new EventManager<>("default", Function.identity());
+    /** Phase drawn first, behind ordinary HUD elements, for full-screen overlays and vignettes. */
+    public static final String BACKGROUND = "mod_assembler:background";
+    /** The default phase, used by {@link Event#register(Object)}, for dialogs and HUD panels. */
+    public static final String DEFAULT = "default";
+    /** Phase drawn last, over ordinary HUD elements, for popups, toasts and debug overlays. */
+    public static final String FOREGROUND = "mod_assembler:foreground";
+
+    private static final EventManager<String> EVENTS = new EventManager<>(DEFAULT, Function.identity());
 
     /**
-     * Invoked every frame in which the HUD is drawn. Listeners run in registration order unless phases say otherwise.
+     * Invoked every frame in which the HUD is drawn. Phases run in the order {@link #BACKGROUND}, {@link #DEFAULT},
+     * {@link #FOREGROUND}; listeners within a phase run in registration order.
      */
-    public static final Event<String, Render> RENDER = EVENTS.create(
+    public static final Event<String, Render> RENDER = EVENTS.createWithPhases(
             Render.class,
             listeners -> partialTick -> {
                 for (Render listener : listeners) {
                     listener.onRenderImGuiHud(partialTick);
                 }
-            });
+            },
+            BACKGROUND, DEFAULT, FOREGROUND);
 
     private ImGuiHudEvents() {}
 

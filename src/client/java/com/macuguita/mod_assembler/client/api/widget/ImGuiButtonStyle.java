@@ -4,6 +4,8 @@ import java.util.Objects;
 
 import com.macuguita.mod_assembler.client.impl.widget.Skin;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Contract;
+import org.jspecify.annotations.Nullable;
 
 /**
  * What a button is for, which decides how it looks. The library has a few, and mods make as many of their own as they
@@ -46,6 +48,7 @@ public final class ImGuiButtonStyle {
      * @param sprite the GUI sprite of the idle button
      * @return the style
      */
+    @Contract(value = "_ -> new", pure = true)
     public static ImGuiButtonStyle of(ResourceLocation sprite) {
         return new ImGuiButtonStyle(Objects.requireNonNull(sprite, "sprite"));
     }
@@ -55,6 +58,7 @@ public final class ImGuiButtonStyle {
      *
      * @return the sprite's identifier
      */
+    @Contract(pure = true)
     public ResourceLocation normalSprite() {
         return normal;
     }
@@ -64,6 +68,7 @@ public final class ImGuiButtonStyle {
      *
      * @return the sprite's identifier
      */
+    @Contract(pure = true)
     public ResourceLocation highlightedSprite() {
         return highlighted;
     }
@@ -73,20 +78,24 @@ public final class ImGuiButtonStyle {
      *
      * @return the sprite's identifier
      */
+    @Contract(pure = true)
     public ResourceLocation disabledSprite() {
         return disabled;
     }
 
+    @Contract(value = "null -> false", pure = true)
     @Override
-    public boolean equals(Object other) {
+    public boolean equals(@Nullable Object other) {
         return other instanceof ImGuiButtonStyle style && style.normal.equals(normal);
     }
 
+    @Contract(pure = true)
     @Override
     public int hashCode() {
         return normal.hashCode();
     }
 
+    @Contract(pure = true)
     @Override
     public String toString() {
         return "ImGuiButtonStyle[" + normal + "]";

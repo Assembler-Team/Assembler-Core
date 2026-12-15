@@ -9,6 +9,7 @@ import java.util.regex.Pattern;
 
 import com.macuguita.mod_assembler.client.impl.dialog.FileDialogBackend;
 import com.mojang.blaze3d.systems.RenderSystem;
+import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -39,6 +40,7 @@ public final class FileDialogs {
      * @param start the folder the dialog starts in, or a file to suggest, or null to let the system choose
      * @return the chosen file, or empty if the dialog was cancelled, could not be shown or another one was open
      */
+    @Contract("_, _ -> new")
     public static CompletableFuture<Optional<Path>> open(String title, @Nullable Path start) {
         return show(FileDialogBackend.Mode.OPEN, title, start, null, List.of());
     }
@@ -54,6 +56,7 @@ public final class FileDialogs {
      * @throws IllegalArgumentException if there is no extension, or one is not made of letters, digits, {@code _},
      *                                  {@code -} and dots between them
      */
+    @Contract("_, _, _, _ -> new")
     public static CompletableFuture<Optional<Path>> open(String title, @Nullable Path start, String filterName,
             String... extensions) {
         return show(FileDialogBackend.Mode.OPEN, title, start, Objects.requireNonNull(filterName, "filterName"),
@@ -67,6 +70,7 @@ public final class FileDialogs {
      * @param start the folder the dialog starts in, or a file to suggest, or null to let the system choose
      * @return the chosen file as typed, or empty if the dialog was cancelled, could not be shown or another one was open
      */
+    @Contract("_, _ -> new")
     public static CompletableFuture<Optional<Path>> save(String title, @Nullable Path start) {
         return show(FileDialogBackend.Mode.SAVE, title, start, null, List.of());
     }
@@ -83,6 +87,7 @@ public final class FileDialogs {
      * @throws IllegalArgumentException if there is no extension, or one is not made of letters, digits, {@code _},
      *                                  {@code -} and dots between them
      */
+    @Contract("_, _, _, _ -> new")
     public static CompletableFuture<Optional<Path>> save(String title, @Nullable Path start, String filterName,
             String... extensions) {
         return show(FileDialogBackend.Mode.SAVE, title, start, Objects.requireNonNull(filterName, "filterName"),

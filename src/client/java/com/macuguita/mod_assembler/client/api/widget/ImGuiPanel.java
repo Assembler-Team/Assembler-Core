@@ -8,6 +8,8 @@ import com.macuguita.mod_assembler.client.impl.widget.PanelWindows;
 import com.macuguita.mod_assembler.client.impl.widget.Skin;
 import imgui.ImDrawList;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Contract;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A textured background under an ImGui window, a modal popup or any area. The library has two, and mods make their own
@@ -55,6 +57,7 @@ public final class ImGuiPanel {
      * @param color the flat color closest to it, which popups opened from it take
      * @return the panel
      */
+    @Contract(value = "_, _, _ -> new", pure = true)
     public static ImGuiPanel of(ResourceLocation sprite, int textColor, int color) {
         return new ImGuiPanel(Objects.requireNonNull(sprite, "sprite"), textColor & 0xFFFFFF, color & 0xFFFFFF);
     }
@@ -64,6 +67,7 @@ public final class ImGuiPanel {
      *
      * @return the sprite's identifier
      */
+    @Contract(pure = true)
     public ResourceLocation sprite() {
         return sprite;
     }
@@ -73,6 +77,7 @@ public final class ImGuiPanel {
      *
      * @return the color as {@code 0xRRGGBB}
      */
+    @Contract(pure = true)
     public int textColor() {
         return textColor;
     }
@@ -82,6 +87,7 @@ public final class ImGuiPanel {
      *
      * @return the color as {@code 0xRRGGBB}
      */
+    @Contract(pure = true)
     public int color() {
         return color;
     }
@@ -143,21 +149,25 @@ public final class ImGuiPanel {
      * @throws IllegalArgumentException if the width or height is not positive
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract(mutates = "param1")
     public void draw(ImDrawList drawList, float x, float y, float width, float height) {
         ImGuiWidgets.drawShadowed(drawList, ImGuiSprite.of(ThemeLook.sprite(sprite)), x, y, width, height);
     }
 
+    @Contract(value = "null -> false", pure = true)
     @Override
-    public boolean equals(Object other) {
+    public boolean equals(@Nullable Object other) {
         return other instanceof ImGuiPanel panel && panel.sprite.equals(sprite) && panel.textColor == textColor
                 && panel.color == color;
     }
 
+    @Contract(pure = true)
     @Override
     public int hashCode() {
         return Objects.hash(sprite, textColor, color);
     }
 
+    @Contract(pure = true)
     @Override
     public String toString() {
         return "ImGuiPanel[" + sprite + "]";

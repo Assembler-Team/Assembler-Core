@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
 
-import com.macuguita.mod_assembler.client.api.render.ImGuiComponents;
 import com.macuguita.mod_assembler.client.api.render.ImGuiItems;
 import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
@@ -25,6 +24,7 @@ import imgui.type.ImString;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -85,6 +85,17 @@ public final class TexturedWidgets {
                 .submit();
     }
 
+    public static void title(Component text, float maxWidth) {
+        Checks.requirePositive(maxWidth, "Maximum width");
+        ImGuiBackend.requireFrame();
+
+        ImGuiText.of(Component.empty().withStyle(TITLE_STYLE).append(text))
+                .withColor(Skin.textColor())
+                .withScale(TITLE_SCALE)
+                .scrolling(maxWidth)
+                .submit();
+    }
+
     public static void section(Component text) {
         ImGuiBackend.requireFrame();
 
@@ -108,6 +119,56 @@ public final class TexturedWidgets {
         if (lineLeft < x + width) {
             drawList.addRectFilled(lineLeft, lineTop, x + width, lineTop + pixel, ImGui.getColorU32(ImGuiCol.Text));
         }
+    }
+
+    public static boolean section(Component text, ImBoolean open) {
+        ImGuiBackend.requireFrame();
+
+        float pixel = GuiScales.guiPixel();
+        float arrowSize = 5.0F * pixel;
+        float arrowIndent = arrowSize + SECTION_GAP * pixel;
+        ImGuiText heading = ImGuiText.of(Component.empty().withStyle(ChatFormatting.BOLD).append(text))
+                .withColor(Skin.textColor());
+        float x = ImGui.getCursorScreenPosX();
+        float y = ImGui.getCursorScreenPosY();
+        float textWidth = heading.width();
+        float height = heading.height();
+        float width = Math.max(arrowIndent + textWidth, ImGui.getContentRegionAvailX());
+        String label = text.getString();
+        boolean clicked = ImGui.invisibleButton(label.isEmpty() ? "##section" : "##section_" + label, width, height);
+        boolean off = Skin.isLastItemDisabled();
+
+        if (clicked) {
+            open.set(!open.get());
+            ClickSounds.play(ThemeLook.ANY_WIDGET);
+        }
+
+        if (!ImGui.isItemVisible()) return open.get();
+
+        ImDrawList drawList = ImGui.getWindowDrawList();
+        float alpha = off ? DISABLED_OPACITY : 1.0F;
+        int color = ImGui.getColorU32(ImGuiCol.Text, alpha);
+        float centerY = y + GLYPH_HEIGHT * pixel / 2.0F;
+
+        if (open.get()) {
+            float half = arrowSize / 2.0F;
+            drawList.addTriangleFilled(x, centerY - half * 0.5F, x + arrowSize, centerY - half * 0.5F,
+                    x + half, centerY + half * 0.7F, color);
+        } else {
+            float half = arrowSize / 2.0F;
+            drawList.addTriangleFilled(x + half * 0.3F, centerY - half, x + arrowSize, centerY,
+                    x + half * 0.3F, centerY + half, color);
+        }
+
+        heading.withAlpha(alpha).draw(drawList, x + arrowIndent, y);
+        float lineLeft = x + arrowIndent + textWidth + SECTION_GAP * pixel;
+        float lineTop = y + (float) Math.floor(GLYPH_HEIGHT / 2.0F) * pixel;
+
+        if (lineLeft < x + width) {
+            drawList.addRectFilled(lineLeft, lineTop, x + width, lineTop + pixel, color);
+        }
+
+        return open.get();
     }
 
     public static void separator() {
@@ -149,17 +210,27 @@ public final class TexturedWidgets {
             themed(sprite).withColor(off ? inks.second() : inks.first()).draw(drawList, x, y, size, size);
         }
 
-        if (hovered) {
-            Tooltips.begin();
-
-            try {
-                ImGuiComponents.text(name);
-            } finally {
-                Tooltips.end();
-            }
-        }
+        if (hovered) tooltip(List.of(name));
 
         return clicked;
+    }
+
+    public static void tooltip(List<? extends FormattedText> lines) {
+        ImGuiBackend.requireFrame();
+
+        if (lines.isEmpty()) return;
+
+        Tooltips.begin();
+
+        try {
+            int color = Skin.textColor();
+
+            for (FormattedText line : lines) {
+                ImGuiText.of(line).withShadow().withColor(color).submit();
+            }
+        } finally {
+            Tooltips.end();
+        }
     }
 
     public static boolean toggle(Component name, ImBoolean value) {

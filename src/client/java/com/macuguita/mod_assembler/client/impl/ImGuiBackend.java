@@ -20,6 +20,7 @@ import com.macuguita.mod_assembler.client.impl.input.TypedText;
 import com.macuguita.mod_assembler.client.impl.render.GuiCanvas;
 import com.macuguita.mod_assembler.client.impl.render.RenderAtlas;
 import com.macuguita.mod_assembler.client.impl.text.TextCache;
+import com.macuguita.mod_assembler.client.impl.texture.SpriteMetadata;
 import com.macuguita.mod_assembler.client.impl.theme.DearImGuiTheme;
 import com.macuguita.mod_assembler.client.impl.theme.ThemeLook;
 import com.macuguita.mod_assembler.client.impl.widget.PanelWindows;
@@ -88,6 +89,7 @@ public final class ImGuiBackend {
         // The overlay covers resource reloads
         if (reloading) {
             ImGuiFontAtlas.markReloaded();
+            SpriteMetadata.clear();
             //? if <26.1
             TextEffectShaders.clear();
         }
@@ -124,6 +126,7 @@ public final class ImGuiBackend {
         GuiCanvas.close();
         RenderAtlas.close();
         TextCache.close();
+        SpriteMetadata.clear();
         //? if >=26.1 {
         /*TextEffectPipelines.close();
         *///?} else {

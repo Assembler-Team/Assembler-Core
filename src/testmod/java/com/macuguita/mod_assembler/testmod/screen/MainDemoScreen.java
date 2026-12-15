@@ -87,6 +87,10 @@ public final class MainDemoScreen extends ImGuiScreen {
 
             ImGui.sameLine();
 
+            if (ImGui.button("Animations...")) Screens.open(new AnimationDemoScreen(this));
+
+            ImGui.sameLine();
+
             if (ImGui.button("Close")) onClose();
         }
 

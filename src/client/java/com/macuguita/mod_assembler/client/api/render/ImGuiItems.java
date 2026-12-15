@@ -5,19 +5,21 @@ import java.util.Optional;
 
 import com.macuguita.mod_assembler.client.api.ImGuiHudEvents;
 import com.macuguita.mod_assembler.client.api.ImGuiScreen;
+import com.macuguita.mod_assembler.client.api.widget.ImGuiWidgets;
 import com.macuguita.mod_assembler.client.impl.Checks;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.Tints;
 import com.macuguita.mod_assembler.client.impl.render.ItemDecorations;
 import com.macuguita.mod_assembler.client.impl.render.ItemPainter;
-import com.macuguita.mod_assembler.client.impl.widget.Tooltips;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.flag.ImGuiCol;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Contract;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Draws Minecraft item stacks with Dear ImGui, as they look in an inventory: the item or block model, its enchantment
@@ -67,7 +69,34 @@ public final class ImGuiItems {
      * @throws IllegalArgumentException if the size is not positive
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract(mutates = "param1")
     public static void draw(ImDrawList drawList, ItemStack stack, float x, float y, float size) {
+        drawWithCountFont(drawList, stack, x, y, size, null);
+    }
+
+    /**
+     * Like {@link #draw(ImDrawList, ItemStack, float, float, float)}, drawing the stack count in a Minecraft font of
+     * your choice (such as a custom dialog or theme font).
+     *
+     * @param drawList  the draw list to add to
+     * @param stack     the item stack; nothing is added if it is empty
+     * @param x         the left edge in screen coordinates
+     * @param y         the top edge in screen coordinates
+     * @param size      the width and height in ImGui coordinates
+     * @param countFont the identifier of the Minecraft font for the stack count
+     * @throws IllegalArgumentException if the size is not positive
+     * @throws IllegalStateException    if called outside an ImGui frame
+     */
+    @Contract(mutates = "param1")
+    public static void draw(ImDrawList drawList, ItemStack stack, float x, float y, float size,
+            ResourceLocation countFont) {
+        Objects.requireNonNull(countFont, "countFont");
+
+        drawWithCountFont(drawList, stack, x, y, size, countFont);
+    }
+
+    private static void drawWithCountFont(ImDrawList drawList, ItemStack stack, float x, float y, float size,
+            @Nullable ResourceLocation countFont) {
         Objects.requireNonNull(drawList, "drawList");
         validate(stack, size);
 
@@ -78,7 +107,7 @@ public final class ImGuiItems {
         if (icon.isPresent()) {
             float alpha = Math.max(0.0F, Math.min(1.0F, ImGui.getStyle().getAlpha()));
             icon.get().draw(drawList, x, y, size, size, Tints.opacity(alpha));
-            ItemDecorations.draw(drawList, stack, x, y, size);
+            ItemDecorations.draw(drawList, stack, x, y, size, countFont);
         }
     }
 
@@ -149,8 +178,9 @@ public final class ImGuiItems {
     }
 
     /**
-     * Shows the tooltip Minecraft would show for an item, including lines added by other mods, as an ImGui tooltip.
-     * Pictures in tooltips, such as the contents of a bundle, are not shown. Nothing is shown for an empty stack.
+     * Shows the tooltip Minecraft would show for an item, including lines added by other mods, as an ImGui tooltip
+     * rendered with {@link ImGuiText}. Pictures in tooltips, such as the contents of a bundle, are not shown. Nothing
+     * is shown for an empty stack.
      *
      * @param stack the item stack
      * @throws IllegalStateException if called outside an ImGui frame
@@ -161,15 +191,7 @@ public final class ImGuiItems {
 
         if (stack.isEmpty()) return;
 
-        Tooltips.begin();
-
-        try {
-            for (Component line : Screen.getTooltipFromItem(Minecraft.getInstance(), stack)) {
-                ImGuiComponents.text(line);
-            }
-        } finally {
-            Tooltips.end();
-        }
+        ImGuiWidgets.tooltip(Screen.getTooltipFromItem(Minecraft.getInstance(), stack));
     }
 
     private static void validate(ItemStack stack, float size) {

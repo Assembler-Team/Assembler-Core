@@ -2,7 +2,7 @@
 mod.id = "mod_assembler"
 mod.name = "Mod Assembler"
 mod.group = "com.macuguita"
-mod.version = "0.1.0"
+mod.version = "0.1.2"
 mod.description = "Rendering backend for the Assembler mods."
 mod.license = "EUPL-1.2"
 
@@ -17,7 +17,7 @@ publish.maven = true
 publish.maven_url = "https://maven.macuguita.com/snapshots"
 
 deps.fabric_loader = "0.20.1"
-loomx.loom_version = "1.20.0-alpha.36"
+loomx.loom_version = "1.20-SNAPSHOT"
 deps.mixin = "0.8.5"
 deps.mixinextras = "0.5.5"
 # Must be built against an LWJGL no newer than the one Minecraft ships; 1.92 needs LWJGL 3.4

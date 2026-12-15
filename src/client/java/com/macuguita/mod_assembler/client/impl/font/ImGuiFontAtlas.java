@@ -3,11 +3,13 @@ package com.macuguita.mod_assembler.client.impl.font;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -71,7 +73,7 @@ public final class ImGuiFontAtlas {
     // How TrueType and OpenType files and collections of them begin
     private static final int[] SIGNATURES = {0x00010000, 0x74727565, 0x4F54544F, 0x74746366};
 
-    private static final Object FALLBACK_LOCK = new Object();
+    private static final Object STATE_LOCK = new Object();
     private static final Set<ImGuiFontImpl> FONTS = new LinkedHashSet<>();
     // Each fallback with the characters wanted from it, in the order they were added
     private static final Map<ResourceLocation, short[]> FALLBACKS = new LinkedHashMap<>();
@@ -84,7 +86,7 @@ public final class ImGuiFontAtlas {
 
     private static volatile boolean outdated = true;
     private static boolean reloaded;
-    private static boolean minecraftWanted;
+    private static volatile boolean minecraftWanted;
     private static float builtDensity;
     private static int builtScale;
     // Minecraft's font, while it is loaded
@@ -113,14 +115,20 @@ public final class ImGuiFontAtlas {
     }
 
     private static void add(ResourceLocation file, short[] ranges) {
-        synchronized (FALLBACK_LOCK) {
+        synchronized (STATE_LOCK) {
             if (FALLBACKS.putIfAbsent(file, ranges) == null) outdated = true;
         }
     }
 
     private static Map<ResourceLocation, short[]> snapshotFallbacks() {
-        synchronized (FALLBACK_LOCK) {
+        synchronized (STATE_LOCK) {
             return new LinkedHashMap<>(FALLBACKS);
+        }
+    }
+
+    private static List<ImGuiFontImpl> snapshotFonts() {
+        synchronized (STATE_LOCK) {
+            return new ArrayList<>(FONTS);
         }
     }
 
@@ -143,8 +151,10 @@ public final class ImGuiFontAtlas {
         return Arrays.copyOf(ranges, length + 1);
     }
 
-    static Optional<ImFont> get(ImGuiFontImpl font) {
-        if (!FONTS.contains(font)) {
+    static void preload(ImGuiFontImpl font) {
+        synchronized (STATE_LOCK) {
+            if (FONTS.contains(font)) return;
+
             if (FONTS.size() >= MAX_FONTS) {
                 throw new IllegalStateException("More than " + MAX_FONTS + " fonts in use, adding " + font);
             }
@@ -152,15 +162,23 @@ public final class ImGuiFontAtlas {
             FONTS.add(font);
             outdated = true;
         }
+    }
+
+    static void preloadMinecraft() {
+        if (!minecraftWanted) {
+            minecraftWanted = true;
+            outdated = true;
+        }
+    }
+
+    static Optional<ImFont> get(ImGuiFontImpl font) {
+        preload(font);
 
         return Optional.ofNullable(LOADED.get(font));
     }
 
     static Optional<ImFont> minecraft() {
-        if (!minecraftWanted) {
-            minecraftWanted = true;
-            outdated = true;
-        }
+        preloadMinecraft();
 
         return Optional.ofNullable(minecraft);
     }
@@ -174,40 +192,50 @@ public final class ImGuiFontAtlas {
         // Resources are not settled while they reload
         if (Minecraft.getInstance().getOverlay() != null) return;
 
+        List<ImGuiFontImpl> fonts = snapshotFonts();
         Map<ResourceLocation, short[]> fallbacks = snapshotFallbacks();
+        boolean includeMinecraft = minecraftWanted;
 
         if (reloaded) {
             reloaded = false;
             // A rebuild that is already due reads the files anyway
-            if (!outdated) outdated = filesChanged(fallbacks) || glyphsChanged() || cjkChanged();
+            if (!outdated) {
+                outdated = filesChanged(fonts, fallbacks) || glyphsChanged(includeMinecraft) || cjkChanged();
+            }
         }
 
         // Characters are rasterized at the resolution of the framebuffer
         float density = GuiScales.framebufferScale();
 
         // Minecraft's font is copied at a whole number of framebuffer pixels per GUI pixel, which keeps it sharp
-        int scale = minecraftWanted ? Math.max(1, Math.round(GuiScales.guiPixel() * density)) : 0;
+        int scale = includeMinecraft ? Math.max(1, Math.round(GuiScales.guiPixel() * density)) : 0;
 
         if (!outdated && density == builtDensity && scale == builtScale) return;
 
         outdated = false;
+        // Re-snapshot after clearing outdated so concurrent preload/addFallback calls are never missed
+        fonts = snapshotFonts();
+        fallbacks = snapshotFallbacks();
+        includeMinecraft = minecraftWanted;
+        scale = includeMinecraft ? Math.max(1, Math.round(GuiScales.guiPixel() * density)) : 0;
         builtDensity = density;
         builtScale = scale;
-        build(gpu, density, fallbacks);
+        build(gpu, density, fonts, fallbacks, includeMinecraft);
     }
 
-    private static void build(GpuBackend gpu, float density, Map<ResourceLocation, short[]> fallbacks) {
+    private static void build(GpuBackend gpu, float density, List<ImGuiFontImpl> fonts,
+            Map<ResourceLocation, short[]> fallbacks, boolean includeMinecraft) {
         FILES.clear();
-        FILES.putAll(readFiles(fallbacks));
+        FILES.putAll(readFiles(fonts, fallbacks));
 
         ImFontAtlas atlas = ImGui.getIO().getFonts();
         cjkCharacters = readCjkCharacters(atlas);
 
-        if (fill(gpu, atlas, density, fallbacks, true)) return;
+        if (fill(gpu, atlas, density, fonts, fallbacks, includeMinecraft, true)) return;
 
         LOGGER.warn("The fonts do not fit into a texture, so Chinese, Japanese and Korean are left out");
 
-        if (fill(gpu, atlas, density, fallbacks, false)) return;
+        if (fill(gpu, atlas, density, fonts, fallbacks, includeMinecraft, false)) return;
 
         LOGGER.error("The fonts do not fit into a texture, so only Dear ImGui's default font is available");
         clear(atlas);
@@ -224,8 +252,8 @@ public final class ImGuiFontAtlas {
     }
 
     // False if the graphics card refused the texture
-    private static boolean fill(GpuBackend gpu, ImFontAtlas atlas, float density,
-            Map<ResourceLocation, short[]> fallbacks, boolean withCjk) {
+    private static boolean fill(GpuBackend gpu, ImFontAtlas atlas, float density, List<ImGuiFontImpl> fonts,
+            Map<ResourceLocation, short[]> fallbacks, boolean includeMinecraft, boolean withCjk) {
         clear(atlas);
         // The first font is the one used when none is pushed
         addBase(atlas, DEFAULT_FONT_SIZE, density);
@@ -242,7 +270,7 @@ public final class ImGuiFontAtlas {
             atlas.setTexDesiredWidth(LARGE_ATLAS_WIDTH);
         }
 
-        for (ImGuiFontImpl font : FONTS) {
+        for (ImGuiFontImpl font : fonts) {
             byte[] data = FILES.get(font.file());
 
             if (data == null) continue;
@@ -251,7 +279,7 @@ public final class ImGuiFontAtlas {
             addFallbacks(atlas, fallbacks, font.size(), density);
         }
 
-        if (minecraftWanted) addMinecraft(gpu, atlas, fallbacks, density);
+        if (includeMinecraft) addMinecraft(gpu, atlas, fallbacks, density);
 
         return upload(gpu, atlas);
     }
@@ -386,8 +414,8 @@ public final class ImGuiFontAtlas {
         return Arrays.copyOf(ranges, length + 1);
     }
 
-    private static boolean glyphsChanged() {
-        return minecraftWanted && !MinecraftGlyphs.read().equals(GLYPHS);
+    private static boolean glyphsChanged(boolean includeMinecraft) {
+        return includeMinecraft && !MinecraftGlyphs.read().equals(GLYPHS);
     }
 
     private static void addFallbacks(ImFontAtlas atlas, Map<ResourceLocation, short[]> fallbacks, float size,
@@ -427,21 +455,22 @@ public final class ImGuiFontAtlas {
         return gpu.uploadOpacityFonts(atlas, pixels, width.get(), height.get());
     }
 
-    private static boolean filesChanged(Map<ResourceLocation, short[]> fallbacks) {
-        Map<ResourceLocation, byte[]> current = readFiles(fallbacks);
+    private static boolean filesChanged(List<ImGuiFontImpl> fonts, Map<ResourceLocation, short[]> fallbacks) {
+        Map<ResourceLocation, byte[]> current = readFiles(fonts, fallbacks);
 
         if (!current.keySet().equals(FILES.keySet())) return true;
 
         return current.entrySet().stream().anyMatch(file -> !Arrays.equals(file.getValue(), FILES.get(file.getKey())));
     }
 
-    private static Map<ResourceLocation, byte[]> readFiles(Map<ResourceLocation, short[]> fallbacks) {
+    private static Map<ResourceLocation, byte[]> readFiles(List<ImGuiFontImpl> fonts,
+            Map<ResourceLocation, short[]> fallbacks) {
         // Several sizes often share a file, which is read, and complained about, once
         Set<ResourceLocation> wanted = new LinkedHashSet<>(fallbacks.keySet());
         wanted.add(DEFAULT_FONT);
         wanted.add(HEBREW_FONT);
         wanted.add(CJK_FONT);
-        FONTS.forEach(font -> wanted.add(font.file()));
+        fonts.forEach(font -> wanted.add(font.file()));
 
         Map<ResourceLocation, byte[]> files = new HashMap<>();
         wanted.forEach(file -> read(file).ifPresent(data -> files.put(file, data)));

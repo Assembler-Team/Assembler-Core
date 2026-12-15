@@ -9,6 +9,7 @@ import com.macuguita.mod_assembler.client.impl.texture.ImGuiTextureImpl;
 import com.macuguita.mod_assembler.client.impl.texture.MinecraftTextures;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Contract;
 
 /**
  * Draws Minecraft textures with Dear ImGui. Resource packs apply to them as they do to the game.
@@ -35,6 +36,7 @@ public final class ImGuiTextures {
      * @return the texture
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract("_ -> new")
     public static ImGuiTexture of(ResourceLocation location) {
         return region(location, 0.0F, 0.0F, 1.0F, 1.0F);
     }
@@ -51,6 +53,7 @@ public final class ImGuiTextures {
      * @return the part of the texture
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract("_, _, _, _, _ -> new")
     public static ImGuiTexture region(ResourceLocation location, float u0, float v0, float u1, float v1) {
         Objects.requireNonNull(location, "location");
         ImGuiBackend.requireFrame();
@@ -65,6 +68,7 @@ public final class ImGuiTextures {
      * @return the sprite's part of its atlas
      * @throws IllegalStateException if called outside an ImGui frame
      */
+    @Contract("_ -> new")
     public static ImGuiTexture of(TextureAtlasSprite sprite) {
         Objects.requireNonNull(sprite, "sprite");
 

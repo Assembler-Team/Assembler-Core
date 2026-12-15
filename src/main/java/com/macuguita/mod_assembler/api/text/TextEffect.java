@@ -8,6 +8,7 @@ import com.macuguita.mod_assembler.impl.text.effect.TextEffectImpl;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
 
 /**
  * A shader effect on text drawn by Minecraft, carried by the {@link Style} of a component. It shows wherever Minecraft
@@ -47,6 +48,7 @@ public interface TextEffect {
      * @param id the effect, read from {@code assets/<namespace>/text_effects/<path>.glsl}
      * @return the effect
      */
+    @Contract(value = "_ -> new", pure = true)
     static TextEffect of(ResourceLocation id) {
         Objects.requireNonNull(id, "id");
 
@@ -59,6 +61,7 @@ public interface TextEffect {
      * @param style the style
      * @param effects the effects, in the order they run; none removes them
      */
+    @Contract(pure = true)
     static Style apply(Style style, TextEffect... effects) {
         Objects.requireNonNull(style, "style");
 
@@ -70,6 +73,7 @@ public interface TextEffect {
      *
      * @param style the style
      */
+    @Contract(pure = true)
     static List<TextEffect> effectsOf(Style style) {
         Objects.requireNonNull(style, "style");
 
@@ -79,5 +83,6 @@ public interface TextEffect {
     /**
      * {@return the effect that was referred to}
      */
+    @Contract(pure = true)
     ResourceLocation id();
 }

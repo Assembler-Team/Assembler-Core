@@ -17,6 +17,11 @@ public record ImGuiFontImpl(ResourceLocation file, float size) implements ImGuiF
     }
 
     @Override
+    public void preload() {
+        ImGuiFontAtlas.preload(this);
+    }
+
+    @Override
     public void push() {
         ImGui.pushFont(imFont());
     }

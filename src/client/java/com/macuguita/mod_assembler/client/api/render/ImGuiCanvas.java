@@ -9,6 +9,7 @@ import com.macuguita.mod_assembler.client.impl.render.GuiCanvas;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import net.minecraft.client.gui.GuiGraphics;
+import org.jetbrains.annotations.Contract;
 
 /**
  * Shows in Dear ImGui whatever you draw the way Minecraft's screens draw, such as a model that another mod renders into
@@ -60,6 +61,7 @@ public final class ImGuiCanvas {
      * @throws IllegalArgumentException if {@code width} or {@code height} is not finite and positive
      * @throws IllegalStateException    if called outside an ImGui frame
      */
+    @Contract(mutates = "param1")
     public static void draw(ImDrawList drawList, float x, float y, float width, float height, Painter painter) {
         Objects.requireNonNull(drawList, "drawList");
         requireArea(width, height, painter);
