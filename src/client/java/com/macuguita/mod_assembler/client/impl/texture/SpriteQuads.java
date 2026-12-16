@@ -8,9 +8,11 @@ import org.jetbrains.annotations.ApiStatus;
  * area being drawn; sources are in pixels of the sprite's designed size.
  */
 @ApiStatus.Internal
-record SpriteQuads(ImDrawList drawList, GuiSprites.Sprite sprite, float x, float y, float pixel, int tint) {
-    // Past this many rectangles, repeating a tiny pattern costs more than it shows
-    private static final int MAX_TILES = 4096;
+record SpriteQuads(ImDrawList drawList, GuiSprites.Sprite sprite, float x, float y, float pixel, int tint,
+        float[] cutouts) {
+    // Past this many rectangles, repeating a tiny pattern costs more than it shows. Enough for tiles of 8
+    // screen pixels over a 4K screen.
+    private static final int MAX_TILES = 1 << 18;
     // Keeps rounding errors from adding a sliver of a repetition
     private static final float TOLERANCE = 0.001F;
 
@@ -21,9 +23,38 @@ record SpriteQuads(ImDrawList drawList, GuiSprites.Sprite sprite, float x, float
             return;
         }
 
-        drawList.addImage(sprite.textureId(), x + left * pixel, y + top * pixel, x + (left + width) * pixel,
-                y + (top + height) * pixel, u(sourceX / spriteWidth), v(sourceY / spriteHeight),
-                u((sourceX + sourceWidth) / spriteWidth), v((sourceY + sourceHeight) / spriteHeight), tint);
+        cut(0, x + left * pixel, y + top * pixel, x + (left + width) * pixel, y + (top + height) * pixel,
+                u(sourceX / spriteWidth), v(sourceY / spriteHeight), u((sourceX + sourceWidth) / spriteWidth),
+                v((sourceY + sourceHeight) / spriteHeight));
+    }
+
+    // Adds a quad in screen coordinates without the cutouts from the given index on, splitting it around the first
+    // one it overlaps
+    private void cut(int from, float minX, float minY, float maxX, float maxY, float u0, float v0, float u1,
+            float v1) {
+        if (!(maxX > minX && maxY > minY)) return;
+
+        for (int i = from; i < cutouts.length; i += 4) {
+            if (cutouts[i] >= maxX || cutouts[i + 2] <= minX || cutouts[i + 1] >= maxY || cutouts[i + 3] <= minY) {
+                continue;
+            }
+
+            float perX = (u1 - u0) / (maxX - minX);
+            float perY = (v1 - v0) / (maxY - minY);
+            float top = Math.max(minY, cutouts[i + 1]);
+            float bottom = Math.min(maxY, cutouts[i + 3]);
+            float left = Math.min(maxX, cutouts[i]);
+            float right = Math.max(minX, cutouts[i + 2]);
+            float vTop = v0 + (top - minY) * perY;
+            float vBottom = v0 + (bottom - minY) * perY;
+            cut(i + 4, minX, minY, maxX, top, u0, v0, u1, vTop);
+            cut(i + 4, minX, bottom, maxX, maxY, u0, vBottom, u1, v1);
+            cut(i + 4, minX, top, left, bottom, u0, vTop, u0 + (left - minX) * perX, vBottom);
+            cut(i + 4, right, top, maxX, bottom, u0 + (right - minX) * perX, vTop, u1, vBottom);
+            return;
+        }
+
+        drawList.addImage(sprite.textureId(), minX, minY, maxX, maxY, u0, v0, u1, v1, tint);
     }
 
     // Repeats the source over the area, cutting off the last repetition

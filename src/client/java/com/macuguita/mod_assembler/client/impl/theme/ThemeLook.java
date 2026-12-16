@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.macuguita.mod_assembler.client.impl.widget.Skin;
+import imgui.ImGui;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import org.jetbrains.annotations.ApiStatus;
@@ -33,6 +34,12 @@ public record ThemeLook(Map<ResourceLocation, ResourceLocation> sprites, Map<Res
     public static final ResourceLocation ANY_WIDGET = Skin.sprite("any_widget");
 
     private static final Deque<ThemeLook> PUSHED = new ArrayDeque<>();
+
+    // The window padding of each pushed theme, kept for popups opened where a window has changed it
+    private static final Deque<Padding> PADDINGS = new ArrayDeque<>();
+
+    /** A window padding in ImGui coordinates. */
+    public record Padding(float x, float y) {}
 
     /**
      * Two colors as {@code 0xRRGGBB}: of text and disabled text on a button, of text and popups on a panel, of text and
@@ -68,16 +75,24 @@ public record ThemeLook(Map<ResourceLocation, ResourceLocation> sprites, Map<Res
         return own != null ? own : sounds.getOrDefault(ANY_WIDGET, Optional.empty());
     }
 
+    // The window padding the innermost theme was pushed with. Empty outside of any theme.
+    public static Optional<Padding> windowPadding() {
+        return Optional.ofNullable(PADDINGS.peek());
+    }
+
     public static void resetFrame() {
         PUSHED.clear();
+        PADDINGS.clear();
     }
 
     static void push(ThemeLook look) {
         PUSHED.push(look);
+        PADDINGS.push(new Padding(ImGui.getStyle().getWindowPaddingX(), ImGui.getStyle().getWindowPaddingY()));
     }
 
     static void pop() {
         PUSHED.poll();
+        PADDINGS.poll();
     }
 
     // This look with another on top of it

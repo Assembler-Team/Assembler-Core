@@ -1,9 +1,13 @@
 package com.macuguita.mod_assembler.client.impl.widget;
 
+import java.util.Optional;
+
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.Tints;
+import com.macuguita.mod_assembler.client.impl.theme.ThemeLook;
 import imgui.ImGui;
 import imgui.flag.ImGuiCol;
+import imgui.flag.ImGuiStyleVar;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -32,7 +36,12 @@ public final class Tooltips {
             darkTooltipDepth++;
         }
 
+        // A window without padding, such as a toolbar, would otherwise pass that on, cutting the text off
+        Optional<ThemeLook.Padding> padding = ThemeLook.windowPadding();
+        padding.ifPresent(value -> ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding, value.x(), value.y()));
         ImGui.beginTooltip();
+        // The tooltip has taken it, so it can be undone right away
+        if (padding.isPresent()) ImGui.popStyleVar();
     }
 
     public static void end() {

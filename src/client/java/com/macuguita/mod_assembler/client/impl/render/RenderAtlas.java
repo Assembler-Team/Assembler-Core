@@ -100,6 +100,15 @@ public final class RenderAtlas {
 
     public record Slot(int x, int y, int width, int height, Painter painter) {}
 
+    // The whole atlas, for debugging. Empty until something was rendered into it.
+    public static Optional<ImGuiTexture> texture() {
+        return straight == null ? Optional.empty() : Optional.of(textureOf(new Slot(0, 0, size, size, canvas -> {})));
+    }
+
+    public static int size() {
+        return size;
+    }
+
     public static void beginFrame() {
         if (overflowed && size < MAX_SIZE) grow();
 

@@ -1,4 +1,16 @@
 # Changelog
 
+## 0.1.3
+- Add `ImGuiSprite#withCroppedBorders` and `ImGuiSprite#withCutouts`
+- Add `ImGuiDebug#atlases` to look at the render atlas and the text cache
+- Fix tiled sprites being stretched once they needed more than 4096 tiles
+- Fix tooltips losing their padding when opened from a window without any
+
+## 0.1.2
+- Fix an erroneous annotation
+
+## 0.1.1
+- Add contracts to the api
+
 ## 0.1.0
 - Initial release

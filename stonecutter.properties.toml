@@ -2,7 +2,7 @@
 mod.id = "mod_assembler"
 mod.name = "Mod Assembler"
 mod.group = "com.macuguita"
-mod.version = "0.1.2"
+mod.version = "0.1.3"
 mod.description = "Rendering backend for the Assembler mods."
 mod.license = "EUPL-1.2"
 

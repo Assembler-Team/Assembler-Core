@@ -17,44 +17,72 @@ import org.jspecify.annotations.Nullable;
 
 @ApiStatus.Internal
 public record ImGuiSpriteImpl(ResourceLocation location, Source source, @Nullable ImGuiTexture textureOverride,
-        @Nullable Float pixelSize, int color, float alpha) implements ImGuiSprite {
+        @Nullable Float pixelSize, int color, float alpha, BorderFit borderFit, float[] cutouts) implements ImGuiSprite {
     public enum Source {
         GUI_SPRITE,
         TEXTURE
     }
 
+    // What happens to the borders of a nine slice drawn smaller than them
+    public enum BorderFit {
+        HALVE,
+        CROP
+    }
+
+    private static final float[] NO_CUTOUTS = {};
+
     public static ImGuiSprite of(ResourceLocation sprite) {
-        return new ImGuiSpriteImpl(sprite, Source.GUI_SPRITE, null, null, Tints.WHITE, 1.0F);
+        return new ImGuiSpriteImpl(sprite, Source.GUI_SPRITE, null, null, Tints.WHITE, 1.0F,
+                BorderFit.HALVE, NO_CUTOUTS);
     }
 
     public static ImGuiSprite ofTexture(ResourceLocation texture) {
-        return new ImGuiSpriteImpl(texture, Source.TEXTURE, null, null, Tints.WHITE, 1.0F);
+        return new ImGuiSpriteImpl(texture, Source.TEXTURE, null, null, Tints.WHITE, 1.0F,
+                BorderFit.HALVE, NO_CUTOUTS);
     }
 
     @Override
     public ImGuiSprite withTexture(ImGuiTexture texture) {
         Objects.requireNonNull(texture, "texture");
 
-        return new ImGuiSpriteImpl(location, source, texture, pixelSize, color, alpha);
+        return new ImGuiSpriteImpl(location, source, texture, pixelSize, color, alpha, borderFit, cutouts);
     }
 
     @Override
     public ImGuiSprite withPixelSize(float size) {
         Checks.requirePositive(size, "Pixel size");
 
-        return new ImGuiSpriteImpl(location, source, textureOverride, size, color, alpha);
+        return new ImGuiSpriteImpl(location, source, textureOverride, size, color, alpha, borderFit, cutouts);
     }
 
     @Override
     public ImGuiSprite withColor(int rgb) {
-        return new ImGuiSpriteImpl(location, source, textureOverride, pixelSize, rgb & Tints.WHITE, alpha);
+        return new ImGuiSpriteImpl(location, source, textureOverride, pixelSize, rgb & Tints.WHITE, alpha, borderFit,
+                cutouts);
     }
 
     @Override
     public ImGuiSprite withAlpha(float alpha) {
         Checks.requireOpacity(alpha);
 
-        return new ImGuiSpriteImpl(location, source, textureOverride, pixelSize, color, alpha);
+        return new ImGuiSpriteImpl(location, source, textureOverride, pixelSize, color, alpha, borderFit, cutouts);
+    }
+
+    @Override
+    public ImGuiSprite withCroppedBorders() {
+        return new ImGuiSpriteImpl(location, source, textureOverride, pixelSize, color, alpha, BorderFit.CROP, cutouts);
+    }
+
+    @Override
+    public ImGuiSprite withCutouts(float... rectangles) {
+        Objects.requireNonNull(rectangles, "rectangles");
+
+        if (rectangles.length % 4 != 0) {
+            throw new IllegalArgumentException("Cutouts take four numbers each, but got " + rectangles.length);
+        }
+
+        return new ImGuiSpriteImpl(location, source, textureOverride, pixelSize, color, alpha, borderFit,
+                rectangles.clone());
     }
 
     @Override
@@ -102,14 +130,15 @@ public record ImGuiSpriteImpl(ResourceLocation location, Source source, @Nullabl
 
         if (!(columns > 0.0F && rows > 0.0F)) return;
 
-        SpriteQuads quads = new SpriteQuads(drawList, resolved, drawX, drawY, pixel, Tints.of(color, alpha));
+        SpriteQuads quads = new SpriteQuads(drawList, resolved, drawX, drawY, pixel, Tints.of(color, alpha),
+                cutouts);
         GuiSpriteScaling scaling = resolved.scaling();
 
         if (scaling instanceof GuiSpriteScaling.Tile tile) {
             quads.tiled(0.0F, 0.0F, columns, rows, 0.0F, 0.0F, tile.width(), tile.height(), tile.width(),
                     tile.height());
         } else if (scaling instanceof GuiSpriteScaling.NineSlice nineSlice) {
-            nineSlices(quads, nineSlice, resolved.extras().fixed(), columns, rows);
+            nineSlices(quads, nineSlice, resolved.extras().fixed(), borderFit, columns, rows);
         } else {
             quads.quad(0.0F, 0.0F, columns, rows, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F, 1.0F);
         }
@@ -128,17 +157,17 @@ public record ImGuiSpriteImpl(ResourceLocation location, Source source, @Nullabl
 
     // The rules of Minecraft's own drawing of nine slices, extended with an optional fixed top-left sub-region
     private static void nineSlices(SpriteQuads quads, GuiSpriteScaling.NineSlice nineSlice,
-            SpriteMetadata.Fixed fixed, float width, float height) {
+            SpriteMetadata.Fixed fixed, BorderFit borderFit, float width, float height) {
         int spriteWidth = nineSlice.width();
         int spriteHeight = nineSlice.height();
         int borderLeft = nineSlice.border().left();
         int borderRight = nineSlice.border().right();
         int borderTop = nineSlice.border().top();
         int borderBottom = nineSlice.border().bottom();
-        float left = Math.min(borderLeft, width / 2.0F);
-        float right = Math.min(borderRight, width / 2.0F);
-        float top = Math.min(borderTop, height / 2.0F);
-        float bottom = Math.min(borderBottom, height / 2.0F);
+        float left = nearBorder(borderLeft, borderRight, width, borderFit);
+        float right = nearBorder(borderRight, borderLeft, width, borderFit);
+        float top = nearBorder(borderTop, borderBottom, height, borderFit);
+        float bottom = nearBorder(borderBottom, borderTop, height, borderFit);
         float innerWidth = width - left - right;
         float innerHeight = height - top - bottom;
         float sourceWidth = spriteWidth - left - right;
@@ -206,6 +235,13 @@ public record ImGuiSpriteImpl(ResourceLocation location, Source source, @Nullabl
             quads.tiled(left, top, innerWidth, innerHeight, left, top, sourceWidth, sourceHeight, spriteWidth,
                     spriteHeight);
         }
+    }
+
+    // How much of a border is drawn when the whole sprite is length long, with the other border opposite to it
+    private static float nearBorder(int border, int opposite, float length, BorderFit borderFit) {
+        if (borderFit == BorderFit.HALVE) return Math.min(border, length / 2.0F);
+
+        return border + opposite <= length ? border : length * border / (border + opposite);
     }
 
     private static boolean stretchesInner(GuiSpriteScaling.NineSlice nineSlice) {

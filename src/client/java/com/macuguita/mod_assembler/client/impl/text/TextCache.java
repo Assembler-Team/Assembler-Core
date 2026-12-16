@@ -103,6 +103,18 @@ public final class TextCache {
         full = false;
     }
 
+    // The pages as they are, for debugging
+    public static List<ImGuiTexture> pageTextures() {
+        List<ImGuiTexture> textures = new ArrayList<>(PAGES.size());
+
+        // Rendered textures start at the bottom
+        for (Page page : PAGES) {
+            textures.add(new ImGuiTextureImpl(page.texture.id(), 0.0F, 1.0F, 1.0F, 0.0F));
+        }
+
+        return textures;
+    }
+
     static Optional<ImGuiTexture> request(FormattedCharSequence line, Look look, int width, int height,
             RenderAtlas.Painter painter) {
         if (width > PAGE_SIZE || height > PAGE_SIZE) return RenderAtlas.queue(width, height, painter);

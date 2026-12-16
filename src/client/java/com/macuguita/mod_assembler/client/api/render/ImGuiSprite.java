@@ -118,6 +118,29 @@ public interface ImGuiSprite {
     ImGuiSprite withAlpha(float alpha);
 
     /**
+     * Changes how a nine slice is drawn smaller than its borders. Minecraft, and a sprite to begin with, limits every
+     * border to half of the drawn size, which also shrinks a large border opposite a small one. The copy returned here
+     * keeps both borders as long as they fit, and crops them in proportion only when they do not. Sprites that are not
+     * nine slices are unaffected.
+     *
+     * @return a copy that crops its borders like that
+     */
+    @Contract(value = "-> new", pure = true)
+    ImGuiSprite withCroppedBorders();
+
+    /**
+     * Leaves rectangles of the screen out of the sprite, so whatever was drawn before it shows through them. They are
+     * cut from the sprite's own triangles, not by clipping, and stay where they are however the sprite is placed: a
+     * drop shadow drawn at an offset gets the same holes.
+     *
+     * @param rectangles four numbers for each rectangle: left, top, right and bottom, in screen coordinates. Copied.
+     * @return a copy with those rectangles instead of any earlier ones
+     * @throws IllegalArgumentException if the length is not a multiple of four
+     */
+    @Contract(value = "_ -> new", pure = true)
+    ImGuiSprite withCutouts(float... rectangles);
+
+    /**
      * {@return the natural width of the sprite in sprite pixels, from its scaling metadata or image dimensions}
      *
      * @throws IllegalStateException if called outside an ImGui frame
