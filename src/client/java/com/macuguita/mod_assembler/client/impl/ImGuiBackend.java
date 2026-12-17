@@ -1,5 +1,7 @@
 package com.macuguita.mod_assembler.client.impl;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Optional;
@@ -26,6 +28,8 @@ import com.macuguita.mod_assembler.client.impl.theme.ThemeLook;
 import com.macuguita.mod_assembler.client.impl.widget.PanelWindows;
 import com.macuguita.mod_assembler.client.impl.widget.Tooltips;
 import com.macuguita.mod_assembler.client.impl.window.WindowBackend;
+import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
+import com.mojang.logging.LogUtils;
 import imgui.ImDrawData;
 import imgui.ImGui;
 import imgui.ImGuiIO;
@@ -50,7 +54,7 @@ import dev.yumi.mc.core.api.YumiMods;
  */
 @ApiStatus.Internal
 public final class ImGuiBackend {
-    private static final String INI_FILE = "mod_assembler_imgui.ini";
+    private static final String INI_FILE = ModAssemblerConstants.MOD_ID + "_imgui.ini";
     private static final int HUD_CONFIG_FLAGS = ImGuiConfigFlags.NoMouse | ImGuiConfigFlags.NoMouseCursorChange;
 
     @Nullable
@@ -64,20 +68,26 @@ public final class ImGuiBackend {
 
     private ImGuiBackend() {
         ImGui.createContext();
-        ImGui.getIO().setIniFilename(configDirectory().resolve(INI_FILE).toAbsolutePath().toString());
+        Path folder = gameDirectory().resolve(ModAssemblerConstants.MOD_ID);
+        try {
+            Files.createDirectories(folder);
+        } catch (IOException e) {
+            LogUtils.getLogger().error("Could not create directory {}", folder, e);
+        }
+        ImGui.getIO().setIniFilename(gameDirectory().resolve(ModAssemblerConstants.MOD_ID).resolve(INI_FILE).toAbsolutePath().toString());
         window = WindowBackend.create();
         gpu = GpuBackend.get();
     }
 
-    private static Path configDirectory() {
+    private static Path gameDirectory() {
         //? if >=1.21 {
-        return YumiMods.get().getConfigDirectory();
+        return YumiMods.get().getGameDirectory();
         //?} elif fabric {
         /*// Yumi's foundation library has no build for this version
-        return FabricLoader.getInstance().getConfigDir();
+        return FabricLoader.getInstance().getGameDir();
         *///?} else {
         /*// Yumi's foundation library has no build for this version
-        return FMLPaths.CONFIGDIR.get();
+        return FMLPaths.GAMEDIR.get();
         *///?}
     }
 
