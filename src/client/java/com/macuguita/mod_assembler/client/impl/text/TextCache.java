@@ -7,10 +7,10 @@ import java.util.Map;
 import java.util.Optional;
 
 import com.macuguita.mod_assembler.client.api.render.ImGuiTexture;
-import com.macuguita.mod_assembler.client.impl.render.RenderAtlas;
-import com.macuguita.mod_assembler.client.impl.render.ShelfPacker;
 import com.macuguita.mod_assembler.client.impl.gpu.GpuBackend;
 import com.macuguita.mod_assembler.client.impl.gpu.StraightAlphaTexture;
+import com.macuguita.mod_assembler.client.impl.render.RenderAtlas;
+import com.macuguita.mod_assembler.client.impl.render.ShelfPacker;
 import com.macuguita.mod_assembler.client.impl.texture.ImGuiTextureImpl;
 import com.macuguita.mod_assembler.impl.text.effect.StyleEffects;
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -186,7 +186,7 @@ public final class TextCache {
             return emptied(page, width, height);
         }
 
-        if (oldest != null && oldest.lastUsed < frame) return emptied(oldest, width, height);
+        if (oldest.lastUsed < frame) return emptied(oldest, width, height);
 
         return Optional.empty();
     }

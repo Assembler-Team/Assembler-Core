@@ -1,7 +1,6 @@
 package com.macuguita.mod_assembler.client.impl.widget;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Function;
 
 import com.macuguita.mod_assembler.client.api.render.ImGuiItems;
@@ -100,8 +99,7 @@ public final class TexturedWidgets {
         ImGuiBackend.requireFrame();
 
         float pixel = GuiScales.guiPixel();
-        ImGuiText heading = ImGuiText.of(Component.empty().withStyle(ChatFormatting.BOLD).append(text))
-                .withColor(Skin.textColor());
+        ImGuiText heading = sectionHeading(text);
         float x = ImGui.getCursorScreenPosX();
         float y = ImGui.getCursorScreenPosY();
         float textWidth = heading.width();
@@ -113,12 +111,8 @@ public final class TexturedWidgets {
 
         ImDrawList drawList = ImGui.getWindowDrawList();
         heading.draw(drawList, x, y);
-        float lineLeft = x + textWidth + SECTION_GAP * pixel;
-        float lineTop = y + (float) Math.floor(GLYPH_HEIGHT / 2.0F) * pixel;
-
-        if (lineLeft < x + width) {
-            drawList.addRectFilled(lineLeft, lineTop, x + width, lineTop + pixel, ImGui.getColorU32(ImGuiCol.Text));
-        }
+        drawSectionRule(drawList, x + textWidth + SECTION_GAP * pixel, x + width, y, pixel,
+                ImGui.getColorU32(ImGuiCol.Text));
     }
 
     public static boolean section(Component text, ImBoolean open) {
@@ -127,8 +121,7 @@ public final class TexturedWidgets {
         float pixel = GuiScales.guiPixel();
         float arrowSize = 5.0F * pixel;
         float arrowIndent = arrowSize + SECTION_GAP * pixel;
-        ImGuiText heading = ImGuiText.of(Component.empty().withStyle(ChatFormatting.BOLD).append(text))
-                .withColor(Skin.textColor());
+        ImGuiText heading = sectionHeading(text);
         float x = ImGui.getCursorScreenPosX();
         float y = ImGui.getCursorScreenPosY();
         float textWidth = heading.width();
@@ -149,26 +142,34 @@ public final class TexturedWidgets {
         float alpha = off ? DISABLED_OPACITY : 1.0F;
         int color = ImGui.getColorU32(ImGuiCol.Text, alpha);
         float centerY = y + GLYPH_HEIGHT * pixel / 2.0F;
+        float half = arrowSize / 2.0F;
 
         if (open.get()) {
-            float half = arrowSize / 2.0F;
             drawList.addTriangleFilled(x, centerY - half * 0.5F, x + arrowSize, centerY - half * 0.5F,
                     x + half, centerY + half * 0.7F, color);
         } else {
-            float half = arrowSize / 2.0F;
             drawList.addTriangleFilled(x + half * 0.3F, centerY - half, x + arrowSize, centerY,
                     x + half * 0.3F, centerY + half, color);
         }
 
         heading.withAlpha(alpha).draw(drawList, x + arrowIndent, y);
-        float lineLeft = x + arrowIndent + textWidth + SECTION_GAP * pixel;
-        float lineTop = y + (float) Math.floor(GLYPH_HEIGHT / 2.0F) * pixel;
-
-        if (lineLeft < x + width) {
-            drawList.addRectFilled(lineLeft, lineTop, x + width, lineTop + pixel, color);
-        }
+        drawSectionRule(drawList, x + arrowIndent + textWidth + SECTION_GAP * pixel, x + width, y, pixel, color);
 
         return open.get();
+    }
+
+    private static ImGuiText sectionHeading(Component text) {
+        return ImGuiText.of(Component.empty().withStyle(ChatFormatting.BOLD).append(text))
+                .withColor(Skin.textColor());
+    }
+
+    private static void drawSectionRule(ImDrawList drawList, float lineLeft, float lineRight, float y, float pixel,
+            int color) {
+        float lineTop = y + (float) Math.floor(GLYPH_HEIGHT / 2.0F) * pixel;
+
+        if (lineLeft < lineRight) {
+            drawList.addRectFilled(lineLeft, lineTop, lineRight, lineTop + pixel, color);
+        }
     }
 
     public static void separator() {
@@ -199,11 +200,19 @@ public final class TexturedWidgets {
         if (clicked) ClickSounds.play(style.normalSprite());
 
         if (ImGui.isItemVisible()) {
-            ResourceLocation background =
-                    off ? style.disabledSprite() : hovered ? style.highlightedSprite() : style.normalSprite();
-            ThemeLook.Inks inks = ThemeLook.inks(style.normalSprite());
+            ResourceLocation background;
+
+            if (off) {
+                background = style.disabledSprite();
+            } else if (hovered) {
+                background = style.highlightedSprite();
+            } else {
+                background = style.normalSprite();
+            }
+
             // Styles of one's own color the picture like the library's icon buttons
-            if (inks == null) inks = ThemeLook.defaultInks(ImGuiButtonStyle.ICON.normalSprite());
+            ThemeLook.Inks inks = ThemeLook.inks(style.normalSprite())
+                    .orElseGet(() -> ThemeLook.defaultInks(ImGuiButtonStyle.ICON.normalSprite()));
 
             ImDrawList drawList = ImGui.getWindowDrawList();
             themed(background).draw(drawList, x, y, size, size);
@@ -309,10 +318,12 @@ public final class TexturedWidgets {
         }
 
         pushFieldStyle(FIELD_INSET * pixel, paddingY);
-        boolean changed = ImGui.inputTextWithHint(label, hint, value);
-        popFieldStyle();
 
-        return changed;
+        try {
+            return ImGui.inputTextWithHint(label, hint, value);
+        } finally {
+            popFieldStyle();
+        }
     }
 
     public static boolean textArea(String id, ImString value, float width, float height) {
@@ -331,10 +342,12 @@ public final class TexturedWidgets {
         }
 
         pushFieldStyle(FIELD_INSET * pixel, FIELD_INSET * pixel);
-        boolean changed = ImGui.inputTextMultiline(label, value, width, height);
-        popFieldStyle();
 
-        return changed;
+        try {
+            return ImGui.inputTextMultiline(label, value, width, height);
+        } finally {
+            popFieldStyle();
+        }
     }
 
     // Only the text and the cursor are ImGui's, over the textured frame
@@ -343,7 +356,8 @@ public final class TexturedWidgets {
         ImGui.pushStyleColor(ImGuiCol.FrameBgHovered, 0);
         ImGui.pushStyleColor(ImGuiCol.FrameBgActive, 0);
         ImGui.pushStyleColor(ImGuiCol.ScrollbarBg, 0);
-        ThemeLook.Inks inks = Objects.requireNonNull(ThemeLook.inks(TEXT_FIELD), "text field colors");
+        ThemeLook.Inks inks = ThemeLook.inks(TEXT_FIELD)
+                .orElseThrow(() -> new IllegalStateException("Missing text field colors"));
         ImGui.pushStyleColor(ImGuiCol.Text, Tints.of(inks.first(), 1.0F));
         ImGui.pushStyleColor(ImGuiCol.TextDisabled, Tints.of(inks.second(), 1.0F));
         ImGui.pushStyleVar(ImGuiStyleVar.FrameBorderSize, 0.0F);

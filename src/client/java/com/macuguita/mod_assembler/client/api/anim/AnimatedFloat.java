@@ -60,9 +60,7 @@ public final class AnimatedFloat {
      */
     @Contract(value = "_ -> this", mutates = "this")
     public AnimatedFloat withSnap(float threshold) {
-        Checks.requireFinite(threshold, "Snap threshold");
-
-        if (threshold < 0.0F) throw new IllegalArgumentException("Snap threshold must not be negative, was " + threshold);
+        Checks.requireNonNegative(threshold, "Snap threshold");
 
         snap = threshold;
         return this;
@@ -227,11 +225,7 @@ public final class AnimatedFloat {
     }
 
     private static float clampedDelta(float deltaSeconds) {
-        Checks.requireFinite(deltaSeconds, "Delta seconds");
-
-        if (deltaSeconds < 0.0F) {
-            throw new IllegalArgumentException("Delta seconds must not be negative, was " + deltaSeconds);
-        }
+        Checks.requireNonNegative(deltaSeconds, "Delta seconds");
 
         return Math.min(MAX_STEP_SECONDS, deltaSeconds);
     }

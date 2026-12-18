@@ -9,12 +9,12 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+import com.macuguita.mod_assembler.client.api.theme.ImGuiTheme;
 import com.macuguita.mod_assembler.client.impl.widget.Skin;
 import imgui.ImGui;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import org.jetbrains.annotations.ApiStatus;
-import org.jspecify.annotations.Nullable;
 
 /**
  * What the pushed themes change about the textured widgets. Everything is looked up by the sprite the widget would use
@@ -57,9 +57,27 @@ public record ThemeLook(Map<ResourceLocation, ResourceLocation> sprites, Map<Res
         return current().sprites.getOrDefault(original, original);
     }
 
-    @Nullable
-    public static Inks inks(ResourceLocation original) {
-        return current().inks.get(original);
+    public static Optional<Inks> inks(ResourceLocation original) {
+        return Optional.ofNullable(current().inks.get(original));
+    }
+
+    // The look that pushing theme always ends up with, or empty while BuiltinThemes is initializing or for custom types
+    @SuppressWarnings("OptionalOfNullableMisuse")
+    static Optional<ThemeLook> fixedLook(ImGuiTheme theme) {
+        if (theme instanceof RootTheme || theme instanceof DearImGuiTheme) {
+            // DEFAULT_LOOK is briefly null while BuiltinThemes is initializing it
+            return Optional.ofNullable(BuiltinThemes.DEFAULT_LOOK);
+        }
+
+        if (theme instanceof CustomTheme custom) {
+            return Optional.ofNullable(custom.resolvedLook());
+        }
+
+        if (theme instanceof FontTheme font) {
+            return fixedLook(font.theme());
+        }
+
+        return Optional.empty();
     }
 
     // The colors that go with a sprite of the library under no theme in particular

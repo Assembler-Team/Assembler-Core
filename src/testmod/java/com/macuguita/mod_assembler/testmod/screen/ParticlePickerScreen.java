@@ -55,7 +55,11 @@ public final class ParticlePickerScreen extends ImGuiScreen {
         this.onPick = onPick;
 
         for (ParticleType<?> type : BuiltInRegistries.PARTICLE_TYPE) {
-            if (type instanceof SimpleParticleType) all.add(BuiltInRegistries.PARTICLE_TYPE.getKey(type));
+            if (type instanceof SimpleParticleType) {
+                ResourceLocation key = BuiltInRegistries.PARTICLE_TYPE.getKey(type);
+
+                if (key != null) all.add(key);
+            }
         }
 
         all.sort(Comparator.comparing(Object::toString));

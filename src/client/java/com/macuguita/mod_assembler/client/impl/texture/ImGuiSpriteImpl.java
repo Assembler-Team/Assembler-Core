@@ -81,8 +81,13 @@ public record ImGuiSpriteImpl(ResourceLocation location, Source source, @Nullabl
             throw new IllegalArgumentException("Cutouts take four numbers each, but got " + rectangles.length);
         }
 
-        return new ImGuiSpriteImpl(location, source, textureOverride, pixelSize, color, alpha, borderFit,
-                rectangles.clone());
+        for (float coordinate : rectangles) {
+            Checks.requireFinite(coordinate, "Cutout coordinate");
+        }
+
+        float[] copy = rectangles.length == 0 ? NO_CUTOUTS : rectangles.clone();
+
+        return new ImGuiSpriteImpl(location, source, textureOverride, pixelSize, color, alpha, borderFit, copy);
     }
 
     @Override
@@ -245,7 +250,7 @@ public record ImGuiSpriteImpl(ResourceLocation location, Source source, @Nullabl
     }
 
     private static boolean stretchesInner(GuiSpriteScaling.NineSlice nineSlice) {
-        //? if >=1.20.2 && <1.21.2 {
+        //? if >=1.20.2 <1.21.2 {
         return false;
         //?} else {
         /*return nineSlice.stretchInner();

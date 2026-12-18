@@ -135,7 +135,7 @@ public interface ImGuiSprite {
      *
      * @param rectangles four numbers for each rectangle: left, top, right and bottom, in screen coordinates. Copied.
      * @return a copy with those rectangles instead of any earlier ones
-     * @throws IllegalArgumentException if the length is not a multiple of four
+     * @throws IllegalArgumentException if the length is not a multiple of four or a coordinate is not finite
      */
     @Contract(value = "_ -> new", pure = true)
     ImGuiSprite withCutouts(float... rectangles);

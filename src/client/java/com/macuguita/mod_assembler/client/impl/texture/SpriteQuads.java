@@ -35,16 +35,22 @@ record SpriteQuads(ImDrawList drawList, GuiSprites.Sprite sprite, float x, float
         if (!(maxX > minX && maxY > minY)) return;
 
         for (int i = from; i < cutouts.length; i += 4) {
-            if (cutouts[i] >= maxX || cutouts[i + 2] <= minX || cutouts[i + 1] >= maxY || cutouts[i + 3] <= minY) {
+            float cutLeft = cutouts[i];
+            float cutTop = cutouts[i + 1];
+            float cutRight = cutouts[i + 2];
+            float cutBottom = cutouts[i + 3];
+
+            if (cutLeft >= cutRight || cutTop >= cutBottom
+                    || cutLeft >= maxX || cutRight <= minX || cutTop >= maxY || cutBottom <= minY) {
                 continue;
             }
 
             float perX = (u1 - u0) / (maxX - minX);
             float perY = (v1 - v0) / (maxY - minY);
-            float top = Math.max(minY, cutouts[i + 1]);
-            float bottom = Math.min(maxY, cutouts[i + 3]);
-            float left = Math.min(maxX, cutouts[i]);
-            float right = Math.max(minX, cutouts[i + 2]);
+            float top = Math.max(minY, cutTop);
+            float bottom = Math.min(maxY, cutBottom);
+            float left = Math.min(maxX, cutLeft);
+            float right = Math.max(minX, cutRight);
             float vTop = v0 + (top - minY) * perY;
             float vBottom = v0 + (bottom - minY) * perY;
             cut(i + 4, minX, minY, maxX, top, u0, v0, u1, vTop);

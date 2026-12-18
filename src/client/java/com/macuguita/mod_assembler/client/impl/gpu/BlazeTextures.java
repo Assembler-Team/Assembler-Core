@@ -1,8 +1,10 @@
 package com.macuguita.mod_assembler.client.impl.gpu;
 
 //? if >=26.4 {
-/*import com.mojang.blaze3d.textures.GpuTextureView;
+/*import java.util.Optional;
+
 import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.blaze3d.textures.GpuTextureView;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
@@ -17,7 +19,7 @@ import org.jspecify.annotations.Nullable;
  ^/
 @ApiStatus.Internal
 final class BlazeTextures {
-    private final Long2ObjectMap<Texture> textures = new Long2ObjectOpenHashMap<>();
+    private final Long2ObjectMap<@Nullable Texture> textures = new Long2ObjectOpenHashMap<>();
     private final Reference2LongMap<GpuTextureView> numbers = new Reference2LongOpenHashMap<>();
     // Zero is what Dear ImGui takes for no texture
     private long next = 1L;
@@ -41,16 +43,15 @@ final class BlazeTextures {
         return number;
     }
 
-    @Nullable
-    Texture get(long number) {
+    Optional<Texture> get(long number) {
         Texture texture = textures.get(number);
 
-        return texture == null || texture.view().isClosed() ? null : texture;
+        return texture == null || texture.view().isClosed() ? Optional.empty() : Optional.of(texture);
     }
 
     // Resource reloads close textures without telling
     void forgetClosed() {
-        textures.values().removeIf(texture -> texture.view().isClosed());
+        textures.values().removeIf(texture -> texture == null || texture.view().isClosed());
         numbers.keySet().removeIf(GpuTextureView::isClosed);
     }
 

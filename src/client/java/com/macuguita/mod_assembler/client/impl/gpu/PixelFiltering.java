@@ -1,6 +1,6 @@
 package com.macuguita.mod_assembler.client.impl.gpu;
 
-//? if >=26.1 && <26.4 {
+//? if >=26.1 <26.4 {
 /*import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;

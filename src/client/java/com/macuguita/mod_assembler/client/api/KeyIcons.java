@@ -4,6 +4,7 @@ import java.util.Locale;
 import java.util.Objects;
 
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
+import com.macuguita.mod_assembler.client.impl.Tints;
 import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
@@ -59,6 +60,8 @@ public final class KeyIcons {
     // How far the label is from the left edge of its cap
     private static final int PADDING = 4;
     private static final int NARROWEST_LABEL = 5;
+    // Combined width of the left and right cap end pieces
+    private static final int CAP_ENDS_WIDTH = 6;
 
     private static final boolean MAC = System.getProperty("os.name", "").startsWith("Mac");
 
@@ -71,7 +74,7 @@ public final class KeyIcons {
         Style font = Style.EMPTY.withFont(FONT);
         //?}
 
-        return font.withColor(0xFFFFFF)
+        return font.withColor(Tints.WHITE)
                 .withBold(false)
                 .withItalic(false)
                 .withUnderlined(false)
@@ -99,7 +102,7 @@ public final class KeyIcons {
         // Each piece is followed by the space of one unit, which is taken back
         result.append(CAP_LEFT).append(BACK);
 
-        for (int i = 6; i < capWidth; i++) {
+        for (int i = CAP_ENDS_WIDTH; i < capWidth; i++) {
             result.append(CAP_MIDDLE).append(BACK);
         }
 
@@ -157,10 +160,10 @@ public final class KeyIcons {
             case "key.keyboard.page.up" -> of("PgUp");
             case "key.keyboard.page.down" -> of("PgDn");
             case "key.keyboard.caps.lock" -> of("Caps");
-            case "key.keyboard.left" -> of("\u2190");
-            case "key.keyboard.up" -> of("\u2191");
-            case "key.keyboard.right" -> of("\u2192");
-            case "key.keyboard.down" -> of("\u2193");
+            case "key.keyboard.left" -> of("←");
+            case "key.keyboard.up" -> of("↑");
+            case "key.keyboard.right" -> of("→");
+            case "key.keyboard.down" -> of("↓");
             case "key.keyboard.unknown" -> of("?");
             default -> of(shortName(key));
         };

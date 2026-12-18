@@ -3,6 +3,7 @@ package com.macuguita.mod_assembler.client.impl.widget;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
+import java.util.Optional;
 
 import com.macuguita.mod_assembler.client.api.widget.ImGuiPanel;
 import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
@@ -53,7 +54,7 @@ public final class PanelWindows {
         return visible;
     }
 
-    public static void end(ImGuiPanel panel) {
+    public static void end() {
         ImGuiBackend.requireFrame();
 
         ImGui.end();
@@ -77,7 +78,7 @@ public final class PanelWindows {
         return open;
     }
 
-    public static void endModal(ImGuiPanel panel) {
+    public static void endModal() {
         ImGuiBackend.requireFrame();
 
         ImGui.endPopup();
@@ -85,10 +86,11 @@ public final class PanelWindows {
     }
 
     private static void pushColors(ImGuiPanel panel) {
-        ThemeLook.Inks inks = ThemeLook.inks(panel.sprite());
-        int text = inks != null ? inks.first() : panel.textColor();
+        Optional<ThemeLook.Inks> inks = ThemeLook.inks(panel.sprite());
+        int text = inks.map(ThemeLook.Inks::first).orElse(panel.textColor());
+        int popup = inks.map(ThemeLook.Inks::second).orElse(panel.color());
         ImGui.pushStyleColor(ImGuiCol.Text, Tints.of(text, 1.0F));
-        ImGui.pushStyleColor(ImGuiCol.PopupBg, Tints.of(inks != null ? inks.second() : panel.color(), 1.0F));
+        ImGui.pushStyleColor(ImGuiCol.PopupBg, Tints.of(popup, 1.0F));
         Map<Integer, Integer> own = ThemeLook.current().panelColors().getOrDefault(panel.sprite(), Map.of());
         own.forEach((index, rgb) -> ImGui.pushStyleColor(index, Tints.of(rgb, 1.0F)));
         int count = 2 + own.size();

@@ -23,9 +23,8 @@ public final class FontDemoScreen extends ImGuiScreen {
             ResourceLocation.fromNamespaceAndPath("mod_assembler_testmod", "font/fallback.ttf");
     private static final ImGuiFont TEXT = ImGuiFont.of(MAIN, 16.0F);
     private static final ImGuiFont TITLE = ImGuiFont.of(MAIN, 24.0F);
-    private static final String SAMPLE = "Latin: Fa\u00e7ade \u0141\u00f3d\u017a - Greek: "
-            + "\u0393\u03b5\u03b9\u03ac - Cyrillic: \u041f\u0440\u0438\u0432\u0435\u0442 - Chinese: "
-            + "\u4f60\u597d\u4e16\u754c - Japanese: \u3053\u3093\u306b\u3061\u306f";
+    private static final String SAMPLE = "Latin: Façade Łódź - Greek: Γειά - Cyrillic: Привет"
+            + " - Chinese: 你好世界 - Japanese: こんにちは";
     private static final int TEXT_CAPACITY = 512;
     private static final float WINDOW_OFFSET = 40.0F;
     private static final float WIDTH = 560.0F;

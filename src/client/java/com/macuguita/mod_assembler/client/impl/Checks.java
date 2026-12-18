@@ -15,6 +15,12 @@ public final class Checks {
         }
     }
 
+    public static void requireNonNegative(float value, String name) {
+        if (!(Float.isFinite(value) && value >= 0.0F)) {
+            throw new IllegalArgumentException(name + " must be finite and not negative, was " + value);
+        }
+    }
+
     public static void requireFinite(float value, String name) {
         if (!Float.isFinite(value)) {
             throw new IllegalArgumentException(name + " must be finite, was " + value);

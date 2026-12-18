@@ -84,7 +84,7 @@ public final class TextEditor {
     private static final ImGuiSprite TEXT_FIELD = sprite("text_field");
     private static final ImGuiSprite TEXT_FIELD_FOCUSED = sprite("text_field_focused");
 
-    private static WeakReference<TextEditor> focused = new WeakReference<>(null);
+    private static WeakReference<@Nullable TextEditor> focused = new WeakReference<>(null);
 
     private final TextDocument document = new TextDocument();
     private final Map<Character, Runnable> shortcuts = new HashMap<>();
@@ -176,18 +176,18 @@ public final class TextEditor {
         String inner = document.selectedText();
 
         if (inner.length() >= open.length() + close.length() && inner.startsWith(open) && inner.endsWith(close)) {
-            return wrapped(start, end, inner.substring(open.length(), inner.length() - close.length()), 0);
+            return wrapped(start, end, inner.substring(open.length(), inner.length() - close.length()));
         }
 
         if (start >= open.length() && text.startsWith(open, start - open.length()) && text.startsWith(close, end)) {
-            return wrapped(start - open.length(), end + close.length(), inner, 0);
+            return wrapped(start - open.length(), end + close.length(), inner);
         }
 
         return wrapped(start, end, open + inner + close, open.length(), inner.length());
     }
 
-    private boolean wrapped(int start, int end, String replacement, int skipped) {
-        return wrapped(start, end, replacement, skipped, replacement.length());
+    private boolean wrapped(int start, int end, String replacement) {
+        return wrapped(start, end, replacement, 0, replacement.length());
     }
 
     private boolean wrapped(int start, int end, String replacement, int skipped, int selected) {

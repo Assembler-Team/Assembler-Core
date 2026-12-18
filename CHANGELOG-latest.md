@@ -1,4 +1,1 @@
-- Add `ImGuiSprite#withCroppedBorders` and `ImGuiSprite#withCutouts`
-- Add `ImGuiDebug#atlases` to look at the render atlas and the text cache
-- Fix tiled sprites being stretched once they needed more than 4096 tiles
-- Fix tooltips losing their padding when opened from a window without any
+- Cleanup

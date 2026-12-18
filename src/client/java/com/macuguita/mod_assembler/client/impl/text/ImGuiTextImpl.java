@@ -34,7 +34,7 @@ public record ImGuiTextImpl(FormattedText text, int color, float alpha, float sc
     private static final int OPAQUE = 0xFF000000;
 
     public static ImGuiText of(FormattedText text) {
-        return new ImGuiTextImpl(text, 0xFFFFFF, 1.0F, 1.0F, 1.0F, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,
+        return new ImGuiTextImpl(text, Tints.WHITE, 1.0F, 1.0F, 1.0F, Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY,
                 FONT_LINE_HEIGHT, false, false, false);
     }
 

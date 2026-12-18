@@ -8,19 +8,26 @@ import com.macuguita.mod_assembler.client.impl.ImGuiBackend;
 import com.macuguita.mod_assembler.client.impl.Tints;
 import imgui.ImGui;
 import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A theme made with the builder: another theme with colors, style variables and sprites changed.
  */
 @ApiStatus.Internal
-public record CustomTheme(ImGuiTheme base, List<StyleColor> colors, List<StyleValue> values, ThemeLook look)
-        implements ImGuiTheme {
+public record CustomTheme(ImGuiTheme base, List<StyleColor> colors, List<StyleValue> values, ThemeLook look,
+        @Nullable ThemeLook resolvedLook) implements ImGuiTheme {
     public record StyleColor(int index, int rgb, float alpha) {}
 
     /**
      * A style variable. {@code y} is only used by variables of two numbers, and lengths are in GUI units.
      */
     public record StyleValue(int variable, float x, float y, boolean pair, boolean length) {}
+
+    public static CustomTheme of(ImGuiTheme base, List<StyleColor> colors, List<StyleValue> values, ThemeLook look) {
+        ThemeLook resolved = ThemeLook.fixedLook(base).map(baseLook -> baseLook.with(look)).orElse(null);
+
+        return new CustomTheme(base, colors, values, look, resolved);
+    }
 
     @Override
     public void push() {
@@ -42,7 +49,7 @@ public record CustomTheme(ImGuiTheme base, List<StyleColor> colors, List<StyleVa
             }
         }
 
-        ThemeLook.push(ThemeLook.current().with(look));
+        ThemeLook.push(resolvedLook != null ? resolvedLook : ThemeLook.current().with(look));
     }
 
     @Override

@@ -1,7 +1,5 @@
 package com.macuguita.mod_assembler.client.impl.widget;
 
-import java.util.Objects;
-
 import com.macuguita.mod_assembler.client.api.render.ImGuiSprite;
 import com.macuguita.mod_assembler.client.api.render.ImGuiText;
 import com.macuguita.mod_assembler.client.impl.GuiScales;
@@ -29,7 +27,7 @@ public final class Skin {
     private Skin() {}
 
     public static ResourceLocation sprite(String name) {
-        return Objects.requireNonNull(ResourceLocation.tryBuild(ModAssemblerConstants.MOD_ID, name), name);
+        return ResourceLocation.fromNamespaceAndPath(ModAssemblerConstants.MOD_ID, name);
     }
 
     // Whether the widget just submitted is between ImGui's beginDisabled and endDisabled. ImGui only tells this of

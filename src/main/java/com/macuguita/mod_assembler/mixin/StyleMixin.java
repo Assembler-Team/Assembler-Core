@@ -11,6 +11,7 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,6 +26,7 @@ import net.minecraft.resources.ResourceLocation;
 //?}
 
 // Styles are immutable and copied on every change, so each method making a copy has to carry the effects over
+@NullMarked
 @Mixin(Style.class)
 class StyleMixin implements StyleEffects {
     @Shadow @Final @Nullable TextColor color;
@@ -111,8 +113,9 @@ class StyleMixin implements StyleEffects {
     }
 
     @ModifyReturnValue(method = "equals", at = @At("RETURN"))
-    private boolean mod_assembler$compareEffects(boolean equal, @Local(argsOnly = true) Object other) {
-        return equal && (other == this || mod_assembler$effects.equals(((StyleEffects) other).mod_assembler$effects()));
+    private boolean mod_assembler$compareEffects(boolean equal, @Local(argsOnly = true) @Nullable Object other) {
+        return equal && (other == this || other instanceof StyleEffects effects
+                && mod_assembler$effects.equals(effects.mod_assembler$effects()));
     }
 
     @ModifyReturnValue(method = "hashCode", at = @At("RETURN"))

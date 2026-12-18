@@ -100,10 +100,20 @@ public record ImGuiButtonImpl(Component label, @Nullable String id, ResourceLoca
 
         if (!ImGui.isItemVisible()) return clicked;
 
-        ResourceLocation texture = ThemeLook.sprite(off ? disabled : ImGui.isItemHovered() ? highlighted : normal);
-        ThemeLook.Inks inks = ThemeLook.inks(normal);
+        ResourceLocation state;
+
+        if (off) {
+            state = disabled;
+        } else if (ImGui.isItemHovered()) {
+            state = highlighted;
+        } else {
+            state = normal;
+        }
+
+        ResourceLocation texture = ThemeLook.sprite(state);
         // Sprites of one's own have the label colors of an ordinary button
-        if (inks == null) inks = ThemeLook.defaultInks(ImGuiButtonStyle.NORMAL.normalSprite());
+        ThemeLook.Inks inks = ThemeLook.inks(normal)
+                .orElseGet(() -> ThemeLook.defaultInks(ImGuiButtonStyle.NORMAL.normalSprite()));
         ImDrawList drawList = ImGui.getWindowDrawList();
         ImGuiSprite.of(texture).draw(drawList, x, y, buttonWidth, buttonHeight);
         float labelX = x;

@@ -11,6 +11,7 @@ import java.util.Set;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiButtonStyle;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiIcon;
 import com.macuguita.mod_assembler.client.api.widget.ImGuiPanel;
+import com.macuguita.mod_assembler.client.impl.Checks;
 import com.macuguita.mod_assembler.client.impl.Tints;
 import com.macuguita.mod_assembler.client.impl.theme.CustomTheme;
 import com.macuguita.mod_assembler.client.impl.theme.ThemeLook;
@@ -49,9 +50,13 @@ public final class ImGuiThemeBuilder {
     private final Map<Integer, CustomTheme.StyleValue> values = new LinkedHashMap<>();
     private final Map<ResourceLocation, ResourceLocation> sprites = new HashMap<>();
     private final Map<ResourceLocation, ThemeLook.Inks> inks = new HashMap<>();
-
     private final Map<ResourceLocation, Map<Integer, Integer>> panelColors = new HashMap<>();
     private final Map<ResourceLocation, Optional<SoundEvent>> sounds = new HashMap<>();
+
+    private enum Arity {
+        SINGLE,
+        PAIR
+    }
 
     ImGuiThemeBuilder(ImGuiTheme base) {
         this.base = base;
@@ -82,8 +87,7 @@ public final class ImGuiThemeBuilder {
     @Contract(value = "_, _, _ -> this", mutates = "this")
     public ImGuiThemeBuilder color(int imGuiCol, int rgb, float alpha) {
         requireColor(imGuiCol);
-
-        if (!(alpha >= 0.0F && alpha <= 1.0F)) throw new IllegalArgumentException("Opacity out of range: " + alpha);
+        Checks.requireOpacity(alpha);
 
         colors.put(imGuiCol, new CustomTheme.StyleColor(imGuiCol, rgb & Tints.WHITE, alpha));
         return this;
@@ -99,7 +103,7 @@ public final class ImGuiThemeBuilder {
      */
     @Contract(value = "_, _ -> this", mutates = "this")
     public ImGuiThemeBuilder styleVar(int imGuiStyleVar, float value) {
-        return value(imGuiStyleVar, value, 0.0F, false);
+        return value(imGuiStyleVar, value, 0.0F, Arity.SINGLE);
     }
 
     /**
@@ -114,7 +118,7 @@ public final class ImGuiThemeBuilder {
      */
     @Contract(value = "_, _, _ -> this", mutates = "this")
     public ImGuiThemeBuilder styleVar(int imGuiStyleVar, float x, float y) {
-        return value(imGuiStyleVar, x, y, true);
+        return value(imGuiStyleVar, x, y, Arity.PAIR);
     }
 
     /**
@@ -299,7 +303,7 @@ public final class ImGuiThemeBuilder {
                 new ThemeLook(Map.copyOf(sprites), Map.copyOf(inks), Map.copyOf(panels), Set.copyOf(colors.keySet()),
                         Map.copyOf(sounds));
 
-        return new CustomTheme(base, List.copyOf(colors.values()), List.copyOf(values.values()), look);
+        return CustomTheme.of(base, List.copyOf(colors.values()), List.copyOf(values.values()), look);
     }
 
     private static void requireColor(int imGuiCol) {
@@ -317,7 +321,7 @@ public final class ImGuiThemeBuilder {
     }
 
     // Dear ImGui crashes the game on a variable given the wrong amount of numbers
-    private ImGuiThemeBuilder value(int variable, float x, float y, boolean pair) {
+    private ImGuiThemeBuilder value(int variable, float x, float y, Arity arity) {
         // The alignment of angled table headers is left out, as not every Dear ImGui build has it
         if (variable < 0 || variable >= ImGuiStyleVar.COUNT || variable == ImGuiStyleVar.TableAngledHeadersTextAlign) {
             throw new IllegalArgumentException("Not a supported ImGuiStyleVar: " + variable);
@@ -330,13 +334,15 @@ public final class ImGuiThemeBuilder {
                     ImGuiStyleVar.SeparatorTextAlign, ImGuiStyleVar.SeparatorTextPadding -> true;
             default -> false;
         };
+        boolean pair = arity == Arity.PAIR;
 
         if (pair != takesPair) {
             throw new IllegalArgumentException(
                     "ImGuiStyleVar " + variable + " takes " + (takesPair ? "two numbers" : "one number"));
         }
 
-        if (!Float.isFinite(x) || !Float.isFinite(y)) throw new IllegalArgumentException("Not a finite number");
+        Checks.requireFinite(x, "Style value");
+        Checks.requireFinite(y, "Style value");
 
         boolean length = switch (variable) {
             case ImGuiStyleVar.Alpha, ImGuiStyleVar.DisabledAlpha, ImGuiStyleVar.WindowTitleAlign,

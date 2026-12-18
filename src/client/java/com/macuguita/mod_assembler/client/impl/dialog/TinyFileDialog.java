@@ -3,7 +3,6 @@ package com.macuguita.mod_assembler.client.impl.dialog;
 //? if <26.4 {
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Consumer;
 
 import com.mojang.logging.LogUtils;
@@ -25,12 +24,12 @@ final class TinyFileDialog {
     private TinyFileDialog() {}
 
     static void show(FileDialogBackend.Mode mode, String title, @Nullable Path start, @Nullable String filterName,
-            List<String> extensions, Consumer<Optional<String>> done) {
+            List<String> extensions, Consumer<@Nullable String> done) {
         Thread thread = new Thread(() -> {
-            Optional<String> chosen = Optional.empty();
+            String chosen = null;
 
             try {
-                chosen = ask(mode, title, FileDialogBackend.startPath(start), filterName, extensions);
+                chosen = ask(mode, title, FileDialogBackend.startPath(start).orElse(null), filterName, extensions);
             } catch (RuntimeException | LinkageError e) {
                 LOGGER.error("Failed to show a file dialog", e);
             } finally {
@@ -41,10 +40,10 @@ final class TinyFileDialog {
         thread.start();
     }
 
-    private static Optional<String> ask(FileDialogBackend.Mode mode, String title, Optional<String> start,
+    private static @Nullable String ask(FileDialogBackend.Mode mode, String title, @Nullable String start,
             @Nullable String filterName, List<String> extensions) {
         // The library refuses to pass quotes on to the system
-        String path = start.filter(value -> value.equals(withoutQuotes(value))).orElse(null);
+        String path = start != null && start.equals(withoutQuotes(start)) ? start : null;
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
             PointerBuffer patterns = null;
@@ -62,11 +61,9 @@ final class TinyFileDialog {
                 description = withoutQuotes(filterName);
             }
 
-            String chosen = mode == FileDialogBackend.Mode.SAVE
+            return mode == FileDialogBackend.Mode.SAVE
                     ? TinyFileDialogs.tinyfd_saveFileDialog(withoutQuotes(title), path, patterns, description)
                     : TinyFileDialogs.tinyfd_openFileDialog(withoutQuotes(title), path, patterns, description, false);
-
-            return Optional.ofNullable(chosen);
         }
     }
 

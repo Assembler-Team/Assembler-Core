@@ -40,6 +40,8 @@ public final class SpriteMetadata {
     private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
     private static final int PNG_HEADER_BYTES = 24;
     private static final int PNG_IHDR_TYPE = 'I' << 24 | 'H' << 16 | 'D' << 8 | 'R';
+    private static final Codec<Integer> NON_NEGATIVE = Codec.INT.xmap(value -> Math.max(0, value),
+            Function.identity());
 
     private static final Map<ResourceLocation, Extras> SPRITE_EXTRAS = new HashMap<>();
     private static final Map<ResourceLocation, TextureInfo> TEXTURES = new HashMap<>();
@@ -54,8 +56,6 @@ public final class SpriteMetadata {
     public record Padding(int left, int top, int right, int bottom) {
         public static final Padding ZERO = new Padding(0, 0, 0, 0);
 
-        private static final Codec<Integer> NON_NEGATIVE = Codec.INT.xmap(value -> Math.max(0, value),
-                Function.identity());
         private static final Codec<Padding> OBJECT_CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 NON_NEGATIVE.optionalFieldOf("left", 0).forGetter(Padding::left),
                 NON_NEGATIVE.optionalFieldOf("top", 0).forGetter(Padding::top),
@@ -77,8 +77,6 @@ public final class SpriteMetadata {
     public record Fixed(int width, int height) {
         public static final Fixed NONE = new Fixed(0, 0);
 
-        private static final Codec<Integer> NON_NEGATIVE = Codec.INT.xmap(value -> Math.max(0, value),
-                Function.identity());
         public static final Codec<Fixed> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 NON_NEGATIVE.optionalFieldOf("width", 0).forGetter(Fixed::width),
                 NON_NEGATIVE.optionalFieldOf("height", 0).forGetter(Fixed::height)

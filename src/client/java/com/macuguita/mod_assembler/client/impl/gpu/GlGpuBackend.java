@@ -21,8 +21,11 @@ import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL33;
 import org.lwjgl.opengl.GLCapabilities;
-//? if >=26.1
-//import com.mojang.blaze3d.opengl.GlTexture;
+//? if >=26.1 {
+/*import java.util.Objects;
+
+import com.mojang.blaze3d.opengl.GlTexture;
+*///?}
 
 /**
  * Draws Dear ImGui with the OpenGL backend of imgui-java, on Minecraft's OpenGL context. Texture identifiers are the
@@ -100,7 +103,8 @@ final class GlGpuBackend implements GpuBackend {
     @Override
     public void copyStraightAlpha(RenderTarget source, List<StraightAlphaTexture.Copy> copies) {
         //? if >=26.1 {
-        /*GlStraightAlphaTexture.copy(((GlTexture) source.getColorTexture()).glId(), copies);
+        /*GlStraightAlphaTexture.copy(
+                ((GlTexture) Objects.requireNonNull(source.getColorTexture(), "source color texture")).glId(), copies);
         *///?} else {
         GlStraightAlphaTexture.copy(source.getColorTextureId(), copies);
         //?}

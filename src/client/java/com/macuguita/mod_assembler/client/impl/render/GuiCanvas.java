@@ -14,6 +14,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 //? if >=26.1 {
 /*import java.util.List;
+import java.util.Objects;
 
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.pip.GuiBannerResultRenderer;
@@ -32,13 +33,13 @@ import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 //?}
-//? if >=26.1 && <26.4 {
+//? if >=26.1 <26.4 {
 /*import com.mojang.blaze3d.opengl.GlTexture;
 import net.minecraft.client.gui.render.pip.GuiSignRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.fog.FogRenderer;
 *///?}
-//? if neoforge && >=26.1 && <26.4
+//? if neoforge && >=26.1 <26.4
 //import net.minecraft.client.renderer.state.gui.pip.GuiSignRenderState;
 //? if neoforge && >=26.1 {
 /*import net.minecraft.client.renderer.state.gui.pip.GuiBannerResultRenderState;
@@ -241,8 +242,9 @@ public final class GuiCanvas {
     /^private static void copy(RenderTarget from, RenderTarget to, int fromBottom, int x, int bottom, int width,
             int height) {
         RenderSystem.getDevice().createCommandEncoder()
-                .copyTextureToTexture(from.getColorTexture(), to.getColorTexture(), 0, x, bottom, 0, fromBottom, width,
-                        height);
+                .copyTextureToTexture(Objects.requireNonNull(from.getColorTexture(), "source color texture"),
+                        Objects.requireNonNull(to.getColorTexture(), "target color texture"),
+                        0, x, bottom, 0, fromBottom, width, height);
     }
     ^///?} else {
     // Minecraft's own copy between textures takes the size for the far corner here, which is only right at 0, 0
@@ -259,9 +261,11 @@ public final class GuiCanvas {
 
         try {
             GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readFramebuffer);
-            attach(GL30.GL_READ_FRAMEBUFFER, ((GlTexture) from.getColorTexture()).glId());
+            attach(GL30.GL_READ_FRAMEBUFFER,
+                    ((GlTexture) Objects.requireNonNull(from.getColorTexture(), "source color texture")).glId());
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, drawFramebuffer);
-            attach(GL30.GL_DRAW_FRAMEBUFFER, ((GlTexture) to.getColorTexture()).glId());
+            attach(GL30.GL_DRAW_FRAMEBUFFER,
+                    ((GlTexture) Objects.requireNonNull(to.getColorTexture(), "target color texture")).glId());
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
             GL30.glBlitFramebuffer(0, fromBottom, width, fromBottom + height, x, bottom, x + width, bottom + height,
                     GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);

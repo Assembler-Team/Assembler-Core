@@ -112,7 +112,7 @@ public final class ImGuiPanel {
      * @throws IllegalStateException if called outside an ImGui frame
      */
     public void end() {
-        PanelWindows.end(this);
+        PanelWindows.end();
     }
 
     /**
@@ -135,7 +135,7 @@ public final class ImGuiPanel {
      * @throws IllegalStateException if called outside an ImGui frame
      */
     public void endModal() {
-        PanelWindows.endModal(this);
+        PanelWindows.endModal();
     }
 
     /**

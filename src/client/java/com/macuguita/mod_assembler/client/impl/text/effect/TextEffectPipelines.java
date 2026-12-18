@@ -4,7 +4,6 @@ package com.macuguita.mod_assembler.client.impl.text.effect;
 /*import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -37,7 +36,9 @@ import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryStack;
 import org.slf4j.Logger;
 //? if >=26.4 {
-/^import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+/^import java.util.IdentityHashMap;
+
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import net.minecraft.client.gui.GuiPipeline;

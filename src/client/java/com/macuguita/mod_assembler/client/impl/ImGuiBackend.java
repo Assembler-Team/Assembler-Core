@@ -69,12 +69,14 @@ public final class ImGuiBackend {
     private ImGuiBackend() {
         ImGui.createContext();
         Path folder = gameDirectory().resolve(ModAssemblerConstants.MOD_ID);
+
         try {
             Files.createDirectories(folder);
         } catch (IOException e) {
             LogUtils.getLogger().error("Could not create directory {}", folder, e);
         }
-        ImGui.getIO().setIniFilename(gameDirectory().resolve(ModAssemblerConstants.MOD_ID).resolve(INI_FILE).toAbsolutePath().toString());
+
+        ImGui.getIO().setIniFilename(folder.resolve(INI_FILE).toAbsolutePath().toString());
         window = WindowBackend.create();
         gpu = GpuBackend.get();
     }
@@ -209,10 +211,8 @@ public final class ImGuiBackend {
     private void renderScreen(ImGuiScreen screen) {
         ImGui.getIO().removeConfigFlags(HUD_CONFIG_FLAGS);
         beginFrame();
-        ImGuiTheme theme = null;
-
         try {
-            theme = Objects.requireNonNull(screen.theme(), "theme");
+            ImGuiTheme theme = Objects.requireNonNull(screen.theme(), "theme");
             theme.push();
 
             try {

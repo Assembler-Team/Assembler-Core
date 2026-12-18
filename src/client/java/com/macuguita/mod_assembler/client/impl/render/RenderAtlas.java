@@ -10,7 +10,6 @@ import com.macuguita.mod_assembler.client.impl.gpu.StraightAlphaTexture;
 import com.macuguita.mod_assembler.client.impl.text.TextCache;
 import com.macuguita.mod_assembler.client.impl.texture.ImGuiTextureImpl;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.ApiStatus;
@@ -25,6 +24,7 @@ import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import org.joml.Matrix4fStack;
 *///?} else {
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import net.minecraft.client.gui.GuiGraphics;
 import org.joml.Matrix4f;
@@ -32,7 +32,8 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 //?}
 //? if >=26.4 {
-/*import java.util.OptionalDouble;
+/*import java.util.Objects;
+import java.util.OptionalDouble;
 
 import com.mojang.blaze3d.systems.RenderPass;
 import net.minecraft.client.renderer.RenderPassLayouts;
@@ -282,7 +283,9 @@ public final class RenderAtlas {
                 try (FeatureRenderDispatcher.PreparedFrame frame = features.prepareFrame(submits);
                         RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                                 () -> "Mod Assembler ImGui atlas", RenderPassLayouts.COLOR_DEPTH,
-                                atlas.getColorTextureView(), Optional.empty(), atlas.getDepthTextureView(),
+                                Objects.requireNonNull(atlas.getColorTextureView(), "atlas color texture view"),
+                                Optional.empty(),
+                                Objects.requireNonNull(atlas.getDepthTextureView(), "atlas depth texture view"),
                                 OptionalDouble.empty(), area)) {
                     RenderSystem.bindDefaultUniforms(pass);
                     FeatureRenderDispatcher.renderAllFeatures(pass, frame);

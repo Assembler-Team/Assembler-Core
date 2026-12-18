@@ -95,7 +95,7 @@ public final class LookDemoScreen extends ImGuiScreen {
     private final ImString search = new ImString(64);
     private final ImInt mode = new ImInt();
     private final float[] speed = {0.5F};
-    private final ImString speech = new ImString("Thanks for your work!\nZaż\u00f3łć gęślą jaźń, 12345", 400);
+    private final ImString speech = new ImString("Thanks for your work!\nZażółć gęślą jaźń, 12345", 400);
     private final ImBoolean minecraftFont = new ImBoolean(true);
     private boolean parchment;
     private boolean editing;
@@ -249,7 +249,7 @@ public final class LookDemoScreen extends ImGuiScreen {
                         .append(KeyIcons.command()).append(KeyIcons.option()),
                 // Narrow and wide labels, and styles around them, which the keys must not take
                 Component.empty().append(KeyIcons.of("I")).append(KeyIcons.of("W")).append(KeyIcons.of("1"))
-                        .append(KeyIcons.of("\u2190")).append(KeyIcons.of("F12")).append(KeyIcons.of("Space"))
+                        .append(KeyIcons.of("←")).append(KeyIcons.of("F12")).append(KeyIcons.of("Space"))
                         .withStyle(ChatFormatting.BOLD, ChatFormatting.ITALIC));
 
         for (Component hint : hints) {

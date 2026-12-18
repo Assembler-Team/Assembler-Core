@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
@@ -177,7 +178,8 @@ public final class BlazeGpuBackend implements GpuBackend {
         copies.forEach(copy -> byTarget
                 .computeIfAbsent((BlazeStraightAlphaTexture) copy.target(), target -> new ArrayList<>())
                 .add(copy));
-        byTarget.forEach((target, areas) -> copyInto(source.getColorTextureView(), target, areas));
+        GpuTextureView sourceView = Objects.requireNonNull(source.getColorTextureView(), "source color texture view");
+        byTarget.forEach((target, areas) -> copyInto(sourceView, target, areas));
     }
 
     // Draws a quad for every area, whose texture coordinates are the pixels to read
@@ -253,12 +255,14 @@ public final class BlazeGpuBackend implements GpuBackend {
         float height = drawData.getDisplaySizeY();
         RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
 
-        if (width <= 0.0F || height <= 0.0F || main.getColorTexture() == null) return;
+        GpuTexture mainColor = main.getColorTexture();
+
+        if (width <= 0.0F || height <= 0.0F || mainColor == null) return;
 
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         RenderTarget target = screen(main.width, main.height);
-        encoder.copyTextureToTexture(main.getColorTexture(), target.getColorTexture(), 0, 0, 0, 0, 0, main.width,
-                main.height);
+        GpuTexture targetColor = Objects.requireNonNull(target.getColorTexture(), "target color texture");
+        encoder.copyTextureToTexture(mainColor, targetColor, 0, 0, 0, 0, 0, main.width, main.height);
 
         // Uploading is not possible while a render pass is open
         List<DrawList> lists = new ArrayList<>(drawData.getCmdListsCount());
@@ -284,14 +288,16 @@ public final class BlazeGpuBackend implements GpuBackend {
         GpuBufferSlice uniform = uniform(encoder, 2.0F / width, -2.0F / height, -1.0F - left * 2.0F / width,
                 1.0F + top * 2.0F / height);
 
+        GpuTextureView targetView = Objects.requireNonNull(target.getColorTextureView(), "target color texture view");
+
         try (RenderPass pass = encoder.createRenderPass(() -> "Mod Assembler ImGui", RenderPassLayouts.COLOR_ONLY,
-                target.getColorTextureView(), Optional.empty())) {
+                targetView, Optional.empty())) {
             for (DrawList list : lists) {
                 draw(pass, drawData, list, uniform, target);
             }
         }
 
-        presented = target.getColorTextureView();
+        presented = targetView;
     }
 
     private void draw(RenderPass pass, ImDrawData drawData, DrawList list, GpuBufferSlice uniform,
@@ -311,9 +317,14 @@ public final class BlazeGpuBackend implements GpuBackend {
 
             if (x1 <= x0 || y1 <= y0) continue;
 
-            BlazeTextures.Texture texture = textures.get(drawData.getCmdListCmdBufferTextureId(index, command));
+            Optional<BlazeTextures.Texture> found =
+                    textures.get(drawData.getCmdListCmdBufferTextureId(index, command));
 
-            if (texture == null || !setPipeline(pass, texture.opacity() ? OPACITY_PIPELINE : PIPELINE)) continue;
+            if (found.isEmpty()) continue;
+
+            BlazeTextures.Texture texture = found.get();
+
+            if (!setPipeline(pass, texture.opacity() ? OPACITY_PIPELINE : PIPELINE)) continue;
 
             pass.setUniform(UNIFORM, uniform);
             pass.setUniform(SAMPLER, texture.view(), texture.sampler());

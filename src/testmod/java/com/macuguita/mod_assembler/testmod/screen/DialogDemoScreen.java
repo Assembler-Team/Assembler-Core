@@ -177,7 +177,8 @@ public final class DialogDemoScreen extends ImGuiScreen {
         ImDrawList drawList = ImGui.getForegroundDrawList();
 
         for (int i = 0; i < LABELS.size(); i++) {
-            float x = ImGui.getIO().getDisplaySizeX() - (i / rows + 1) * width;
+            int column = i / rows;
+            float x = ImGui.getIO().getDisplaySizeX() - (column + 1) * width;
             ImGuiText.of(LABELS.get(i)).withScale(0.5F).withShadow().draw(drawList, x, i % rows * height);
         }
     }

@@ -4,11 +4,15 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import org.jetbrains.annotations.ApiStatus;
 //? if >=26.4 {
-/*import com.mojang.blaze3d.systems.RenderSystem;
+/*import java.util.Objects;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import org.joml.Vector4f;
 *///?} elif >=26.1 {
-/*import com.mojang.blaze3d.systems.RenderSystem;
+/*import java.util.Objects;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 *///?} elif >=1.21 {
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
@@ -44,10 +48,12 @@ final class RenderTargets {
         //? if >=26.4 {
         /^// Depth runs backwards, from 1 close by to 0 far away
         RenderSystem.getDevice().createCommandEncoder()
-                .clearColorAndDepthTextures(target.getColorTexture(), new Vector4f(0.0F), target.getDepthTexture(), 0.0);
+                .clearColorAndDepthTextures(Objects.requireNonNull(target.getColorTexture(), "color texture"),
+                        new Vector4f(0.0F), Objects.requireNonNull(target.getDepthTexture(), "depth texture"), 0.0);
         ^///?} else {
         RenderSystem.getDevice().createCommandEncoder()
-                .clearColorAndDepthTextures(target.getColorTexture(), 0, target.getDepthTexture(), 1.0);
+                .clearColorAndDepthTextures(Objects.requireNonNull(target.getColorTexture(), "color texture"), 0,
+                        Objects.requireNonNull(target.getDepthTexture(), "depth texture"), 1.0);
         //?}
     }
     *///?} else {

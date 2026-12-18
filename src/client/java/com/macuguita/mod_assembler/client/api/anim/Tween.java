@@ -69,9 +69,7 @@ public final class Tween {
      */
     @Contract(value = "_ -> this", mutates = "this")
     public Tween withDelay(float delaySeconds) {
-        Checks.requireFinite(delaySeconds, "Delay");
-
-        if (delaySeconds < 0.0F) throw new IllegalArgumentException("Delay must not be negative, was " + delaySeconds);
+        Checks.requireNonNegative(delaySeconds, "Delay");
 
         this.delay = delaySeconds;
         this.elapsed = -delaySeconds;
@@ -185,8 +183,6 @@ public final class Tween {
      */
     @Contract(mutates = "this")
     public void playForward() {
-        if (elapsed < 0.0F && reversed) elapsed = 0.0F;
-
         reversed = false;
     }
 
@@ -242,11 +238,7 @@ public final class Tween {
      */
     @Contract(mutates = "this")
     public float update(float deltaSeconds) {
-        Checks.requireFinite(deltaSeconds, "Delta seconds");
-
-        if (deltaSeconds < 0.0F) {
-            throw new IllegalArgumentException("Delta seconds must not be negative, was " + deltaSeconds);
-        }
+        Checks.requireNonNegative(deltaSeconds, "Delta seconds");
 
         float dt = Math.min(MAX_STEP_SECONDS, deltaSeconds);
 

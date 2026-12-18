@@ -40,7 +40,8 @@ public final class FileDialogBackend {
 
         try {
             //? if >=26.4 {
-            /*SdlFileDialog.show(mode, startPath(start), filterName, extensions, chosen -> finish(result, chosen));
+            /*SdlFileDialog.show(mode, startPath(start).orElse(null), filterName, extensions,
+                    chosen -> finish(result, chosen));
             *///?} else {
             TinyFileDialog.show(mode, title, start, filterName, extensions, chosen -> finish(result, chosen));
             //?}
@@ -54,10 +55,10 @@ public final class FileDialogBackend {
     }
 
     // From any thread
-    private static void finish(CompletableFuture<Optional<Path>> result, Optional<String> chosen) {
+    private static void finish(CompletableFuture<Optional<Path>> result, @Nullable String chosen) {
         Minecraft.getInstance().execute(() -> {
             open = false;
-            result.complete(chosen.flatMap(FileDialogBackend::parsePath));
+            result.complete(Optional.ofNullable(chosen).flatMap(FileDialogBackend::parsePath));
         });
     }
 

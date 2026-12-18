@@ -15,16 +15,16 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.macuguita.mod_assembler.client.impl.GuiScales;
+import com.macuguita.mod_assembler.client.impl.gpu.GpuBackend;
 import com.macuguita.mod_assembler.client.mixin.ClientLanguageAccessor;
 import com.macuguita.mod_assembler.impl.ModAssemblerConstants;
-import com.macuguita.mod_assembler.client.impl.gpu.GpuBackend;
 import com.mojang.logging.LogUtils;
 import imgui.ImFont;
 import imgui.ImFontAtlas;
 import imgui.ImFontConfig;
 import imgui.ImFontGlyph;
-import imgui.ImVec2;
 import imgui.ImGui;
+import imgui.ImVec2;
 import imgui.type.ImInt;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.ClientLanguage;
@@ -47,8 +47,9 @@ import org.slf4j.Logger;
  * 4. Minecraft's font, once asked for, is copied into it picture by picture at the current GUI scale
  * </pre>
  *
- * <p>The default font is Noto Sans, with Heebo merged into it for Hebrew, and Noto Sans CJK. As there are tens of thousands of Chinese,
- * Japanese and Korean characters, only those of the game's language and those its translations use are taken.
+ * <p>The default font is Noto Sans, with Heebo merged into it for Hebrew, and Noto Sans CJK. As there are tens of
+ * thousands of Chinese, Japanese and Korean characters, only those of the game's language and those its translations
+ * use are taken.
  *
  * <p>The texture only has to hold how opaque each pixel is, so it is uploaded with one byte per pixel instead of the
  * four Dear ImGui's backend would use, where the graphics card can present it as white. Render thread only.
@@ -98,6 +99,11 @@ public final class ImGuiFontAtlas {
     private enum FontMode {
         BASE,
         MERGED
+    }
+
+    private enum CjkMode {
+        INCLUDED,
+        OMITTED
     }
 
     private ImGuiFontAtlas() {}
@@ -231,11 +237,11 @@ public final class ImGuiFontAtlas {
         ImFontAtlas atlas = ImGui.getIO().getFonts();
         cjkCharacters = readCjkCharacters(atlas);
 
-        if (fill(gpu, atlas, density, fonts, fallbacks, includeMinecraft, true)) return;
+        if (fill(gpu, atlas, density, fonts, fallbacks, includeMinecraft, CjkMode.INCLUDED)) return;
 
         LOGGER.warn("The fonts do not fit into a texture, so Chinese, Japanese and Korean are left out");
 
-        if (fill(gpu, atlas, density, fonts, fallbacks, includeMinecraft, false)) return;
+        if (fill(gpu, atlas, density, fonts, fallbacks, includeMinecraft, CjkMode.OMITTED)) return;
 
         LOGGER.error("The fonts do not fit into a texture, so only Dear ImGui's default font is available");
         clear(atlas);
@@ -253,7 +259,7 @@ public final class ImGuiFontAtlas {
 
     // False if the graphics card refused the texture
     private static boolean fill(GpuBackend gpu, ImFontAtlas atlas, float density, List<ImGuiFontImpl> fonts,
-            Map<ResourceLocation, short[]> fallbacks, boolean includeMinecraft, boolean withCjk) {
+            Map<ResourceLocation, short[]> fallbacks, boolean includeMinecraft, CjkMode cjkMode) {
         clear(atlas);
         // The first font is the one used when none is pushed
         addBase(atlas, DEFAULT_FONT_SIZE, density);
@@ -265,7 +271,7 @@ public final class ImGuiFontAtlas {
         byte[] cjk = FILES.get(CJK_FONT);
 
         // Four bytes per pixel would make this many characters too costly
-        if (withCjk && cjk != null && gpu.supportsOpacityFonts()) {
+        if (cjkMode == CjkMode.INCLUDED && cjk != null && gpu.supportsOpacityFonts()) {
             add(atlas, cjk, DEFAULT_FONT_SIZE, density, FontMode.MERGED, cjkCharacters);
             atlas.setTexDesiredWidth(LARGE_ATLAS_WIDTH);
         }
@@ -340,7 +346,7 @@ public final class ImGuiFontAtlas {
 
             ImFontGlyph place = font.findGlyphNoFallback(codePoint);
 
-            if (place == null || !place.isValidPtr()) return;
+            if (!place.isValidPtr()) return;
 
             int left = Math.round(place.getU0() * width);
             int top = Math.round(place.getV0() * height);
