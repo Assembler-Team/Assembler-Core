@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+- Cleanup
+- Nullability fixes
+
 ## 0.1.3
 - Add `ImGuiSprite#withCroppedBorders` and `ImGuiSprite#withCutouts`
 - Add `ImGuiDebug#atlases` to look at the render atlas and the text cache
