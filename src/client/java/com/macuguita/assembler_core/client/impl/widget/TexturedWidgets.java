@@ -48,6 +48,8 @@ public final class TexturedWidgets {
     private static final float SLOT_SIZE = 18.0F;
     private static final float FIELD_HEIGHT = 16.0F;
     private static final float FIELD_INSET = 4.0F;
+    // How far below the middle of a one line field its text is
+    private static final float FIELD_TEXT_DROP = 2.0F;
     private static final float SECTION_GAP = 4.0F;
     private static final float SEPARATOR_OPACITY = 0.25F;
     private static final float DISABLED_OPACITY = 0.5F;
@@ -448,7 +450,9 @@ public final class TexturedWidgets {
         float width = ImGui.calcItemWidth();
         // As tall as its font needs, but at least as tall as the Assembler's fields
         float height = Math.max(ImGui.getFrameHeight(), FIELD_HEIGHT * pixel);
-        float paddingY = (height - ImGui.getFontSize()) / 2.0F;
+        // ImGui centers the text in its input, so the input is shorter than the frame and sits at its bottom
+        float paddingY = Math.max(0.0F, (height - ImGui.getFontSize()) / 2.0F - FIELD_TEXT_DROP * pixel);
+        float above = height - ImGui.getFontSize() - 2.0F * paddingY;
         boolean focused = ImGui.getActiveID() == ImGui.getID(label);
 
         if (width > 0.0F && ImGui.isRectVisible(width, height)) {
@@ -456,12 +460,23 @@ public final class TexturedWidgets {
             frame.draw(ImGui.getWindowDrawList(), x, y, width, height);
         }
 
+        // The group keeps the item as big as the frame for what comes after it
+        ImGui.beginGroup();
+
+        // A click on the part of the frame above the input still starts typing
+        if (!focused && ImGui.isMouseClicked(0) && ImGui.isWindowHovered()
+                && ImGui.isMouseHoveringRect(x, y, x + width, y + above)) {
+            ImGui.setKeyboardFocusHere();
+        }
+
+        ImGui.setCursorScreenPos(x, y + above);
         pushFieldStyle(FIELD_INSET * pixel, paddingY);
 
         try {
             return ImGui.inputTextWithHint(label, hint, value);
         } finally {
             popFieldStyle();
+            ImGui.endGroup();
         }
     }
 

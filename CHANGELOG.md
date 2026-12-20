@@ -1,8 +1,12 @@
 # Changelog
 
+## 0.1.6
+- lower text rendering
+
 ## 0.1.5
 - Renamed to Assembler Core: the mod id, resource namespace and Java package are now `assembler_core`
 - Textured dropdown menus: `ImGuiWidgets.beginDropdown`, `dropdownOption` and `endDropdown`
+- Tooltips look like Minecraft's own
 
 ## 0.1.4
 - Cleanup

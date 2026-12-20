@@ -26,7 +26,6 @@ import com.macuguita.assembler_core.client.impl.texture.SpriteMetadata;
 import com.macuguita.assembler_core.client.impl.theme.DearImGuiTheme;
 import com.macuguita.assembler_core.client.impl.theme.ThemeLook;
 import com.macuguita.assembler_core.client.impl.widget.PanelWindows;
-import com.macuguita.assembler_core.client.impl.widget.Tooltips;
 import com.macuguita.assembler_core.client.impl.window.WindowBackend;
 import com.macuguita.assembler_core.impl.AssemblerCoreConstants;
 import com.mojang.logging.LogUtils;
@@ -277,7 +276,6 @@ public final class ImGuiBackend {
         ImGui.newFrame();
         PanelWindows.resetFrame();
         ThemeLook.resetFrame();
-        Tooltips.resetFrame();
         RenderAtlas.beginFrame();
         TextCache.beginFrame();
         inFrame = true;

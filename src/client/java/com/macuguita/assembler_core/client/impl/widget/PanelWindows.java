@@ -24,23 +24,15 @@ import org.jetbrains.annotations.ApiStatus;
 public final class PanelWindows {
     private static final int FLAGS = ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoTitleBar;
 
-    // How many panels with dark text, which are light ones, surround what is being submitted
-    private static int lightPanels;
-
     // What each surrounding panel has pushed
     private static final Deque<Pushed> PUSHED = new ArrayDeque<>();
 
-    private record Pushed(int colors, boolean darkText) {}
+    private record Pushed(int colors) {}
 
     private PanelWindows() {}
 
     public static void resetFrame() {
-        lightPanels = 0;
         PUSHED.clear();
-    }
-
-    static boolean isOnLightPanel() {
-        return lightPanels > 0;
     }
 
     public static boolean begin(ImGuiPanel panel, String name, int flags) {
@@ -95,21 +87,12 @@ public final class PanelWindows {
         own.forEach((index, rgb) -> ImGui.pushStyleColor(index, Tints.of(rgb, 1.0F)));
         int count = 2 + own.size();
 
-        boolean darkText = isDark(text);
-        if (darkText) lightPanels++;
-
-        PUSHED.push(new Pushed(count, darkText));
+        PUSHED.push(new Pushed(count));
     }
 
     private static void popColors() {
         Pushed pushed = PUSHED.pop();
         ImGui.popStyleColor(pushed.colors());
-
-        if (pushed.darkText() && lightPanels > 0) lightPanels--;
-    }
-
-    private static boolean isDark(int rgb) {
-        return 0.299F * (rgb >> 16 & 0xFF) + 0.587F * (rgb >> 8 & 0xFF) + 0.114F * (rgb & 0xFF) < 128.0F;
     }
 
     // ImGui has drawn the scrollbar by now, so the background goes around it
