@@ -38,11 +38,11 @@ stonecutter parameters {
         string(current.parsed < "1.20.2") {
             replace(
                 "net.minecraft.client.resources.metadata.gui.GuiSpriteScaling",
-                "com.macuguita.mod_assembler.client.impl.backport.GuiSpriteScaling"
+                "com.macuguita.assembler_core.client.impl.backport.GuiSpriteScaling"
             )
             replace(
                 "net.minecraft.client.resources.metadata.gui.GuiMetadataSection",
-                "com.macuguita.mod_assembler.client.impl.backport.GuiMetadataSection"
+                "com.macuguita.assembler_core.client.impl.backport.GuiMetadataSection"
             )
         }
 
@@ -123,7 +123,7 @@ stonecutter tasks {
 // ./gradlew buildAll -> builds every version and copies the jars to build/libs/<mod version>/
 if (project == rootProject) {
     tasks.register("buildAll") {
-        group = "mod assembler"
+        group = "assembler core"
         description = "Builds the mod for every Minecraft version and loader."
         subprojects.forEach { dependsOn("${it.path}:buildAndCollect") }
     }

@@ -11,10 +11,10 @@ authors = "macuguita"
 description = "${description}"
 
 [[mixins]]
-config = "mod_assembler.mixins.json"
+config = "assembler_core.mixins.json"
 
 [[mixins]]
-config = "mod_assembler.client.mixins.json"
+config = "assembler_core.client.mixins.json"
 
 [[dependencies.${id}]]
 modId = "minecraft"

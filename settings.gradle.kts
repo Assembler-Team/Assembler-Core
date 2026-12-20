@@ -60,4 +60,4 @@ gradle.lifecycle.beforeProject {
     }
 }
 
-rootProject.name = "Mod Assembler"
+rootProject.name = "Assembler Core"

@@ -120,8 +120,8 @@ fletchingTable {
 
     // Registers classes annotated with `@Mixin` in the mixin config
     mixins.configure(sourceSets.main) {
-        mixin("mod_assembler.mixins.json")
-        mixin("mod_assembler.client.mixins.json", "client") { env("CLIENT") }
+        mixin("assembler_core.mixins.json")
+        mixin("assembler_core.client.mixins.json", "client") { env("CLIENT") }
     }
 }
 

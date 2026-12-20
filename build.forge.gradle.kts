@@ -110,9 +110,9 @@ dependencies {
 }
 
 mixin {
-    add(sourceSets.main.get(), "mod_assembler.refmap.json")
-    config("mod_assembler.mixins.json")
-    config("mod_assembler.client.mixins.json")
+    add(sourceSets.main.get(), "assembler_core.refmap.json")
+    config("assembler_core.mixins.json")
+    config("assembler_core.client.mixins.json")
 }
 
 fletchingTable {
@@ -121,8 +121,8 @@ fletchingTable {
 
     // Registers classes annotated with `@Mixin` in the mixin config
     mixins.configure(sourceSets.main) {
-        mixin("mod_assembler.mixins.json")
-        mixin("mod_assembler.client.mixins.json", "client") { env("CLIENT") }
+        mixin("assembler_core.mixins.json")
+        mixin("assembler_core.client.mixins.json", "client") { env("CLIENT") }
     }
 }
 
@@ -168,14 +168,14 @@ tasks {
         inputs.property("java", mixinJava)
         filesMatching("*.mixins.json") {
             expand("java" to mixinJava)
-            filter { if (it.trim() == "{") """{ "refmap": "mod_assembler.refmap.json",""" else it }
+            filter { if (it.trim() == "{") """{ "refmap": "assembler_core.refmap.json",""" else it }
         }
 
         exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "*.classtweaker", "**/.DS_Store")
     }
 
     jar {
-        manifest.attributes("MixinConfigs" to "mod_assembler.mixins.json,mod_assembler.client.mixins.json")
+        manifest.attributes("MixinConfigs" to "assembler_core.mixins.json,assembler_core.client.mixins.json")
     }
 
     named("createMinecraftArtifacts") {

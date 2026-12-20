@@ -8,12 +8,13 @@
     "macuguita"
   ],
   "license": "${license}",
+  "icon": "assets/assembler_core/icon.png",
   "environment": "*",
-  "accessWidener": "mod_assembler.classtweaker",
+  "accessWidener": "assembler_core.classtweaker",
   "mixins": [
-    "mod_assembler.mixins.json",
+    "assembler_core.mixins.json",
     {
-      "config": "mod_assembler.client.mixins.json",
+      "config": "assembler_core.client.mixins.json",
       "environment": "client"
     }
   ],

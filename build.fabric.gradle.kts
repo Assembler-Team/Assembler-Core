@@ -32,8 +32,8 @@ val testmod: SourceSet = sourceSets.create("testmod")
 // The class tweaker names the mappings it is written in, which Loom calls "named" before 26.1
 val namespace: String = if (sc.current.parsed < "26.1") "named" else "official"
 
-val classTweaker: File = layout.buildDirectory.file("classtweaker/mod_assembler.classtweaker").get().asFile.apply {
-    val source = rootProject.layout.projectDirectory.file("src/main/resources/mod_assembler.classtweaker")
+val classTweaker: File = layout.buildDirectory.file("classtweaker/assembler_core.classtweaker").get().asFile.apply {
+    val source = rootProject.layout.projectDirectory.file("src/main/resources/assembler_core.classtweaker")
     parentFile.mkdirs()
     writeText(providers.fileContents(source).asText.get().replace("classTweaker v1 official", "classTweaker v1 $namespace"))
 }
@@ -85,10 +85,10 @@ if (sc.current.parsed < "26.1") loom.createRemapConfigurations(testmod)
 fletchingTable {
     // Registers classes annotated with `@Mixin` in the mixin config
     mixins.configure("main") {
-        mixin("mod_assembler.mixins.json")
+        mixin("assembler_core.mixins.json")
     }
     mixins.configure("client") {
-        mixin("mod_assembler.client.mixins.json") { env("CLIENT") }
+        mixin("assembler_core.client.mixins.json") { env("CLIENT") }
     }
 }
 
@@ -131,7 +131,7 @@ dependencies {
 
     // Dear ImGui
     bundle("io.github.spair:imgui-java-binding:${sc.properties["deps.imgui"]}")
-    // Its GLFW and OpenGL backends. Since 26.4 Minecraft has neither, and Mod Assembler brings backends of its own
+    // Its GLFW and OpenGL backends. Since 26.4 Minecraft has neither, and Assembler Core brings backends of its own
     if (sc.current.parsed < "26.4") bundle("io.github.spair:imgui-java-lwjgl3:${sc.properties["deps.imgui"]}")
     bundle("io.github.spair:imgui-java-natives-windows:${sc.properties["deps.imgui"]}")
     bundle("io.github.spair:imgui-java-natives-linux:${sc.properties["deps.imgui"]}")

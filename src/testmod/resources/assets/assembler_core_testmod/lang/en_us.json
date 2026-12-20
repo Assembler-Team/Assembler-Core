@@ -1,0 +1,13 @@
+{
+  "key.assembler_core_testmod.open_demo": "Open ImGui Demo",
+  "screen.assembler_core_testmod.demo": "ImGui Demo",
+  "screen.assembler_core_testmod.particle_picker": "Particle picker",
+  "screen.assembler_core_testmod.item_picker": "Item picker",
+  "screen.assembler_core_testmod.dialog": "Dialog demo",
+  "screen.assembler_core_testmod.fonts": "Fonts",
+  "screen.assembler_core_testmod.look": "Assembler look",
+  "screen.assembler_core_testmod.text_editor": "Text editor",
+  "screen.assembler_core_testmod.tools": "Tools",
+  "screen.assembler_core_testmod.effects": "Text effects",
+  "screen.assembler_core_testmod.animations": "Animations"
+}

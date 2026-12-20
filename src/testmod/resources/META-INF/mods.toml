@@ -4,13 +4,13 @@ modLoader = "javafml"
 loaderVersion = "[1,)"
 
 [[mods]]
-modId = "mod_assembler_testmod"
-displayName = "Mod Assembler Test Mod"
+modId = "assembler_core_testmod"
+displayName = "Assembler Core Test Mod"
 version = "1.0.0"
-description = "Demos of Mod Assembler for development. Not published."
+description = "Demos of Assembler Core for development. Not published."
 
-[[dependencies.mod_assembler_testmod]]
-modId = "mod_assembler"
+[[dependencies.assembler_core_testmod]]
+modId = "assembler_core"
 mandatory = true
 versionRange = "[0,)"
 ordering = "AFTER"

@@ -1,4 +1,4 @@
-# Mod Assembler contributing guidelines
+# Assembler Core contributing guidelines
 
 Refer to this when contributing; it can change at any time. These aren't hard rules. They describe how a maintainer thinks about a contribution during design, implementation and review.
 
@@ -6,7 +6,7 @@ Old code doesn't always follow these guidelines. Follow them when you touch old 
 
 ## Scope
 
-Mod Assembler is a client-side Minecraft mod that integrates Dear ImGui with Minecraft, allowing ImGui interfaces to be rendered and styled within the game. Its features should support that purpose while keeping the project maintainable and discoverable.
+Assembler Core is a client-side Minecraft mod that integrates Dear ImGui with Minecraft, allowing ImGui interfaces to be rendered and styled within the game. Its features should support that purpose while keeping the project maintainable and discoverable.
 
 Whether an addition fits is a balance between its:
 
@@ -100,11 +100,11 @@ The project supports multiple mod loaders. Common code must not call loader-spec
 - Keep loader-specific registration and event wiring inside the corresponding loader implementation.
 - Do not introduce a dependency on one loader's API into shared code merely to avoid a small amount of abstraction.
 
-Because Mod Assembler is purely client-side, its loader integrations should be designed around client initialization, rendering, input and resource management. Do not introduce server-side entrypoints or server functionality unless the project's scope changes.
+Because Assembler Core is purely client-side, its loader integrations should be designed around client initialization, rendering, input and resource management. Do not introduce server-side entrypoints or server functionality unless the project's scope changes.
 
 ### Client-only classloading
 
-All Mod Assembler functionality is client-side. Minecraft client classes and rendering APIs may therefore be used in client source sets.
+All Assembler Core functionality is client-side. Minecraft client classes and rendering APIs may therefore be used in client source sets.
 
 Still keep client-only code in the appropriate client source set and avoid accidentally exposing implementation details through shared or addon-facing interfaces. Keep loader-specific client initialization in the corresponding loader integration.
 
@@ -118,7 +118,7 @@ Prefer writing code against the modern vanilla API and letting Stonecutter handl
 - Check the actual mappings and vanilla sources for each supported version rather than assuming that similarly named methods behave identically.
 - Keep backports under a dedicated package such as `impl/backport/`.
 
-Backports should remain faithful to their modern vanilla counterparts. Do not add or remove behavior from a backport simply to make it more convenient for Mod Assembler. Only change it to fix breakage or to synchronize changes made to the corresponding vanilla implementation.
+Backports should remain faithful to their modern vanilla counterparts. Do not add or remove behavior from a backport simply to make it more convenient for Assembler Core. Only change it to fix breakage or to synchronize changes made to the corresponding vanilla implementation.
 
 When working on version-specific rendering or graphics integration, pay particular attention to changes in:
 
@@ -150,7 +150,7 @@ This section covers the addon-facing API. Keep implementation details separate f
 
 ### Backwards compatibility
 
-The mod is alpha, so formats and APIs may break between releases. Once 1.0 is released, strong backwards compatibility guarantees apply: **addon authors shouldn't need to update their source code when they update Mod Assembler**, with these exceptions:
+The mod is alpha, so formats and APIs may break between releases. Once 1.0 is released, strong backwards compatibility guarantees apply: **addon authors shouldn't need to update their source code when they update Assembler Core**, with these exceptions:
 
 - Minecraft updates may force related API breaks. Preserve compatibility where possible; deprecated code that needs non-trivial updates may be removed.
 - Experimental APIs might be broken if necessary.
@@ -372,7 +372,7 @@ Verify your changes before submitting:
 - Test style changes with both default and customized themes.
 - If something can be checked automatically, prefer an automatically failing check (for example, an `AssertionError` explaining what condition was not met) over a manual one.
 
-Dedicated-server testing is not applicable because Mod Assembler is a client-side mod.
+Dedicated-server testing is not applicable because Assembler Core is a client-side mod.
 
 ## Adding a new Minecraft version or loader
 

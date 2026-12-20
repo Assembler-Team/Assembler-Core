@@ -1,6 +1,6 @@
 # See https://stonecutter.kikugie.dev/wiki/v2/reference/gradle-api/structured-properties
-mod.id = "mod_assembler"
-mod.name = "Mod Assembler"
+mod.id = "assembler_core"
+mod.name = "Assembler Core"
 mod.group = "com.macuguita"
 mod.version = "0.1.4"
 mod.description = "Rendering backend for the Assembler mods."

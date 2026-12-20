@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "id": "mod_assembler_testmod",
+  "id": "assembler_core_testmod",
   "version": "1.0.0",
-  "name": "Mod Assembler Test Mod",
-  "description": "Demos of Mod Assembler for development. Not published.",
+  "name": "Assembler Core Test Mod",
+  "description": "Demos of Assembler Core for development. Not published.",
   "license": "${license}",
   "environment": "client",
   "entrypoints": {
     "client": [
-      "com.macuguita.mod_assembler.testmod.ModAssemblerTestmodFabric"
+      "com.macuguita.assembler_core.testmod.AssemblerCoreTestmodFabric"
     ]
   },
   "depends": {
-    "mod_assembler": "*",
+    "assembler_core": "*",
     "fabric-lifecycle-events-v1": "*",
     "fabric-resource-loader-v0": "*",
     "${key_api}": "*"
