@@ -12,6 +12,7 @@ authors = "macuguita"
 description = "${description}"
 # Optional on servers, and neither side needs it of the other
 displayTest = "IGNORE_ALL_VERSION"
+logoFile = "assets/npc_assembler/icon.png"
 
 [[dependencies.${id}]]
 modId = "minecraft"
