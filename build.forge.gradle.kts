@@ -81,12 +81,19 @@ legacyForge {
     }
 }
 
+// LegacyForge's reobfuscated variants, which are the ones published, list no dependencies of their own, so the mods
+// depending on this one would have to repeat every library
+val publishedApi = configurations.dependencyScope("publishedApi")
+configurations.named("reobfApiElements") { extendsFrom(publishedApi.get()) }
+configurations.named("reobfRuntimeElements") { extendsFrom(publishedApi.get()) }
+
 // Declared after the loader block, which creates `additionalRuntimeClasspath`
 dependencies {
     // Bundled in the mod jar. Not transitive, as Minecraft already provides what these need.
     fun bundle(notation: String) {
         api(notation) { isTransitive = false }
         jarJar(notation) { isTransitive = false }
+        "publishedApi"(notation) { isTransitive = false }
     }
 
     fun bundleImGui(notation: String) {
@@ -101,12 +108,12 @@ dependencies {
     bundle("dev.yumi.commons:yumi-commons-collections:${sc.properties["deps.yumi_commons"]}")
     bundle("dev.yumi.commons:yumi-commons-event:${sc.properties["deps.yumi_commons"]}")
 
-    // Dear ImGui
-    bundleImGui("io.github.spair:imgui-java-binding:${sc.properties["deps.imgui"]}")
-    bundleImGui("io.github.spair:imgui-java-lwjgl3:${sc.properties["deps.imgui"]}")
-    bundleImGui("io.github.spair:imgui-java-natives-windows:${sc.properties["deps.imgui"]}")
-    bundleImGui("io.github.spair:imgui-java-natives-linux:${sc.properties["deps.imgui"]}")
-    bundleImGui("io.github.spair:imgui-java-natives-macos:${sc.properties["deps.imgui"]}")
+    // Dear ImGui, relocated so that other mods can bring a copy of their own (see Assembler-Team/assembler-imgui)
+    bundleImGui("com.macuguita:assembler-imgui-binding:${sc.properties["deps.imgui"]}")
+    bundleImGui("com.macuguita:assembler-imgui-lwjgl3:${sc.properties["deps.imgui"]}")
+    bundleImGui("com.macuguita:assembler-imgui-natives-windows:${sc.properties["deps.imgui"]}")
+    bundleImGui("com.macuguita:assembler-imgui-natives-linux:${sc.properties["deps.imgui"]}")
+    bundleImGui("com.macuguita:assembler-imgui-natives-macos:${sc.properties["deps.imgui"]}")
 }
 
 mixin {

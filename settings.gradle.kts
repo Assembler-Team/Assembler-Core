@@ -57,6 +57,7 @@ gradle.lifecycle.beforeProject {
             filter { groups.forEach(::includeGroup) }
         }
         strictMaven("https://maven.kikugie.dev/snapshots", "KikuGie Snapshots", "dev.kikugie.fletching-table")
+        strictMaven("https://maven.macuguita.com/releases", "Macuguita Releases", "com.macuguita")
     }
 }
 

@@ -11,7 +11,7 @@ import java.util.Set;
 
 import com.macuguita.assembler_core.client.api.theme.ImGuiTheme;
 import com.macuguita.assembler_core.client.impl.widget.Skin;
-import imgui.ImGui;
+import com.macuguita.imgui.ImGui;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import org.jetbrains.annotations.ApiStatus;

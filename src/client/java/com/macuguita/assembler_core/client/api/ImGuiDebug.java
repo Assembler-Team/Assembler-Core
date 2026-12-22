@@ -7,7 +7,7 @@ import com.macuguita.assembler_core.client.api.render.ImGuiTexture;
 import com.macuguita.assembler_core.client.impl.ImGuiBackend;
 import com.macuguita.assembler_core.client.impl.render.RenderAtlas;
 import com.macuguita.assembler_core.client.impl.text.TextCache;
-import imgui.ImGui;
+import com.macuguita.imgui.ImGui;
 
 /**
  * Shows what the library keeps on the graphics card, for mods hunting rendering problems.

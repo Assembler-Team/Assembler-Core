@@ -5,8 +5,8 @@ import java.util.Optional;
 
 import com.macuguita.assembler_core.client.api.theme.ImGuiFont;
 import com.macuguita.assembler_core.client.impl.ImGuiBackend;
-import imgui.ImGui;
-import imgui.flag.ImGuiCol;
+import com.macuguita.imgui.ImGui;
+import com.macuguita.imgui.flag.ImGuiCol;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 //? if >=26.4

@@ -3,7 +3,7 @@ package com.macuguita.assembler_core.client.api.render;
 import java.util.Objects;
 
 import com.macuguita.assembler_core.client.impl.texture.ImGuiSpriteImpl;
-import imgui.ImDrawList;
+import com.macuguita.imgui.ImDrawList;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;

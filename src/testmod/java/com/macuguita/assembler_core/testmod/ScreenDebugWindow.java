@@ -1,9 +1,9 @@
 package com.macuguita.assembler_core.testmod;
 
 import com.macuguita.assembler_core.client.api.ImGuiScreenEvents;
-import imgui.ImGui;
-import imgui.flag.ImGuiCond;
-import imgui.type.ImString;
+import com.macuguita.imgui.ImGui;
+import com.macuguita.imgui.flag.ImGuiCond;
+import com.macuguita.imgui.type.ImString;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;

@@ -11,9 +11,9 @@ import com.macuguita.assembler_core.client.impl.ImGuiBackend;
 import com.macuguita.assembler_core.client.impl.Tints;
 import com.macuguita.assembler_core.client.impl.render.ItemDecorations;
 import com.macuguita.assembler_core.client.impl.render.ItemPainter;
-import imgui.ImDrawList;
-import imgui.ImGui;
-import imgui.flag.ImGuiCol;
+import com.macuguita.imgui.ImDrawList;
+import com.macuguita.imgui.ImGui;
+import com.macuguita.imgui.flag.ImGuiCol;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.ResourceLocation;
@@ -34,7 +34,7 @@ import org.jspecify.annotations.Nullable;
  * <p>Items are rendered by Minecraft into a texture at the resolution they are shown in, at the end of the frame. A
  * size that is a multiple of 16 keeps pixels even. Only so much fits into one frame, shared with {@link ImGuiText} and
  * {@link ImGuiEntityView}; what does not fit is left out, until more room is made for the next frame. Submit only the
- * visible part of long lists, for example with {@link imgui.ImGuiListClipper}. Item stacks need the game's registries,
+ * visible part of long lists, for example with {@link com.macuguita.imgui.ImGuiListClipper}. Item stacks need the game's registries,
  * so show them while a world is loaded.
  *
  * <p>All methods must be called on the render thread, inside an ImGui frame.

@@ -4,10 +4,10 @@ package com.macuguita.assembler_core.client.impl.gpu;
 import java.nio.ByteBuffer;
 import java.util.List;
 
+import com.macuguita.imgui.ImDrawData;
+import com.macuguita.imgui.ImFontAtlas;
+import com.macuguita.imgui.gl3.ImGuiImplGl3;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import imgui.ImDrawData;
-import imgui.ImFontAtlas;
-import imgui.gl3.ImGuiImplGl3;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.ResourceLocation;

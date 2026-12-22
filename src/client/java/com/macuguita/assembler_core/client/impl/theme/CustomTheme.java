@@ -6,7 +6,7 @@ import com.macuguita.assembler_core.client.api.theme.ImGuiTheme;
 import com.macuguita.assembler_core.client.impl.GuiScales;
 import com.macuguita.assembler_core.client.impl.ImGuiBackend;
 import com.macuguita.assembler_core.client.impl.Tints;
-import imgui.ImGui;
+import com.macuguita.imgui.ImGui;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 

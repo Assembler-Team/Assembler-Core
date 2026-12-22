@@ -5,7 +5,7 @@ import java.util.Objects;
 import com.macuguita.assembler_core.client.api.ImGuiHudEvents;
 import com.macuguita.assembler_core.client.api.ImGuiScreen;
 import com.macuguita.assembler_core.client.impl.text.ImGuiTextImpl;
-import imgui.ImDrawList;
+import com.macuguita.imgui.ImDrawList;
 import net.minecraft.network.chat.FormattedText;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;

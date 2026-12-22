@@ -2,26 +2,27 @@
 mod.id = "assembler_core"
 mod.name = "Assembler Core"
 mod.group = "com.macuguita"
-mod.version = "0.1.6"
+mod.version = "1.0.0"
 mod.description = "Rendering backend for the Assembler mods."
 mod.license = "EUPL-1.2"
 
-publish.status = "alpha"
+publish.status = "stable"
 publish.dry_run = false
-publish.modrinth = true
+# Off until Modrinth accepts the project; set the real modrinth_id when turning it back on
+publish.modrinth = false
 publish.modrinth_id = "AAAAAAAA"
 publish.curseforge = true
-publish.curseforge_id = "000000"
+publish.curseforge_id = "1886780"
 publish.github = true
 publish.maven = true
-publish.maven_url = "https://maven.macuguita.com/snapshots"
+publish.maven_url = "https://maven.macuguita.com/releases"
 
 deps.fabric_loader = "0.20.1"
 loomx.loom_version = "1.20-SNAPSHOT"
 deps.mixin = "0.8.5"
 deps.mixinextras = "0.5.5"
 # Must be built against an LWJGL no newer than the one Minecraft ships; 1.92 needs LWJGL 3.4
-deps.imgui = "1.90.0"
+deps.imgui = "1.90.0+assembler.1"
 deps.jspecify = "1.0.0"
 # 2.x requires Java 25, so only 26.1+ overrides this with it
 deps.yumi_commons = "1.0.0"

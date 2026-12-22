@@ -4,9 +4,9 @@ import com.macuguita.assembler_core.client.api.ImGuiHudEvents;
 import com.macuguita.assembler_core.client.api.render.ImGuiEntityView;
 import com.macuguita.assembler_core.client.api.render.ImGuiItems;
 import com.macuguita.assembler_core.client.api.render.ImGuiText;
-import imgui.ImGui;
-import imgui.flag.ImGuiCond;
-import imgui.flag.ImGuiWindowFlags;
+import com.macuguita.imgui.ImGui;
+import com.macuguita.imgui.flag.ImGuiCond;
+import com.macuguita.imgui.flag.ImGuiWindowFlags;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 

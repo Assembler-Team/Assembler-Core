@@ -9,12 +9,12 @@ import com.macuguita.assembler_core.client.api.widget.ImGuiPanel;
 import com.macuguita.assembler_core.client.impl.ImGuiBackend;
 import com.macuguita.assembler_core.client.impl.Tints;
 import com.macuguita.assembler_core.client.impl.theme.ThemeLook;
-import imgui.ImDrawList;
-import imgui.ImGui;
-import imgui.ImGuiStyle;
-import imgui.flag.ImGuiCol;
-import imgui.flag.ImGuiCond;
-import imgui.flag.ImGuiWindowFlags;
+import com.macuguita.imgui.ImDrawList;
+import com.macuguita.imgui.ImGui;
+import com.macuguita.imgui.ImGuiStyle;
+import com.macuguita.imgui.flag.ImGuiCol;
+import com.macuguita.imgui.flag.ImGuiCond;
+import com.macuguita.imgui.flag.ImGuiWindowFlags;
 import org.jetbrains.annotations.ApiStatus;
 
 /**

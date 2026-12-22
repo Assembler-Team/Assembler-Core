@@ -2,7 +2,7 @@ package com.macuguita.assembler_core.client.impl.window;
 
 //? if >=26.4 {
 /*import com.mojang.blaze3d.platform.InputConstants;
-import imgui.flag.ImGuiKey;
+import com.macuguita.imgui.flag.ImGuiKey;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import org.jetbrains.annotations.ApiStatus;

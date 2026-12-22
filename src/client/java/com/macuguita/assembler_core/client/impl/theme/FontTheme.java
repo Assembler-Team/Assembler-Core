@@ -3,7 +3,7 @@ package com.macuguita.assembler_core.client.impl.theme;
 import com.macuguita.assembler_core.client.api.theme.ImGuiFont;
 import com.macuguita.assembler_core.client.api.theme.ImGuiTheme;
 import com.macuguita.assembler_core.client.impl.ImGuiBackend;
-import imgui.ImGui;
+import com.macuguita.imgui.ImGui;
 import org.jetbrains.annotations.ApiStatus;
 
 /**

@@ -3,8 +3,8 @@ package com.macuguita.assembler_core.client.impl.font;
 import com.macuguita.assembler_core.client.api.theme.ImGuiFont;
 import com.macuguita.assembler_core.client.impl.Checks;
 import com.macuguita.assembler_core.client.impl.ImGuiBackend;
-import imgui.ImFont;
-import imgui.ImGui;
+import com.macuguita.imgui.ImFont;
+import com.macuguita.imgui.ImGui;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 

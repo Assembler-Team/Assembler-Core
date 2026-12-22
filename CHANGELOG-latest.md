@@ -1,3 +1,1 @@
-- Renamed to Assembler Core: the mod id, resource namespace and Java package are now `assembler_core`
-- Textured dropdown menus: `ImGuiWidgets.beginDropdown`, `dropdownOption` and `endDropdown`
-- Tooltips look like Minecraft's own
+- Breaking: Dear ImGui now lives in `com.macuguita.imgui` (artifacts `com.macuguita:assembler-imgui-*`, a relocated copy of imgui-java 1.90.0), so it no longer conflicts with other mods that bundle their own. Change `import imgui.` to `import com.macuguita.imgui.` and depend on Assembler Core 1.0.0 or newer

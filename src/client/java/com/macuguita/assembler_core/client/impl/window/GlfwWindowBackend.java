@@ -2,10 +2,10 @@ package com.macuguita.assembler_core.client.impl.window;
 
 //? if <26.4 {
 import com.macuguita.assembler_core.client.impl.input.TypedText;
-import imgui.ImGui;
-import imgui.ImGuiIO;
-import imgui.flag.ImGuiConfigFlags;
-import imgui.glfw.ImGuiImplGlfw;
+import com.macuguita.imgui.ImGui;
+import com.macuguita.imgui.ImGuiIO;
+import com.macuguita.imgui.flag.ImGuiConfigFlags;
+import com.macuguita.imgui.glfw.ImGuiImplGlfw;
 import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;

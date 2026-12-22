@@ -4,12 +4,12 @@ import java.util.Objects;
 
 import com.macuguita.assembler_core.client.api.theme.ImGuiTheme;
 import com.macuguita.assembler_core.client.impl.ImGuiBackend;
-import imgui.ImFont;
-import imgui.ImGui;
-import imgui.ImGuiStyle;
-import imgui.ImVec4;
-import imgui.flag.ImGuiCol;
-import imgui.flag.ImGuiStyleVar;
+import com.macuguita.imgui.ImFont;
+import com.macuguita.imgui.ImGui;
+import com.macuguita.imgui.ImGuiStyle;
+import com.macuguita.imgui.ImVec4;
+import com.macuguita.imgui.flag.ImGuiCol;
+import com.macuguita.imgui.flag.ImGuiStyleVar;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 

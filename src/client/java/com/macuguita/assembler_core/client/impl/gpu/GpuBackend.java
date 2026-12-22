@@ -3,9 +3,9 @@ package com.macuguita.assembler_core.client.impl.gpu;
 import java.nio.ByteBuffer;
 import java.util.List;
 
+import com.macuguita.imgui.ImDrawData;
+import com.macuguita.imgui.ImFontAtlas;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import imgui.ImDrawData;
-import imgui.ImFontAtlas;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;

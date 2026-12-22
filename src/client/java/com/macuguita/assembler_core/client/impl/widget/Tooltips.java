@@ -6,10 +6,10 @@ import com.macuguita.assembler_core.client.impl.GuiScales;
 import com.macuguita.assembler_core.client.impl.ImGuiBackend;
 import com.macuguita.assembler_core.client.impl.Tints;
 import com.macuguita.assembler_core.client.impl.theme.ThemeLook;
-import imgui.ImDrawList;
-import imgui.ImGui;
-import imgui.flag.ImGuiCol;
-import imgui.flag.ImGuiStyleVar;
+import com.macuguita.imgui.ImDrawList;
+import com.macuguita.imgui.ImGui;
+import com.macuguita.imgui.flag.ImGuiCol;
+import com.macuguita.imgui.flag.ImGuiStyleVar;
 import org.jetbrains.annotations.ApiStatus;
 
 /**

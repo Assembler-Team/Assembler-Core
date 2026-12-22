@@ -5,7 +5,7 @@ import java.util.Objects;
 import com.macuguita.assembler_core.client.api.ImGuiHudEvents;
 import com.macuguita.assembler_core.client.api.ImGuiScreen;
 import com.macuguita.assembler_core.client.impl.render.ImGuiEntityViewImpl;
-import imgui.ImDrawList;
+import com.macuguita.imgui.ImDrawList;
 import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;

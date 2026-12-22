@@ -1,8 +1,8 @@
 package com.macuguita.assembler_core.client.impl.input;
 
+import com.macuguita.imgui.ImGui;
+import com.macuguita.imgui.ImGuiIO;
 import com.mojang.blaze3d.platform.InputConstants;
-import imgui.ImGui;
-import imgui.ImGuiIO;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import org.jetbrains.annotations.ApiStatus;

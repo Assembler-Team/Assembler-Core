@@ -129,13 +129,13 @@ dependencies {
         include(foundation) { isTransitive = false }
     }
 
-    // Dear ImGui
-    bundle("io.github.spair:imgui-java-binding:${sc.properties["deps.imgui"]}")
+    // Dear ImGui, relocated so that other mods can bring a copy of their own (see Assembler-Team/assembler-imgui)
+    bundle("com.macuguita:assembler-imgui-binding:${sc.properties["deps.imgui"]}")
     // Its GLFW and OpenGL backends. Since 26.4 Minecraft has neither, and Assembler Core brings backends of its own
-    if (sc.current.parsed < "26.4") bundle("io.github.spair:imgui-java-lwjgl3:${sc.properties["deps.imgui"]}")
-    bundle("io.github.spair:imgui-java-natives-windows:${sc.properties["deps.imgui"]}")
-    bundle("io.github.spair:imgui-java-natives-linux:${sc.properties["deps.imgui"]}")
-    bundle("io.github.spair:imgui-java-natives-macos:${sc.properties["deps.imgui"]}")
+    if (sc.current.parsed < "26.4") bundle("com.macuguita:assembler-imgui-lwjgl3:${sc.properties["deps.imgui"]}")
+    bundle("com.macuguita:assembler-imgui-natives-windows:${sc.properties["deps.imgui"]}")
+    bundle("com.macuguita:assembler-imgui-natives-linux:${sc.properties["deps.imgui"]}")
+    bundle("com.macuguita:assembler-imgui-natives-macos:${sc.properties["deps.imgui"]}")
 }
 
 java {

@@ -106,12 +106,12 @@ dependencies {
     api(foundation, mojmap)
     jarJar(foundation, mojmap)
 
-    // Dear ImGui
-    bundleImGui("io.github.spair:imgui-java-binding:${sc.properties["deps.imgui"]}")
-    if (sc.current.parsed < "26.4") bundleImGui("io.github.spair:imgui-java-lwjgl3:${sc.properties["deps.imgui"]}")
-    bundleImGui("io.github.spair:imgui-java-natives-windows:${sc.properties["deps.imgui"]}")
-    bundleImGui("io.github.spair:imgui-java-natives-linux:${sc.properties["deps.imgui"]}")
-    bundleImGui("io.github.spair:imgui-java-natives-macos:${sc.properties["deps.imgui"]}")
+    // Dear ImGui, relocated so that other mods can bring a copy of their own (see Assembler-Team/assembler-imgui)
+    bundleImGui("com.macuguita:assembler-imgui-binding:${sc.properties["deps.imgui"]}")
+    if (sc.current.parsed < "26.4") bundleImGui("com.macuguita:assembler-imgui-lwjgl3:${sc.properties["deps.imgui"]}")
+    bundleImGui("com.macuguita:assembler-imgui-natives-windows:${sc.properties["deps.imgui"]}")
+    bundleImGui("com.macuguita:assembler-imgui-natives-linux:${sc.properties["deps.imgui"]}")
+    bundleImGui("com.macuguita:assembler-imgui-natives-macos:${sc.properties["deps.imgui"]}")
 }
 
 fletchingTable {

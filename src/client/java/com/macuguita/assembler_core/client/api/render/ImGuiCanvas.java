@@ -6,8 +6,8 @@ import com.macuguita.assembler_core.client.impl.Checks;
 import com.macuguita.assembler_core.client.impl.GuiScales;
 import com.macuguita.assembler_core.client.impl.ImGuiBackend;
 import com.macuguita.assembler_core.client.impl.render.GuiCanvas;
-import imgui.ImDrawList;
-import imgui.ImGui;
+import com.macuguita.imgui.ImDrawList;
+import com.macuguita.imgui.ImGui;
 import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.Contract;
 

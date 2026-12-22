@@ -8,7 +8,7 @@ import com.macuguita.assembler_core.client.api.render.ImGuiText;
 import com.macuguita.assembler_core.client.impl.font.ImGuiFontAtlas;
 import com.macuguita.assembler_core.client.impl.font.ImGuiFontImpl;
 import com.macuguita.assembler_core.client.impl.font.MinecraftImGuiFont;
-import imgui.ImFont;
+import com.macuguita.imgui.ImFont;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;

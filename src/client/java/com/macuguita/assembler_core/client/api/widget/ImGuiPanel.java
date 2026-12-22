@@ -6,7 +6,7 @@ import com.macuguita.assembler_core.client.api.render.ImGuiSprite;
 import com.macuguita.assembler_core.client.impl.theme.ThemeLook;
 import com.macuguita.assembler_core.client.impl.widget.PanelWindows;
 import com.macuguita.assembler_core.client.impl.widget.Skin;
-import imgui.ImDrawList;
+import com.macuguita.imgui.ImDrawList;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;

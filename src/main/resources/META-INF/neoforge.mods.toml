@@ -9,7 +9,7 @@ displayName = "${name}"
 version = "${version}"
 authors = "macuguita"
 description = "${description}"
-logoFile = "assets/npc_assembler/icon.png"
+logoFile = "assets/assembler_core/icon.png"
 
 [[mixins]]
 config = "assembler_core.mixins.json"

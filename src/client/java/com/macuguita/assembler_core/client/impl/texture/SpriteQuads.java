@@ -1,6 +1,6 @@
 package com.macuguita.assembler_core.client.impl.texture;
 
-import imgui.ImDrawList;
+import com.macuguita.imgui.ImDrawList;
 import org.jetbrains.annotations.ApiStatus;
 
 /**

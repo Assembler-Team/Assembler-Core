@@ -2,7 +2,7 @@ package com.macuguita.assembler_core.client.api.anim;
 
 import com.macuguita.assembler_core.client.impl.Checks;
 import com.macuguita.assembler_core.client.impl.ImGuiBackend;
-import imgui.ImGui;
+import com.macuguita.imgui.ImGui;
 import org.jetbrains.annotations.Contract;
 
 /**

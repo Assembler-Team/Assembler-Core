@@ -6,8 +6,8 @@ import com.macuguita.assembler_core.client.api.theme.ImGuiTheme;
 import com.macuguita.assembler_core.client.api.theme.ImGuiThemeBuilder;
 import com.macuguita.assembler_core.client.api.widget.ImGuiButtonStyle;
 import com.macuguita.assembler_core.client.api.widget.ImGuiPanel;
-import imgui.flag.ImGuiCol;
-import imgui.flag.ImGuiStyleVar;
+import com.macuguita.imgui.flag.ImGuiCol;
+import com.macuguita.imgui.flag.ImGuiStyleVar;
 import net.minecraft.sounds.SoundEvents;
 import org.jetbrains.annotations.ApiStatus;
 

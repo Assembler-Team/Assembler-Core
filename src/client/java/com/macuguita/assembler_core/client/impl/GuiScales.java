@@ -1,6 +1,6 @@
 package com.macuguita.assembler_core.client.impl;
 
-import imgui.ImGui;
+import com.macuguita.imgui.ImGui;
 import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.ApiStatus;
 

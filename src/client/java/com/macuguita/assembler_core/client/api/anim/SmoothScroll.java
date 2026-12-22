@@ -3,15 +3,15 @@ package com.macuguita.assembler_core.client.api.anim;
 import com.macuguita.assembler_core.client.api.ImGuiScaling;
 import com.macuguita.assembler_core.client.impl.Checks;
 import com.macuguita.assembler_core.client.impl.ImGuiBackend;
-import imgui.ImGui;
-import imgui.flag.ImGuiHoveredFlags;
+import com.macuguita.imgui.ImGui;
+import com.macuguita.imgui.flag.ImGuiHoveredFlags;
 import org.jetbrains.annotations.Contract;
 
 /**
  * Smooth, exponentially damped vertical scrolling for a Dear ImGui window or child region.
  *
  * <p>Dear ImGui's built-in mouse-wheel scrolling jumps in discrete steps. Pass
- * {@link imgui.flag.ImGuiWindowFlags#NoScrollWithMouse} to the scrollable window or child, then call {@link #apply()}
+ * {@link com.macuguita.imgui.flag.ImGuiWindowFlags#NoScrollWithMouse} to the scrollable window or child, then call {@link #apply()}
  * inside it every frame so wheel input eases smoothly while dragging the scrollbar thumb stays immediate.
  *
  * <p>Usage:
