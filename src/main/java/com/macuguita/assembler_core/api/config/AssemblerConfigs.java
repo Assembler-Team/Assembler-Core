@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Contract;
 
 /**
  * Registers the settings of mods. A mod describes them as a class; Assembler Core keeps them in a TOML file in the
- * config directory and gives the mod a config screen, opened from the loader's mod list (on Fabric, from Mod Menu,
+ * config directory, with the default of each setting in a comment above it, and gives the mod a config screen, opened from the loader's mod list (on Fabric, from Mod Menu,
  * which is optional).
  *
  * <p>Usage:
@@ -34,7 +34,8 @@ import org.jetbrains.annotations.Contract;
  *
  * <p>The names and comments on the screen can be translated with the keys
  * {@code config.<mod id>.<path>} and {@code config.<mod id>.<path>.tooltip}, where the path is that of the field, such
- * as {@code colors.background}. Without a translation the name is made from that of the field.
+ * as {@code colors.background}. Without a translation the name is made from that of the field. For a file with a
+ * {@linkplain ConfigBuilder#name name}, the keys start with {@code config.<mod id>.<name>} instead.
  *
  * <p>Registering is safe on a dedicated server, which keeps the file but has no screen. Nothing is synchronized
  * between server and clients.

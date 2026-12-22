@@ -26,7 +26,9 @@ public final class ConfigRegistry {
 
     static synchronized void add(ConfigFileImpl<?> file) {
         for (ConfigFileImpl<?> other : FILES) {
-            if (other.path().equals(file.path())) {
+            boolean sameName = other.modId().equals(file.modId()) && other.name().equals(file.name());
+
+            if (sameName || other.path().equals(file.path())) {
                 throw new IllegalStateException("A config was already registered for " + file.path());
             }
         }

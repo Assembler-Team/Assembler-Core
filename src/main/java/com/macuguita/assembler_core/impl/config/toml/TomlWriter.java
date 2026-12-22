@@ -21,6 +21,14 @@ public final class TomlWriter {
         return out.toString();
     }
 
+    /** A value as it is written on one line, such as after the {@code =} of a key. */
+    public static String writeValue(Object value) {
+        StringBuilder out = new StringBuilder();
+        writeValue(out, value);
+
+        return out.toString();
+    }
+
     private static void writeTable(StringBuilder out, TomlTable table, String path) {
         // Keys of the table itself have to come before the headers of the tables in it
         for (Map.Entry<String, Object> entry : table.values().entrySet()) {

@@ -45,13 +45,21 @@ final class ConfigNames {
         return Language.getInstance().has(key) ? Component.translatable(key) : Component.literal(readable(fallbackName));
     }
 
-    static Component name(String modId, ConfigNode node) {
-        return translated("config." + modId + "." + node.path(), node.name());
+    /**
+     * What the translation keys of a file's settings start with. A named file adds its name, so that two files of a mod
+     * can have settings of the same name.
+     */
+    static String keyPrefix(String modId, String fileName) {
+        return fileName.isEmpty() ? "config." + modId : "config." + modId + "." + fileName;
+    }
+
+    static Component name(String keyPrefix, ConfigNode node) {
+        return translated(keyPrefix + "." + node.path(), node.name());
     }
 
     /** The translated description of a setting, else the one from its class. */
-    static List<Component> description(String modId, ConfigNode node) {
-        String key = "config." + modId + "." + node.path() + ".tooltip";
+    static List<Component> description(String keyPrefix, ConfigNode node) {
+        String key = keyPrefix + "." + node.path() + ".tooltip";
         List<Component> lines = new ArrayList<>();
 
         if (Language.getInstance().has(key)) {

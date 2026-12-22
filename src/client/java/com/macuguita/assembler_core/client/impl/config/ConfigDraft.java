@@ -34,6 +34,10 @@ final class ConfigDraft {
         }
     }
 
+    String keyPrefix() {
+        return ConfigNames.keyPrefix(file.modId(), file.name());
+    }
+
     ConfigFileImpl<?> file() {
         return file;
     }

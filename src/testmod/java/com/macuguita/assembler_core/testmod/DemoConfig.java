@@ -65,6 +65,9 @@ public final class DemoConfig {
 
     public static void register() {
         AssemblerConfigs.register(MOD_ID, DemoConfig::new);
-        AssemblerConfigs.builder(MOD_ID, Hud::new).name("hud").register();
+        AssemblerConfigs.builder(MOD_ID, Hud::new)
+                .name("hud")
+                .folder("assembler_core_demo")
+                .register();
     }
 }

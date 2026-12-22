@@ -1,5 +1,6 @@
 package com.macuguita.assembler_core.impl.config;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -17,6 +18,7 @@ public final class ConfigBuilderImpl<T> implements ConfigBuilder<T> {
     private final Supplier<T> defaults;
     private final List<Consumer<? super T>> listeners = new ArrayList<>();
     private String name = "";
+    private String folder = "";
 
     public ConfigBuilderImpl(String modId, Supplier<T> defaults) {
         if (!FILE_PART.matcher(modId).matches()) throw new IllegalArgumentException("Not a mod id: " + modId);
@@ -37,6 +39,20 @@ public final class ConfigBuilderImpl<T> implements ConfigBuilder<T> {
     }
 
     @Override
+    public ConfigBuilder<T> folder(String folder) {
+        Objects.requireNonNull(folder, "folder");
+
+        // Checked part by part, which also keeps the path inside the config directory
+        for (String part : folder.split("/", -1)) {
+            if (!FILE_PART.matcher(part).matches()) throw new IllegalArgumentException("Not a folder: " + folder);
+        }
+
+        this.folder = folder;
+
+        return this;
+    }
+
+    @Override
     public ConfigBuilder<T> onChange(Consumer<? super T> listener) {
         listeners.add(Objects.requireNonNull(listener, "listener"));
 
@@ -46,8 +62,8 @@ public final class ConfigBuilderImpl<T> implements ConfigBuilder<T> {
     @Override
     public ConfigFile<T> register() {
         String fileName = name.isEmpty() ? modId + ".toml" : modId + "-" + name + ".toml";
-        ConfigFileImpl<T> file = new ConfigFileImpl<>(modId, name, ConfigDirectory.get().resolve(fileName), defaults,
-                listeners);
+        Path directory = ConfigDirectory.get().resolve(folder);
+        ConfigFileImpl<T> file = new ConfigFileImpl<>(modId, name, directory.resolve(fileName), defaults, listeners);
         ConfigRegistry.add(file);
         file.load();
 

@@ -51,34 +51,34 @@ final class ConfigValueEditor {
         this.opener = opener;
     }
 
-    void submit(String id, String modId, ConfigOption option, Object value, Consumer<Object> setter) {
+    void submit(String id, String keyPrefix, ConfigOption option, Object value, Consumer<Object> setter) {
         switch (option.type()) {
             case BOOLEAN -> {
                 ImBoolean state = new ImBoolean((Boolean) value);
 
                 if (ImGuiWidgets.toggle(Component.empty(), state)) setter.accept(state.get());
             }
-            case ENUM -> choice(id, modId, option, (Enum<?>) value, setter);
+            case ENUM -> choice(id, keyPrefix, option, (Enum<?>) value, setter);
             case COLOR -> color(id, (Integer) value, setter);
             case STRING -> text(id, option, (String) value, setter);
             case INTEGER, LONG, FLOAT, DOUBLE -> number(id, option, (Number) value, setter);
         }
     }
 
-    private static void choice(String id, String modId, ConfigOption option, Enum<?> value, Consumer<Object> setter) {
+    private static void choice(String id, String keyPrefix, ConfigOption option, Enum<?> value, Consumer<Object> setter) {
         ImGui.setNextItemWidth(-1.0F);
 
-        if (!ImGuiWidgets.beginDropdown(id, constantName(modId, option, value))) return;
+        if (!ImGuiWidgets.beginDropdown(id, constantName(keyPrefix, option, value))) return;
 
         for (Enum<?> constant : option.constants()) {
-            if (ImGuiWidgets.dropdownOption(constantName(modId, option, constant))) setter.accept(constant);
+            if (ImGuiWidgets.dropdownOption(constantName(keyPrefix, option, constant))) setter.accept(constant);
         }
 
         ImGuiWidgets.endDropdown();
     }
 
-    private static Component constantName(String modId, ConfigOption option, Enum<?> constant) {
-        String key = "config." + modId + "." + option.path() + "." + constant.name().toLowerCase(Locale.ROOT);
+    private static Component constantName(String keyPrefix, ConfigOption option, Enum<?> constant) {
+        String key = keyPrefix + "." + option.path() + "." + constant.name().toLowerCase(Locale.ROOT);
 
         return ConfigNames.translated(key, constant.name());
     }

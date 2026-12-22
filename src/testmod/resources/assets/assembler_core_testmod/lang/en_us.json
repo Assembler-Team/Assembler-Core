@@ -9,5 +9,7 @@
   "screen.assembler_core_testmod.text_editor": "Text editor",
   "screen.assembler_core_testmod.tools": "Tools",
   "screen.assembler_core_testmod.effects": "Text effects",
-  "screen.assembler_core_testmod.animations": "Animations"
+  "screen.assembler_core_testmod.animations": "Animations",
+  "config.assembler_core_testmod.hud.showHud": "Show the demo HUD",
+  "config.assembler_core_testmod.hud.showHud.tooltip": "Translated with the file's name in the key"
 }

@@ -147,7 +147,7 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
             String name = drafts.get(i).file().name();
             Component label = name.isEmpty()
                     ? ConfigNames.translated("config." + modId + ".title", "general")
-                    : ConfigNames.translated("config." + modId + "." + name + ".title", name);
+                    : ConfigNames.translated(drafts.get(i).keyPrefix() + ".title", name);
 
             if (i == tab) label = label.copy().withStyle(ChatFormatting.UNDERLINE);
             if (i > 0) ImGui.sameLine();
@@ -168,7 +168,7 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
 
     private boolean matches(ConfigNode node, String query) {
         if (query.isEmpty() || node.path().toLowerCase(Locale.ROOT).contains(query)
-                || ConfigNames.name(modId, node).getString().toLowerCase(Locale.ROOT).contains(query)) {
+                || ConfigNames.name(current().keyPrefix(), node).getString().toLowerCase(Locale.ROOT).contains(query)) {
             return true;
         }
 
@@ -190,8 +190,8 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
                 table(options);
                 options.clear();
                 ImBoolean open = folds.computeIfAbsent(tab + ":" + child.path(), key -> new ImBoolean(true));
-                boolean shown = ImGuiWidgets.section(ConfigNames.name(modId, child), open);
-                List<Component> description = ConfigNames.description(modId, child);
+                boolean shown = ImGuiWidgets.section(ConfigNames.name(current().keyPrefix(), child), open);
+                List<Component> description = ConfigNames.description(current().keyPrefix(), child);
 
                 if (!description.isEmpty() && ImGui.isItemHovered()) ImGuiWidgets.tooltip(description);
 
@@ -210,7 +210,7 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
 
     private boolean matchesName(ConfigNode node, String query) {
         return node.path().toLowerCase(Locale.ROOT).contains(query)
-                || ConfigNames.name(modId, node).getString().toLowerCase(Locale.ROOT).contains(query);
+                || ConfigNames.name(current().keyPrefix(), node).getString().toLowerCase(Locale.ROOT).contains(query);
     }
 
     private void table(List<ConfigOption> options) {
@@ -248,7 +248,7 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
         ImGui.tableNextColumn();
         label(option);
         ImGui.tableNextColumn();
-        editor.submit(tab + ":" + option.path(), modId, option, value, changed -> draft.set(option, changed));
+        editor.submit(tab + ":" + option.path(), draft.keyPrefix(), option, value, changed -> draft.set(option, changed));
         ImGui.tableNextColumn();
         resetButton(option);
     }
@@ -275,7 +275,7 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
             ImGui.pushID(i);
             ImGui.tableNextRow();
             ImGui.tableSetColumnIndex(1);
-            editor.submit(tab + ":" + option.path() + "[" + i + "]", modId, option, values.get(i),
+            editor.submit(tab + ":" + option.path() + "[" + i + "]", draft.keyPrefix(), option, values.get(i),
                     changed -> replace(option, index, changed));
             ImGui.tableSetColumnIndex(2);
 
@@ -331,7 +331,7 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
     }
 
     private void label(ConfigOption option) {
-        Component name = ConfigNames.name(modId, option);
+        Component name = ConfigNames.name(current().keyPrefix(), option);
         ImGui.setCursorPosY(ImGui.getCursorPosY() + TEXT_OFFSET * ImGuiScaling.guiPixel());
         ImGuiText text = ImGuiText.of(name).withColor(textColor());
         float space = ImGui.getContentRegionAvailX();
@@ -342,7 +342,7 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
 
         if (!ImGui.isItemHovered()) return;
 
-        List<Component> lines = new ArrayList<>(ConfigNames.description(modId, option));
+        List<Component> lines = new ArrayList<>(ConfigNames.description(current().keyPrefix(), option));
 
         if (option.restartRequired()) {
             lines.add(Component.translatable("assembler_core.config.restart").withStyle(ChatFormatting.GOLD));

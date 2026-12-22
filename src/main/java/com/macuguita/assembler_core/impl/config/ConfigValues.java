@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 
 import com.macuguita.assembler_core.api.config.ConfigRange;
 import com.macuguita.assembler_core.impl.config.toml.TomlTable;
+import com.macuguita.assembler_core.impl.config.toml.TomlWriter;
 
 /**
  * Converts between the settings of an instance and the tables of a file.
@@ -29,10 +30,9 @@ public final class ConfigValues {
                 table.put(node.name(), write(child, root));
             } else if (node instanceof ConfigOption option) {
                 hint(option).ifPresent(comment::add);
-                Object value = option.read(root);
-                table.put(node.name(), value instanceof List<?> list
-                        ? list.stream().map(element -> toToml(option.type(), element)).toList()
-                        : toToml(option.type(), value));
+                // Last, so that it stands right above the value it is compared with
+                comment.add("Default: " + TomlWriter.writeValue(toToml(option, option.defaultValue())));
+                table.put(node.name(), toToml(option, option.read(root)));
             }
 
             if (!comment.isEmpty()) table.comment(node.name(), String.join("\n", comment));
@@ -78,6 +78,13 @@ public final class ConfigValues {
     private static String bound(double bound) {
         return bound == Math.rint(bound) && Math.abs(bound) < 1.0E15 ? Long.toString((long) bound)
                 : Double.toString(bound);
+    }
+
+    // A value of the setting, which for a list is all its elements
+    private static Object toToml(ConfigOption option, Object value) {
+        return value instanceof List<?> list
+                ? list.stream().map(element -> toToml(option.type(), element)).toList()
+                : toToml(option.type(), value);
     }
 
     private static Object toToml(ValueType type, Object value) {
