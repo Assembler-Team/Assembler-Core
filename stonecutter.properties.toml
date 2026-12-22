@@ -37,6 +37,10 @@ mod.mc_releases = ["1.21.1"]
 mod.mc_compat = "1.21.1"
 deps.fabric_api = "0.116.19+1.21.1"
 deps.key_api = "fabric-key-binding-api-v1"
+# Only compiled against, and there in development: the mod runs without it
+deps.modmenu = "11.0.5"
+# What Mod Menu bundles and development runs need on their own
+deps.placeholder_api = "2.4.0-pre.2+1.21"
 
 [neoforge."1.21.1"]
 # Mod compatibility range in fabric.mod.json/neoforge.mods.toml
@@ -52,6 +56,8 @@ mod.mc_releases = ["1.20.1"]
 mod.mc_compat = "1.20.1"
 deps.fabric_api = "0.92.13+1.20.1"
 deps.key_api = "fabric-key-binding-api-v1"
+# Only compiled against, and there in development: the mod runs without it
+deps.modmenu = "7.2.2"
 
 [forge."1.20.1"]
 # Mod compatibility range in fabric.mod.json/neoforge.mods.toml
@@ -69,6 +75,9 @@ mod.mc_releases = ["26.1.2", "26.1.1", "26.1"]
 mod.mc_compat = ">=26.1 <=26.1.2"
 deps.fabric_api = "0.155.4+26.1.2"
 deps.key_api = "fabric-key-mapping-api-v1"
+# Only compiled against, and there in development: the mod runs without it
+deps.modmenu = "18.0.2"
+deps.placeholder_api = "3.0.0+26.1"
 
 [neoforge."26.1.2"]
 # Mod compatibility range in fabric.mod.json/neoforge.mods.toml
@@ -87,6 +96,9 @@ mod.mc_releases = ["26.4"]
 mod.mc_compat = ">=26.4 <26.5"
 deps.fabric_api = "0.169.3+26.4"
 deps.key_api = "fabric-key-mapping-api-v1"
+# Only compiled against, and there in development: the mod runs without it
+deps.modmenu = "22.0.0-rc.3"
+deps.placeholder_api = "3.2.0+26.3"
 
 [neoforge."26.4"]
 # Mod compatibility range in fabric.mod.json/neoforge.mods.toml

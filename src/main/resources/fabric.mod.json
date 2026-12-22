@@ -11,6 +11,11 @@
   "icon": "assets/assembler_core/icon.png",
   "environment": "*",
   "accessWidener": "assembler_core.classtweaker",
+  "entrypoints": {
+    "modmenu": [
+      "com.macuguita.assembler_core.client.impl.fabric.ModMenuIntegration"
+    ]
+  },
   "mixins": [
     "assembler_core.mixins.json",
     {
@@ -22,5 +27,8 @@
     "fabricloader": ">=0.18",
     "fabric-resource-loader-v0": "*",
     "minecraft": "${minecraft}"
+  },
+  "suggests": {
+    "modmenu": "*"
   }
 }

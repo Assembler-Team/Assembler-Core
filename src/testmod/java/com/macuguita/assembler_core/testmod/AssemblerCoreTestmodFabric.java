@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 public class AssemblerCoreTestmodFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        DemoConfig.register();
         KeyBindingHelper.registerKeyBinding(DemoKey.KEY_MAPPING);
         ClientTickEvents.END_CLIENT_TICK.register(DemoKey::tick);
         DemoHud.register();

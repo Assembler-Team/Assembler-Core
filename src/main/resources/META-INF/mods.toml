@@ -1,8 +1,7 @@
 license = "${license}"
 
-# Unlike javafml, lowcodefml does not require an @Mod class
-modLoader = "lowcodefml"
-loaderVersion = "[1,)"
+modLoader = "javafml"
+loaderVersion = "[47,)"
 
 [[mods]]
 modId = "${id}"

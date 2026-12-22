@@ -111,9 +111,20 @@ dependencies {
     // The Fabric API module that makes the textures and fonts of a mod load, which the library has
     modImplementation(fabricApi.module("fabric-resource-loader-v0", sc.properties["deps.fabric_api"]))
 
+    val modmenu = "com.terraformersmc:modmenu:${sc.properties["deps.modmenu"]}"
     val testmodModImplementation = if (sc.current.parsed < "26.1") "modTestmodImplementation" else "testmodImplementation"
     testmodModImplementation(fabricApi.module("fabric-lifecycle-events-v1", sc.properties["deps.fabric_api"]))
     testmodModImplementation(fabricApi.module(sc.properties["deps.key_api"], sc.properties["deps.fabric_api"]))
+
+    // Mod Menu in the test mod's runs, to try the config screens from it; `runClient` runs without
+    testmodModImplementation(modmenu) { isTransitive = false }
+    testmodModImplementation(fabricApi.module("fabric-screen-api-v1", sc.properties["deps.fabric_api"]))
+    val placeholderApi = sc.properties.rawOrNull("deps", "placeholder_api")
+    if (placeholderApi != null) testmodModImplementation("eu.pb4:placeholder-api:$placeholderApi") { isTransitive = false }
+
+    // Mod Menu lists the config screens. Optional, so it is neither bundled nor required
+    val clientModCompileOnly = if (sc.current.parsed < "26.1") "modClientCompileOnly" else "clientCompileOnly"
+    clientModCompileOnly(modmenu) { isTransitive = false }
 
     compileOnly("org.jspecify:jspecify:${sc.properties["deps.jspecify"]}")
 

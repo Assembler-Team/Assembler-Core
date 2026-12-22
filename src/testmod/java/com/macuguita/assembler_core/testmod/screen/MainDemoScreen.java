@@ -2,12 +2,14 @@ package com.macuguita.assembler_core.testmod.screen;
 
 import java.util.Optional;
 
+import com.macuguita.assembler_core.client.api.config.ConfigScreens;
 import com.macuguita.assembler_core.client.api.ImGuiScreen;
 import com.macuguita.assembler_core.client.api.render.ImGuiComponents;
 import com.macuguita.assembler_core.client.api.render.ImGuiItems;
 import com.macuguita.assembler_core.client.api.render.ImGuiParticles;
 import com.macuguita.assembler_core.client.api.render.ImGuiTexture;
 import com.macuguita.assembler_core.client.api.render.ImGuiTextures;
+import com.macuguita.assembler_core.testmod.DemoConfig;
 import com.macuguita.assembler_core.testmod.DemoHud;
 import com.macuguita.assembler_core.testmod.DemoItems;
 import com.macuguita.assembler_core.testmod.ScreenDebugWindow;
@@ -76,6 +78,12 @@ public final class MainDemoScreen extends ImGuiScreen {
 
             if (ImGui.button("Fonts...")) Screens.open(new FontDemoScreen(this));
             if (ImGui.button("Text effects...")) Screens.open(new EffectDemoScreen(this));
+
+            ImGui.sameLine();
+
+            if (ImGui.button("Config...")) {
+                ConfigScreens.create(this, DemoConfig.MOD_ID).ifPresent(Screens::open);
+            }
 
             ImGui.sameLine();
 

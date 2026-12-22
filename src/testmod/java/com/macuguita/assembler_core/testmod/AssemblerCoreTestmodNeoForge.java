@@ -12,6 +12,7 @@ import net.neoforged.neoforge.common.NeoForge;
 @Mod(value = "assembler_core_testmod", dist = Dist.CLIENT)
 public class AssemblerCoreTestmodNeoForge {
     public AssemblerCoreTestmodNeoForge(IEventBus modEventBus) {
+        DemoConfig.register();
         modEventBus.addListener(RegisterKeyMappingsEvent.class, event -> event.register(DemoKey.KEY_MAPPING));
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> DemoKey.tick(Minecraft.getInstance()));
         DemoHud.register();

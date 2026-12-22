@@ -58,6 +58,8 @@ gradle.lifecycle.beforeProject {
         }
         strictMaven("https://maven.kikugie.dev/snapshots", "KikuGie Snapshots", "dev.kikugie.fletching-table")
         strictMaven("https://maven.macuguita.com/releases", "Macuguita Releases", "com.macuguita")
+        strictMaven("https://maven.terraformersmc.com/releases", "TerraformersMC", "com.terraformersmc")
+        strictMaven("https://maven.nucleoid.xyz", "Nucleoid", "eu.pb4")
     }
 }
 

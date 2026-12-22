@@ -404,11 +404,23 @@ public final class RichText {
             }
             return Optional.empty();
         }
+        //? if >=26.4 {
+        /*// ChatFormatting lost its name lookup and colors, match names as leniently as it did (darkblue, dark-blue)
+        String name = trimmed.replaceAll("[^a-z]", "");
+        for (ChatFormatting formatting : ChatFormatting.values()) {
+            TextColor color = TextColor.fromLegacyFormat(formatting);
+            if (color != null && color.serialize().replace("_", "").equals(name)) {
+                return Optional.of(color.getValue());
+            }
+        }
+        return Optional.empty();
+        *///?} else {
         ChatFormatting formatting = ChatFormatting.getByName(trimmed);
         if (formatting == null || !formatting.isColor()) {
             return Optional.empty();
         }
         return Optional.ofNullable(formatting.getColor());
+        //?}
     }
 
     // Parses a shader text effect id (namespace:path) or a built-in Assembler Core effect name (e.g. wave, rainbow).

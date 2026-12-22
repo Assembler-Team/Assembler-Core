@@ -38,5 +38,11 @@
   "assembler_core.text_editor.variable": "Variable",
   "assembler_core.text_editor.variable.help": "${name}, filled in when the text is shown",
   "assembler_core.text_editor.translation": "Translation",
-  "assembler_core.text_editor.translation.help": "$<lang.key>, shown in each player's language"
+  "assembler_core.text_editor.translation.help": "$<lang.key>, shown in each player's language",
+  "assembler_core.config.title": "%s settings",
+  "assembler_core.config.defaults": "Defaults",
+  "assembler_core.config.reset": "Reset to default",
+  "assembler_core.config.add": "Add",
+  "assembler_core.config.remove": "Remove",
+  "assembler_core.config.restart": "Takes effect after restarting the game"
 }

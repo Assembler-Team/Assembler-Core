@@ -17,6 +17,7 @@ public class AssemblerCoreTestmodForge {
 
         @SubscribeEvent
         static void clientSetup(FMLClientSetupEvent event) {
+            DemoConfig.register();
             DemoHud.register();
             ScreenDebugWindow.register();
         }
