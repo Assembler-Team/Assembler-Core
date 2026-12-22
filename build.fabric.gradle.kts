@@ -230,12 +230,14 @@ publishMods {
         projectId = sc.properties["publish.modrinth_id"]
         accessToken = modrinthToken
         minecraftVersions.addAll(compatibleVersions)
+        requires("fabric-api")
     }
 
     if (publishCf) curseforge {
         projectId = sc.properties["publish.curseforge_id"]
         accessToken = curseforgeToken
         minecraftVersions.addAll(compatibleVersions)
+        requires("fabric-api")
         client = true
         server = true
     }
