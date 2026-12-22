@@ -1,6 +1,8 @@
 package com.macuguita.assembler_core.client.impl.widget;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 import com.macuguita.assembler_core.client.api.render.ImGuiItems;
@@ -8,6 +10,7 @@ import com.macuguita.assembler_core.client.api.render.ImGuiSprite;
 import com.macuguita.assembler_core.client.api.render.ImGuiText;
 import com.macuguita.assembler_core.client.api.widget.ImGuiButton;
 import com.macuguita.assembler_core.client.api.widget.ImGuiButtonStyle;
+import com.macuguita.assembler_core.client.api.widget.ImGuiTextBox;
 import com.macuguita.assembler_core.client.impl.Checks;
 import com.macuguita.assembler_core.client.impl.GuiScales;
 import com.macuguita.assembler_core.client.impl.ImGuiBackend;
@@ -48,9 +51,10 @@ public final class TexturedWidgets {
     private static final float SLOT_SIZE = 18.0F;
     private static final float FIELD_HEIGHT = 16.0F;
     private static final float FIELD_INSET = 4.0F;
-    // How far below the middle of a one line field its text is
-    private static final float FIELD_TEXT_DROP = 2.0F;
     private static final float SECTION_GAP = 4.0F;
+    private static final float SECTION_ARROW_SIZE = 7.0F;
+    // Between the fold arrow and the heading
+    private static final float SECTION_ARROW_GAP = 3.0F;
     private static final float SEPARATOR_OPACITY = 0.25F;
     private static final float DISABLED_OPACITY = 0.5F;
     private static final int SLOT_HIGHLIGHT = 0x60FFFFFF;
@@ -66,13 +70,19 @@ public final class TexturedWidgets {
     private static final ResourceLocation TOGGLE_ON = Skin.sprite("toggle_on");
     private static final ResourceLocation TOGGLE_OFF = Skin.sprite("toggle_off");
     private static final ResourceLocation ITEM_SLOT = Skin.sprite("item_slot");
-    private static final ResourceLocation TEXT_FIELD = Skin.sprite("text_field");
-    private static final ResourceLocation TEXT_FIELD_FOCUSED = Skin.sprite("text_field_focused");
+    private static final ResourceLocation SECTION_EXPANDED = Skin.sprite("section_expanded");
+    private static final ResourceLocation SECTION_COLLAPSED = Skin.sprite("section_collapsed");
     private static final ResourceLocation DROPDOWN = Skin.sprite("dropdown_choice");
     private static final ResourceLocation DROPDOWN_LIST = Skin.sprite("dropdown_selector");
     private static final ResourceLocation DROPDOWN_CLOSED = Skin.sprite("dropdown1");
     private static final ResourceLocation DROPDOWN_OPEN = Skin.sprite("dropdown2");
     private static final Style TITLE_STYLE = titleStyle();
+
+    private static final int BOX_LIFETIME = 600;
+    private static final Map<Integer, Box> BOXES = new HashMap<>();
+    private static int lastPrune;
+    private static boolean lastEnter;
+    private static boolean lastFocused;
 
     // The width of the list being submitted and the height of the last one. Only one can be open at a time
     private static float optionWidth;
@@ -139,8 +149,9 @@ public final class TexturedWidgets {
         ImGuiBackend.requireFrame();
 
         float pixel = GuiScales.guiPixel();
-        float arrowSize = 5.0F * pixel;
-        float arrowIndent = arrowSize + SECTION_GAP * pixel;
+        // The fold arrow of NPC Assembler's categories: a pixel art chevron, "v" when open and ">" when folded
+        float arrowSize = SECTION_ARROW_SIZE * pixel;
+        float arrowIndent = (SECTION_ARROW_SIZE + SECTION_ARROW_GAP) * pixel;
         ImGuiText heading = sectionHeading(text);
         float x = ImGui.getCursorScreenPosX();
         float y = ImGui.getCursorScreenPosY();
@@ -161,16 +172,12 @@ public final class TexturedWidgets {
         ImDrawList drawList = ImGui.getWindowDrawList();
         float alpha = off ? DISABLED_OPACITY : 1.0F;
         int color = ImGui.getColorU32(ImGuiCol.Text, alpha);
-        float centerY = y + GLYPH_HEIGHT * pixel / 2.0F;
-        float half = arrowSize / 2.0F;
 
-        if (open.get()) {
-            drawList.addTriangleFilled(x, centerY - half * 0.5F, x + arrowSize, centerY - half * 0.5F,
-                    x + half, centerY + half * 0.7F, color);
-        } else {
-            drawList.addTriangleFilled(x + half * 0.3F, centerY - half, x + arrowSize, centerY,
-                    x + half * 0.3F, centerY + half, color);
-        }
+        // White in the texture, so that it takes the color of the heading
+        themed(open.get() ? SECTION_EXPANDED : SECTION_COLLAPSED)
+                .withColor(Skin.textColor())
+                .withAlpha(alpha)
+                .draw(drawList, x, y, arrowSize, arrowSize);
 
         heading.withAlpha(alpha).draw(drawList, x + arrowIndent, y);
         drawSectionRule(drawList, x + arrowIndent + textWidth + SECTION_GAP * pixel, x + width, y, pixel, color);
@@ -440,44 +447,17 @@ public final class TexturedWidgets {
         (text.width() > space ? text.scrolling(space) : text).draw(drawList, x, y);
     }
 
+    // Text fields and areas are drawn like NPC Assembler's dialog text box: Minecraft's font, its cursor and selection
     public static boolean textField(String id, String hint, ImString value) {
         ImGuiBackend.requireFrame();
 
-        String label = "##" + id;
-        float x = ImGui.getCursorScreenPosX();
-        float y = ImGui.getCursorScreenPosY();
         float pixel = GuiScales.guiPixel();
-        float width = ImGui.calcItemWidth();
-        // As tall as its font needs, but at least as tall as the Assembler's fields
-        float height = Math.max(ImGui.getFrameHeight(), FIELD_HEIGHT * pixel);
-        // ImGui centers the text in its input, so the input is shorter than the frame and sits at its bottom
-        float paddingY = Math.max(0.0F, (height - ImGui.getFontSize()) / 2.0F - FIELD_TEXT_DROP * pixel);
-        float above = height - ImGui.getFontSize() - 2.0F * paddingY;
-        boolean focused = ImGui.getActiveID() == ImGui.getID(label);
+        float width = Math.max(1.0F, ImGui.calcItemWidth());
+        ImGuiTextBox box = box(id, value, true);
+        box.setPlaceholder(hint.isEmpty() ? Component.empty() : Component.literal(hint));
+        lastEnter = false;
 
-        if (width > 0.0F && ImGui.isRectVisible(width, height)) {
-            ImGuiSprite frame = themed(focused ? TEXT_FIELD_FOCUSED : TEXT_FIELD);
-            frame.draw(ImGui.getWindowDrawList(), x, y, width, height);
-        }
-
-        // The group keeps the item as big as the frame for what comes after it
-        ImGui.beginGroup();
-
-        // A click on the part of the frame above the input still starts typing
-        if (!focused && ImGui.isMouseClicked(0) && ImGui.isWindowHovered()
-                && ImGui.isMouseHoveringRect(x, y, x + width, y + above)) {
-            ImGui.setKeyboardFocusHere();
-        }
-
-        ImGui.setCursorScreenPos(x, y + above);
-        pushFieldStyle(FIELD_INSET * pixel, paddingY);
-
-        try {
-            return ImGui.inputTextWithHint(label, hint, value);
-        } finally {
-            popFieldStyle();
-            ImGui.endGroup();
-        }
+        return submitBox(box, id, value, width, FIELD_HEIGHT * pixel);
     }
 
     public static boolean textArea(String id, ImString value, float width, float height) {
@@ -485,42 +465,66 @@ public final class TexturedWidgets {
         Checks.requirePositive(height, "Height");
         ImGuiBackend.requireFrame();
 
-        float pixel = GuiScales.guiPixel();
-        String label = "##" + id;
-        boolean focused = ImGui.getActiveID() == ImGui.getID(label);
+        ImGuiTextBox box = box(id, value, false);
+        box.setPlaceholder(Component.empty());
 
-        if (ImGui.isRectVisible(width, height)) {
-            ImGuiSprite frame = themed(focused ? TEXT_FIELD_FOCUSED : TEXT_FIELD);
-            frame.draw(ImGui.getWindowDrawList(), ImGui.getCursorScreenPosX(), ImGui.getCursorScreenPosY(), width,
-                    height);
-        }
-
-        pushFieldStyle(FIELD_INSET * pixel, FIELD_INSET * pixel);
-
-        try {
-            return ImGui.inputTextMultiline(label, value, width, height);
-        } finally {
-            popFieldStyle();
-        }
+        return submitBox(box, id, value, width, height);
     }
 
-    // Only the text and the cursor are ImGui's, over the textured frame
-    private static void pushFieldStyle(float paddingX, float paddingY) {
-        ImGui.pushStyleColor(ImGuiCol.FrameBg, 0);
-        ImGui.pushStyleColor(ImGuiCol.FrameBgHovered, 0);
-        ImGui.pushStyleColor(ImGuiCol.FrameBgActive, 0);
-        ImGui.pushStyleColor(ImGuiCol.ScrollbarBg, 0);
-        ThemeLook.Inks inks = ThemeLook.inks(TEXT_FIELD)
-                .orElseThrow(() -> new IllegalStateException("Missing text field colors"));
-        ImGui.pushStyleColor(ImGuiCol.Text, Tints.of(inks.first(), 1.0F));
-        ImGui.pushStyleColor(ImGuiCol.TextDisabled, Tints.of(inks.second(), 1.0F));
-        ImGui.pushStyleVar(ImGuiStyleVar.FrameBorderSize, 0.0F);
-        ImGui.pushStyleVar(ImGuiStyleVar.FramePadding, paddingX, paddingY);
+    /** Whether Enter was pressed in the text field submitted last. */
+    public static boolean textFieldEntered() {
+        return lastEnter;
     }
 
-    private static void popFieldStyle() {
-        ImGui.popStyleVar(2);
-        ImGui.popStyleColor(6);
+    /** Whether the text field or area submitted last has the keyboard. */
+    public static boolean textFieldFocused() {
+        return lastFocused;
+    }
+
+    private static ImGuiTextBox box(String id, ImString value, boolean singleLine) {
+        int key = ImGui.getID("##" + id);
+        int frame = ImGui.getFrameCount();
+        pruneBoxes(frame);
+        Box entry = BOXES.computeIfAbsent(key, k -> {
+            ImGuiTextBox made = new ImGuiTextBox();
+            made.setSingleLine(singleLine);
+            return new Box(made);
+        });
+        entry.lastFrame = frame;
+        ImGuiTextBox box = entry.box;
+        box.setCharacterLimit(Math.max(1, value.getBufferSize() - 1));
+
+        if (!box.isFocused() && !box.text().equals(value.get())) box.setText(value.get());
+
+        return box;
+    }
+
+    private static boolean submitBox(ImGuiTextBox box, String id, ImString value, float width, float height) {
+        boolean changed = box.submit(id, width, height);
+
+        if (changed) value.set(box.text());
+
+        lastFocused = box.isFocused();
+        lastEnter = box.consumeEnter();
+
+        return changed;
+    }
+
+    // Forgets the boxes of fields that have not been submitted for a while
+    private static void pruneBoxes(int frame) {
+        if (frame - lastPrune < BOX_LIFETIME) return;
+
+        lastPrune = frame;
+        BOXES.values().removeIf(entry -> frame - entry.lastFrame > BOX_LIFETIME && !entry.box.isFocused());
+    }
+
+    private static final class Box {
+        private final ImGuiTextBox box;
+        private int lastFrame;
+
+        private Box(ImGuiTextBox box) {
+            this.box = box;
+        }
     }
 
     public static boolean itemSlot(String id, ItemStack stack) {

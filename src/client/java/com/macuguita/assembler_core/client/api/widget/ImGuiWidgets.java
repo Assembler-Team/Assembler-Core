@@ -6,7 +6,6 @@ import java.util.function.Function;
 
 import com.macuguita.assembler_core.client.api.render.ImGuiSprite;
 import com.macuguita.assembler_core.client.api.render.ImGuiText;
-import com.macuguita.assembler_core.client.api.theme.ImGuiFont;
 import com.macuguita.assembler_core.client.impl.widget.TexturedWidgets;
 import com.macuguita.assembler_core.client.impl.widget.Tooltips;
 import com.macuguita.imgui.ImDrawList;
@@ -236,9 +235,9 @@ public final class ImGuiWidgets {
     }
 
     /**
-     * Submits a one line text field. Its width is that of Dear ImGui's inputs, set with
-     * {@code ImGui.setNextItemWidth}. What is typed shows in ImGui's current font; push
-     * {@link ImGuiFont#minecraft()} for Minecraft's.
+     * Submits a one line text field, 16 GUI units tall, drawn like NPC Assembler's text box (see
+     * {@link ImGuiTextBox}): the text in Minecraft's font, a blinking cursor, undo and redo. Its width is that of Dear
+     * ImGui's inputs, set with {@code ImGui.setNextItemWidth}.
      *
      * @param id the ImGui identifier of the field
      * @param value the text being edited
@@ -267,7 +266,8 @@ public final class ImGuiWidgets {
     }
 
     /**
-     * Submits a text field of several lines. Like Dear ImGui's, it scrolls but does not wrap long lines.
+     * Submits a text field of several lines, drawn like {@link #textField(String, ImString)}. Long lines wrap, and it
+     * scrolls when the text is taller than it.
      *
      * @param id the ImGui identifier of the field
      * @param value the text being edited
@@ -282,6 +282,24 @@ public final class ImGuiWidgets {
         Objects.requireNonNull(value, "value");
 
         return TexturedWidgets.textArea(id, value, width, height);
+    }
+
+    /**
+     * Whether Enter was pressed in the text field submitted last, for a field that confirms with Enter.
+     *
+     * @return whether it was
+     */
+    public static boolean textFieldEntered() {
+        return TexturedWidgets.textFieldEntered();
+    }
+
+    /**
+     * Whether the text field or area submitted last has the keyboard.
+     *
+     * @return whether it has
+     */
+    public static boolean textFieldFocused() {
+        return TexturedWidgets.textFieldFocused();
     }
 
     /**

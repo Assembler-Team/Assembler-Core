@@ -2,7 +2,7 @@
 mod.id = "assembler_core"
 mod.name = "Assembler Core"
 mod.group = "com.macuguita"
-mod.version = "1.0.0"
+mod.version = "1.0.1"
 mod.description = "Rendering backend for the Assembler mods."
 mod.license = "EUPL-1.2"
 
