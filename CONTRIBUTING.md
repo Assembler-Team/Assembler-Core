@@ -195,12 +195,16 @@ The supported Minecraft versions and loaders are defined in `settings.gradle.kts
 - Pass the most specific type and the context the listener is expected to use, without excess.
 - Keep event callbacks predictable about which thread they run on. Document thread requirements where they are not obvious.
 
+## Config library
+
+The TOML parser and the loading and saving of configs live in the `config/` subproject. It is plain Java 17, built once for every Minecraft version and usable without the mod, so it must not depend on Minecraft, a Stonecutter comment or anything but the loaders' config directory. Every mod jar bundles it. The config screen is part of the mod. Run the library's tests with `./gradlew :assembler-config:test`.
+
 ## Coding rules
 
 These house rules apply to all Java code in the mod:
 
 - **No reflection**, except to inspect config classes. Never use `java.lang.reflect.*` or introspect classes at runtime; pass values explicitly through constructors, builders or records. The only allowed `.class` uses are those required by frameworks, such as `@Mixin(TargetClass.class)`, event class tokens passed to a loader's event bus, and `Class<T>` parameters of class-keyed registration APIs.
-    - The exception is the config library, which has to read the fields, types and annotations of a mod's config class to save it and build its screen. Keep that reflection in `impl/config/`, inspect only the classes a mod registered as configs (and the types of their fields), and report unsupported types when the config is registered rather than later.
+    - The exception is the config library, which has to read the fields, types and annotations of a mod's config class to save it and build its screen. Keep that reflection in the `impl/config/` package, inspect only the classes a mod registered as configs (and the types of their fields), and report unsupported types when the config is registered rather than later.
 - **Use the appropriate serialization system.** When working with Minecraft JSON or NBT data, prefer Mojang's `Codec`, `MapCodec` and `RecordCodecBuilder` APIs with `JsonOps.INSTANCE` or `NbtOps.INSTANCE`. Do not manually walk JSON trees or perform string round-trips when a codec is suitable.
 - **No `null` returns.** A missing value must be expressed in the type system: return `Optional<T>`. The exception is a signature you do not control, such as an override of a vanilla, loader or library method that already returns `null`, an implementation of such an interface or callback, or a similar case. Annotate those `@Nullable` (JSpecify), and do not touch their other annotations. This rule is about return values only: for fields, parameters and similar, prefer `@Nullable`.
 - **No boolean flag parameters.** Do not write methods whose `boolean` parameter changes what the method does; callers cannot tell what `true` means. Use separate well-named methods or an enum/record parameter. Booleans as data (fields, record components, constructor parameters that are just stored) are fine.

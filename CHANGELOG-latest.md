@@ -1,1 +1,1 @@
-- Breaking: Dear ImGui now lives in `com.macuguita.imgui` (artifacts `com.macuguita:assembler-imgui-*`, a relocated copy of imgui-java 1.90.0), so it no longer conflicts with other mods that bundle their own. Change `import imgui.` to `import com.macuguita.imgui.` and depend on Assembler Core 1.0.0 or newer
+- made it a config library too

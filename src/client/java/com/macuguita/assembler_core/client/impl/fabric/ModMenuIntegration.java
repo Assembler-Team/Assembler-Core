@@ -19,11 +19,14 @@ import org.jspecify.annotations.Nullable;
  */
 @ApiStatus.Internal
 public final class ModMenuIntegration implements ModMenuApi {
-    // Assembler Core has no settings. The default factory still gets it a config button, one that does nothing
+    // Assembler Core has no settings. Before 26.1, the default factory still gets it a config button, one that does
+    // nothing. Later versions of Mod Menu give no button by default, and some crash on null
+    //? if <26.1 {
     @Override
     public @Nullable ConfigScreenFactory<?> getModConfigScreenFactory() {
         return null;
     }
+    //?}
 
     @Override
     public Map<String, ConfigScreenFactory<?>> getProvidedConfigScreenFactories() {

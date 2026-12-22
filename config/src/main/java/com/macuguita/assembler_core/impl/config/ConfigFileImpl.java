@@ -17,11 +17,11 @@ import com.macuguita.assembler_core.impl.config.toml.TomlException;
 import com.macuguita.assembler_core.impl.config.toml.TomlParser;
 import com.macuguita.assembler_core.impl.config.toml.TomlTable;
 import com.macuguita.assembler_core.impl.config.toml.TomlWriter;
-import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class ConfigFileImpl<T> implements ConfigFile<T> {
-    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Logger LOGGER = LoggerFactory.getLogger("Assembler Config");
 
     private final String modId;
     private final String name;

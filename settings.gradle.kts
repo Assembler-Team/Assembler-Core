@@ -42,7 +42,7 @@ stonecutter {
         match("1.21.1", "fabric", "neoforge")
         match("1.20.1", "fabric", "forge")
         match("26.1.2", "fabric", "neoforge")
-        match("26.4", "fabric", "neoforge")
+        match("26.4.1", "fabric", "neoforge")
     }
 }
 
@@ -59,8 +59,12 @@ gradle.lifecycle.beforeProject {
         strictMaven("https://maven.kikugie.dev/snapshots", "KikuGie Snapshots", "dev.kikugie.fletching-table")
         strictMaven("https://maven.macuguita.com/releases", "Macuguita Releases", "com.macuguita")
         strictMaven("https://maven.terraformersmc.com/releases", "TerraformersMC", "com.terraformersmc")
-        strictMaven("https://maven.nucleoid.xyz", "Nucleoid", "eu.pb4")
     }
 }
+
+// The config library, which depends on no Minecraft version and so stands outside Stonecutter
+// Named after its artifact, as loaders tell bundled libraries apart by the name of the project
+include("assembler-config")
+project(":assembler-config").projectDir = file("config")
 
 rootProject.name = "Assembler Core"

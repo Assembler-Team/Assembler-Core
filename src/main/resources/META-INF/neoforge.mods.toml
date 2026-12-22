@@ -10,6 +10,8 @@ version = "${version}"
 authors = "macuguita"
 description = "${description}"
 logoFile = "assets/assembler_core/icon.png"
+# NeoForge 26 warns about `logoFile` on its own, and its warning screen crashes the game. Older versions only know `logoFile`
+iconFile = "assets/assembler_core/icon.png"
 
 [[mixins]]
 config = "assembler_core.mixins.json"

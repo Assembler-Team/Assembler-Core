@@ -119,8 +119,6 @@ dependencies {
     // Mod Menu in the test mod's runs, to try the config screens from it; `runClient` runs without
     testmodModImplementation(modmenu) { isTransitive = false }
     testmodModImplementation(fabricApi.module("fabric-screen-api-v1", sc.properties["deps.fabric_api"]))
-    val placeholderApi = sc.properties.rawOrNull("deps", "placeholder_api")
-    if (placeholderApi != null) testmodModImplementation("eu.pb4:placeholder-api:$placeholderApi") { isTransitive = false }
 
     // Mod Menu lists the config screens. Optional, so it is neither bundled nor required
     val clientModCompileOnly = if (sc.current.parsed < "26.1") "modClientCompileOnly" else "clientCompileOnly"
@@ -128,10 +126,16 @@ dependencies {
 
     compileOnly("org.jspecify:jspecify:${sc.properties["deps.jspecify"]}")
 
-    // Yumi Commons, for events shared between loaders
-    bundle("dev.yumi.commons:yumi-commons-core:${sc.properties["deps.yumi_commons"]}")
-    bundle("dev.yumi.commons:yumi-commons-collections:${sc.properties["deps.yumi_commons"]}")
-    bundle("dev.yumi.commons:yumi-commons-event:${sc.properties["deps.yumi_commons"]}")
+    // The config library, which mods can also use without this one
+    api(project(":assembler-config"))
+    include(project(":assembler-config"))
+
+    // Yumi Commons, for events shared between loaders. The foundation library below already bundles it, so it is only
+    // bundled here where that library has no build
+    listOf("core", "collections", "event").forEach {
+        val commons = "dev.yumi.commons:yumi-commons-$it:${sc.properties["deps.yumi_commons"]}"
+        if (sc.current.parsed >= "1.21") api(commons) { isTransitive = false } else bundle(commons)
+    }
 
     // Yumi's Minecraft foundation library, which has no build for 1.20.1
     if (sc.current.parsed >= "1.21") {
@@ -213,6 +217,10 @@ tasks {
         into(rootProject.layout.buildDirectory.file("libs/${sc.properties["mod.version"]}"))
     }
 
+    // publish config stuff too
+    named("publishToMavenLocal") { dependsOn(":assembler-config:publishToMavenLocal") }
+    named("publish") { dependsOn(":assembler-config:publish") }
+
     withType<AbstractPublishToMaven>().configureEach {
         usesService(StonecutterTaskMutexService.create(gradle, name))
     }
@@ -242,6 +250,7 @@ publishMods {
         accessToken = modrinthToken
         minecraftVersions.addAll(compatibleVersions)
         requires("fabric-api")
+        optional("modmenu")
     }
 
     if (publishCf) curseforge {
@@ -249,6 +258,7 @@ publishMods {
         accessToken = curseforgeToken
         minecraftVersions.addAll(compatibleVersions)
         requires("fabric-api")
+        optional("modmenu")
         client = true
         server = true
     }

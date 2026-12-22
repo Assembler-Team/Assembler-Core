@@ -89,10 +89,16 @@ dependencies {
 
     compileOnly("org.jspecify:jspecify:${sc.properties["deps.jspecify"]}")
 
-    // Yumi Commons, for events shared between loaders
-    bundle("dev.yumi.commons:yumi-commons-core:${sc.properties["deps.yumi_commons"]}")
-    bundle("dev.yumi.commons:yumi-commons-collections:${sc.properties["deps.yumi_commons"]}")
-    bundle("dev.yumi.commons:yumi-commons-event:${sc.properties["deps.yumi_commons"]}")
+    // The config library, which mods can also use without this one
+    api(project(":assembler-config"))
+    jarJar(project(":assembler-config"))
+    // Before 26.1, development runs do not see plain libraries otherwise
+    if (sc.current.parsed < "26.1") "additionalRuntimeClasspath"(project(":assembler-config"))
+
+    // Yumi Commons, for events shared between loaders. Not bundled here, as the foundation library below already does
+    listOf("core", "collections", "event").forEach {
+        api("dev.yumi.commons:yumi-commons-$it:${sc.properties["deps.yumi_commons"]}") { isTransitive = false }
+    }
 
     // Yumi's Minecraft foundation library
     val foundation = "dev.yumi.mc.core:yumi-mc-foundation:${sc.properties["deps.yumi_foundation"]}"
@@ -186,6 +192,10 @@ tasks {
         from(jar.flatMap { it.archiveFile }, named<Jar>("sourcesJar").flatMap { it.archiveFile })
         into(rootProject.layout.buildDirectory.file("libs/${sc.properties["mod.version"]}"))
     }
+
+    // The published mod names the config library as a dependency, so publishing one publishes the other
+    named("publishToMavenLocal") { dependsOn(":assembler-config:publishToMavenLocal") }
+    named("publish") { dependsOn(":assembler-config:publish") }
 
     withType<AbstractPublishToMaven>().configureEach {
         usesService(StonecutterTaskMutexService.create(gradle, name))
