@@ -14,15 +14,17 @@ import com.macuguita.assembler_core.api.config.ConfigFile;
 public final class ConfigBuilderImpl<T> implements ConfigBuilder<T> {
     private static final Pattern FILE_PART = Pattern.compile("[a-z0-9_-]+");
 
+    private final Path configDirectory;
     private final String modId;
     private final Supplier<T> defaults;
     private final List<Consumer<? super T>> listeners = new ArrayList<>();
     private String name = "";
     private String folder = "";
 
-    public ConfigBuilderImpl(String modId, Supplier<T> defaults) {
+    public ConfigBuilderImpl(Path configDirectory, String modId, Supplier<T> defaults) {
         if (!FILE_PART.matcher(modId).matches()) throw new IllegalArgumentException("Not a mod id: " + modId);
 
+        this.configDirectory = configDirectory;
         this.modId = modId;
         this.defaults = defaults;
     }
@@ -62,7 +64,7 @@ public final class ConfigBuilderImpl<T> implements ConfigBuilder<T> {
     @Override
     public ConfigFile<T> register() {
         String fileName = name.isEmpty() ? modId + ".toml" : modId + "-" + name + ".toml";
-        Path directory = ConfigDirectory.get().resolve(folder);
+        Path directory = configDirectory.resolve(folder);
         ConfigFileImpl<T> file = new ConfigFileImpl<>(modId, name, directory.resolve(fileName), defaults, listeners);
         ConfigRegistry.add(file);
         file.load();

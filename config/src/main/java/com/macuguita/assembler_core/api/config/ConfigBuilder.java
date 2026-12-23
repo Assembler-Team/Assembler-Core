@@ -25,7 +25,7 @@ public interface ConfigBuilder<T> {
     ConfigBuilder<T> name(String name);
 
     /**
-     * Keeps the file in a folder of the config directory, such as one shared by several mods. The name of the file
+     * Keeps the file in a folder of its directory, such as one shared by several mods. The name of the file
      * stays the same, and the folder is created if there is none.
      *
      * @param folder lower case letters, digits, {@code _} and {@code -}, with {@code /} between nested folders

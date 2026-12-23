@@ -15,9 +15,6 @@ base.archivesName = "assembler-config"
 
 repositories {
     mavenCentral()
-    maven("https://maven.fabricmc.net/") { name = "FabricMC" }
-    maven("https://maven.neoforged.net/releases/") { name = "NeoForged" }
-    maven("https://maven.minecraftforge.net/") { name = "MinecraftForge" }
 }
 
 dependencies {
@@ -25,11 +22,6 @@ dependencies {
     compileOnly("org.jetbrains:annotations:26.0.2")
     // Minecraft ships it
     compileOnly("org.slf4j:slf4j-api:2.0.9")
-
-    // Only to ask whichever loader is there for its config directory
-    compileOnly("net.fabricmc:fabric-loader:0.18.4") { isTransitive = false }
-    compileOnly("net.neoforged.fancymodloader:loader:4.0.44") { isTransitive = false }
-    compileOnly("net.minecraftforge:fmlloader:1.20.1-47.4.29") { isTransitive = false }
 
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -43,22 +35,13 @@ java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
 
-    // Newer than the target, to read NeoForge's loader
     toolchain {
         vendor = JvmVendorSpec.ADOPTIUM
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(17)
     }
-}
-
-configurations.compileClasspath {
-    attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 21)
 }
 
 tasks {
-    compileJava {
-        options.release = 17
-    }
-
     test {
         useJUnitPlatform()
     }

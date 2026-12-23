@@ -1,5 +1,6 @@
 package com.macuguita.assembler_core.api.config;
 
+import java.nio.file.Path;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -8,8 +9,9 @@ import org.jetbrains.annotations.Contract;
 
 /**
  * Registers the settings of mods. A mod describes them as a class; Assembler Core keeps them in a TOML file in the
- * config directory, with the default of each setting in a comment above it, and gives the mod a config screen, opened from the loader's mod list (on Fabric, from Mod Menu,
- * which is optional).
+ * directory it is given, with the default of each setting in a comment above it. With Assembler Core
+ * installed, the mod also gets a config screen, opened from the loader's mod list (on Fabric, from Mod Menu, which is
+ * optional).
  *
  * <p>Usage:
  * <pre>
@@ -21,9 +23,10 @@ import org.jetbrains.annotations.Contract;
  *            public int distance = 16;
  *            public Colors colors = new Colors();      // a category
  *        }
- * 2. register it once, when the mod is initialized:
- *        public static final ConfigFile&lt;ExampleConfig&gt; CONFIG =
- *                AssemblerConfigs.register("example", ExampleConfig::new);
+ * 2. register it once, when the mod is initialized, with the config directory of the loader:
+ *        public static final ConfigFile&lt;ExampleConfig&gt; CONFIG = AssemblerConfigs.register(
+ *                FabricLoader.getInstance().getConfigDir(), "example", ExampleConfig::new);
+ *    (on NeoForge and Forge the directory is FMLPaths.CONFIGDIR.get())
  * 3. read the settings where they are needed: CONFIG.get().distance
  * </pre>
  *
@@ -53,29 +56,32 @@ public final class AssemblerConfigs {
      * Registers the settings of a mod and reads its file, {@code <mod id>.toml}, creating it if there is none.
      *
      * @param <T> the class of the settings
+     * @param configDirectory where the file is kept, usually the config directory of the loader
      * @param modId the mod the settings belong to
      * @param defaults creates an instance holding the default values, a new one each time
      * @return the settings
      * @throws IllegalArgumentException if the class has a setting that is not supported
      * @throws IllegalStateException if the mod already registered a file of that name
      */
-    public static <T> ConfigFile<T> register(String modId, Supplier<T> defaults) {
-        return builder(modId, defaults).register();
+    public static <T> ConfigFile<T> register(Path configDirectory, String modId, Supplier<T> defaults) {
+        return builder(configDirectory, modId, defaults).register();
     }
 
     /**
-     * Like {@link #register(String, Supplier)}, with more options.
+     * Like {@link #register(Path, String, Supplier)}, with more options.
      *
      * @param <T> the class of the settings
+     * @param configDirectory where the file is kept, usually the config directory of the loader
      * @param modId the mod the settings belong to
      * @param defaults creates an instance holding the default values, a new one each time
      * @return a builder, to finish with {@link ConfigBuilder#register()}
      */
-    @Contract(value = "_, _ -> new", pure = true)
-    public static <T> ConfigBuilder<T> builder(String modId, Supplier<T> defaults) {
+    @Contract(value = "_, _, _ -> new", pure = true)
+    public static <T> ConfigBuilder<T> builder(Path configDirectory, String modId, Supplier<T> defaults) {
+        Objects.requireNonNull(configDirectory, "configDirectory");
         Objects.requireNonNull(modId, "modId");
         Objects.requireNonNull(defaults, "defaults");
 
-        return new ConfigBuilderImpl<>(modId, defaults);
+        return new ConfigBuilderImpl<>(configDirectory, modId, defaults);
     }
 }

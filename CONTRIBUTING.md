@@ -197,7 +197,7 @@ The supported Minecraft versions and loaders are defined in `settings.gradle.kts
 
 ## Config library
 
-The TOML parser and the loading and saving of configs live in the `config/` subproject. It is plain Java 17, built once for every Minecraft version and usable without the mod, so it must not depend on Minecraft, a Stonecutter comment or anything but the loaders' config directory. Every mod jar bundles it. The config screen is part of the mod. Run the library's tests with `./gradlew :assembler-config:test`.
+The TOML parser and the loading and saving of configs live in the `config/` subproject. It is plain Java 17, built once for every Minecraft version and usable without the mod, so it must not depend on Minecraft or a loader, and Stonecutter comments do not work in it. Callers pass in the directory their files go in. Every mod jar bundles it. The config screen is part of the mod. Run the library's tests with `./gradlew :assembler-config:test`.
 
 ## Coding rules
 

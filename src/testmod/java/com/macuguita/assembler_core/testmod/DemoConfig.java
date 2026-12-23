@@ -1,5 +1,6 @@
 package com.macuguita.assembler_core.testmod;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -63,9 +64,9 @@ public final class DemoConfig {
         public int offset = 8;
     }
 
-    public static void register() {
-        AssemblerConfigs.register(MOD_ID, DemoConfig::new);
-        AssemblerConfigs.builder(MOD_ID, Hud::new)
+    public static void register(Path configDirectory) {
+        AssemblerConfigs.register(configDirectory, MOD_ID, DemoConfig::new);
+        AssemblerConfigs.builder(configDirectory, MOD_ID, Hud::new)
                 .name("hud")
                 .folder("assembler_core_demo")
                 .register();
