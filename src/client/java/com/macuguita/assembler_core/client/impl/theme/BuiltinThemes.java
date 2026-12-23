@@ -61,7 +61,6 @@ public final class BuiltinThemes {
                 .panelColor(ImGuiPanel.LIGHT, ImGuiCol.Button, 0xA8A8A8)
                 .panelColor(ImGuiPanel.LIGHT, ImGuiCol.ButtonHovered, 0xB4B4B4)
                 .panelColor(ImGuiPanel.LIGHT, ImGuiCol.ButtonActive, 0x989898)
-                .panelColor(ImGuiPanel.LIGHT, ImGuiCol.ScrollbarBg, 0xA8A8A8)
                 .panelColor(ImGuiPanel.LIGHT, ImGuiCol.CheckMark, 0x1E1E1E)
                 .panelColor(ImGuiPanel.LIGHT, ImGuiCol.SliderGrab, 0x5A5A5A)
                 .panelColor(ImGuiPanel.LIGHT, ImGuiCol.SliderGrabActive, 0x3F3F3F);
@@ -83,10 +82,10 @@ public final class BuiltinThemes {
                 .color(ImGuiCol.TitleBgActive, DARK)
                 .color(ImGuiCol.TitleBgCollapsed, DARK, 0.8F)
                 .color(ImGuiCol.MenuBarBg, DARK)
-                .color(ImGuiCol.ScrollbarBg, DARK)
-                .color(ImGuiCol.ScrollbarGrab, BUTTON)
-                .color(ImGuiCol.ScrollbarGrabHovered, BUTTON_HOVERED)
-                .color(ImGuiCol.ScrollbarGrabActive, GRAB)
+                .color(ImGuiCol.ScrollbarBg, BLACK, 0.0F)
+                .color(ImGuiCol.ScrollbarGrab, 0x5B5B5B)
+                .color(ImGuiCol.ScrollbarGrabHovered, 0x4A4A4A)
+                .color(ImGuiCol.ScrollbarGrabActive, 0x373737)
                 .color(ImGuiCol.CheckMark, WHITE)
                 .color(ImGuiCol.SliderGrab, GRAB)
                 .color(ImGuiCol.SliderGrabActive, WHITE)
@@ -127,7 +126,9 @@ public final class BuiltinThemes {
                 .styleVar(ImGuiStyleVar.WindowPadding, 5.0F, 5.0F)
                 .styleVar(ImGuiStyleVar.FramePadding, 3.0F, 1.5F)
                 .styleVar(ImGuiStyleVar.ItemSpacing, 4.0F, 3.0F)
-                .styleVar(ImGuiStyleVar.ScrollbarSize, 6.0F);
+                // A line with a small handle, drawn by the library where it can (Scrollbars); elsewhere Dear ImGui's
+                // own handle shows, with no track behind it
+                .styleVar(ImGuiStyleVar.ScrollbarSize, 3.0F);
 
         // After the colors above, which would otherwise be those of the light panel too
         return widgets(builder).build();

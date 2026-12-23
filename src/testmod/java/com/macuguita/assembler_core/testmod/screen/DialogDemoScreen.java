@@ -9,11 +9,13 @@ import com.macuguita.assembler_core.client.api.ImGuiScreen;
 import com.macuguita.assembler_core.client.api.render.ImGuiEntityView;
 import com.macuguita.assembler_core.client.api.render.ImGuiSprite;
 import com.macuguita.assembler_core.client.api.render.ImGuiText;
+import com.macuguita.assembler_core.client.api.widget.ImGuiWidgets;
 import com.macuguita.assembler_core.testmod.Screens;
 import com.macuguita.imgui.ImDrawList;
 import com.macuguita.imgui.ImGui;
 import com.macuguita.imgui.flag.ImGuiCond;
 import com.macuguita.imgui.flag.ImGuiWindowFlags;
+import com.macuguita.imgui.type.ImFloat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -53,9 +55,9 @@ public final class DialogDemoScreen extends ImGuiScreen {
     private static final float LABEL_HEIGHT = 10.0F;
 
     private final Screen parent;
-    private final float[] yaw = {0.0F};
-    private final float[] textScale = {1.0F};
-    private final float[] opacity = {1.0F};
+    private final ImFloat yaw = new ImFloat(0.0F);
+    private final ImFloat textScale = new ImFloat(1.0F);
+    private final ImFloat opacity = new ImFloat(1.0F);
     private boolean helmet;
     private boolean manyLabels;
     private int subject;
@@ -105,9 +107,9 @@ public final class DialogDemoScreen extends ImGuiScreen {
 
             ImGui.sameLine();
             ImGui.text(shown.getType().getDescription().getString());
-            ImGui.sliderFloat("Turn", yaw, -180.0F, 180.0F);
-            ImGui.sliderFloat("Text scale", textScale, 0.5F, 3.0F);
-            ImGui.sliderFloat("Opacity", opacity, 0.0F, 1.0F);
+            ImGuiWidgets.slider(Component.literal("Turn"), yaw, -180.0F, 180.0F, "%.0f");
+            ImGuiWidgets.slider(Component.literal("Text scale"), textScale, 0.5F, 3.0F, "%.2f");
+            ImGuiWidgets.slider(Component.literal("Opacity"), opacity, 0.0F, 1.0F, "%.2f");
 
             if (ImGui.checkbox("Try on a helmet", helmet)) helmet = !helmet;
 
@@ -130,9 +132,9 @@ public final class DialogDemoScreen extends ImGuiScreen {
         float y = ImGui.getIO().getDisplaySizeY() - height - MARGIN * unit;
         ImDrawList drawList = ImGui.getBackgroundDrawList();
         PANEL.withColor(0x000000)
-                .withAlpha(SHADOW_OPACITY * opacity[0])
+                .withAlpha(SHADOW_OPACITY * opacity.get())
                 .draw(drawList, x + SHADOW_OFFSET * unit, y + SHADOW_OFFSET * unit, width, height);
-        PANEL.withAlpha(opacity[0]).draw(drawList, x, y, width, height);
+        PANEL.withAlpha(opacity.get()).draw(drawList, x, y, width, height);
 
         float portrait = PORTRAIT * unit;
         portrait(drawList, shown, x + MARGIN * unit, y + MARGIN * unit, portrait, height - 2.0F * MARGIN * unit);
@@ -140,12 +142,12 @@ public final class DialogDemoScreen extends ImGuiScreen {
         float textX = x + portrait + 2.0F * MARGIN * unit;
         float textWidth = Math.max(1.0F, x + width - textX - MARGIN * unit);
         ImGuiText name = ImGuiText.of(shown.getDisplayName()).withShadow().withColor(0xFFD84D)
-                .withAlpha(opacity[0]);
+                .withAlpha(opacity.get());
         name.draw(drawList, textX, y + MARGIN * unit);
         ImGuiText.of(speech())
                 .withShadow()
-                .withAlpha(opacity[0])
-                .withScale(textScale[0])
+                .withAlpha(opacity.get())
+                .withScale(textScale.get())
                 .wrapped(textWidth)
                 .withLineHeight(11.0F)
                 .draw(drawList, textX, y + MARGIN * unit + name.height() + 4.0F * unit);
@@ -159,8 +161,8 @@ public final class DialogDemoScreen extends ImGuiScreen {
 
         try {
             ImGuiEntityView.of(shown)
-                    .withYaw(yaw[0])
-                    .withAlpha(opacity[0])
+                    .withYaw(yaw.get())
+                    .withAlpha(opacity.get())
                     .lookingAt(ImGui.getMousePosX(), ImGui.getMousePosY())
                     .draw(drawList, x, y, width, height);
         } finally {

@@ -134,8 +134,7 @@ public final class ParticlePickerScreen extends ImGuiPickerScreen {
         gap(unit, 2.0F);
         ImGui.pushStyleColor(ImGuiCol.ChildBg, 0);
 
-        if (ImGui.beginChild("##particle_grid", contentWidth() * unit, visibleRows * cell, false,
-                ImGuiWindowFlags.NoScrollWithMouse)) {
+        if (ImGuiWidgets.beginChild("##particle_grid", contentWidth() * unit, visibleRows * cell, ImGuiWindowFlags.NoScrollWithMouse)) {
             scroll.apply();
 
             if (shown.isEmpty()) {

@@ -236,8 +236,7 @@ public final class ItemPickerScreen extends ImGuiPickerScreen {
         gap(unit, 2.0F);
         ImGui.pushStyleColor(ImGuiCol.ChildBg, 0);
 
-        if (ImGui.beginChild("##item_grid", contentWidth() * unit, visibleRows * slot, false,
-                ImGuiWindowFlags.NoScrollWithMouse)) {
+        if (ImGuiWidgets.beginChild("##item_grid", contentWidth() * unit, visibleRows * slot, ImGuiWindowFlags.NoScrollWithMouse)) {
             scroll.apply();
 
             if (shown.isEmpty()) {
@@ -267,8 +266,13 @@ public final class ItemPickerScreen extends ImGuiPickerScreen {
         ImGuiItems.draw(drawList, tabs.get(index).icon(), x + unit, y + unit, 16.0F * unit);
 
         if (index == tab) {
-            drawList.addRect(x - unit, y - unit, x + slot + unit, y + slot + unit, packed(SELECTED_TAB), 0.0F, 0,
-                    unit);
+            // One GUI pixel around the slot, in filled strips: a stroked rectangle is centered on its edge and lands
+            // half a pixel off
+            int color = packed(SELECTED_TAB);
+            drawList.addRectFilled(x - unit, y - unit, x + slot + unit, y, color);
+            drawList.addRectFilled(x - unit, y + slot, x + slot + unit, y + slot + unit, color);
+            drawList.addRectFilled(x - unit, y, x, y + slot, color);
+            drawList.addRectFilled(x + slot, y, x + slot + unit, y + slot, color);
         }
 
         if (ImGui.isItemHovered()) ImGuiWidgets.tooltip(tabs.get(index).name());

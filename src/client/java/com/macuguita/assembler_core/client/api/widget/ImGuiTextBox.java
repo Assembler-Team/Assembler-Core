@@ -565,7 +565,7 @@ public final class ImGuiTextBox {
         ImGui.setCursorPos(startX + pad, startY + padY);
         ImGui.pushStyleColor(ImGuiCol.ChildBg, 0);
 
-        if (ImGui.beginChild("##text_box_" + id, viewW, viewH, false, ImGuiWindowFlags.NoScrollWithMouse)) {
+        if (ImGuiWidgets.beginChild("##text_box_" + id, viewW, viewH, ImGuiWindowFlags.NoScrollWithMouse)) {
             scroll.apply();
             float contentX = ImGui.getCursorScreenPosX();
             float contentY = ImGui.getCursorScreenPosY();
@@ -726,7 +726,16 @@ public final class ImGuiTextBox {
 
             if (blink && cursor >= line.start() && cursor <= line.end()) {
                 float cx = left + font.width(text.substring(line.start(), cursor)) * unit;
-                drawList.addRectFilled(cx, y - unit, cx + unit, y + LINE_HEIGHT * unit, Tints.of(cursorColor(), 1.0F));
+                // From a pixel above the glyphs' tops to a pixel short of the line's bottom. The view clips at its
+                // top, so a one line box lets the cursor reach that pixel above it, in the frame's inner edge
+                float viewX = ImGui.getWindowPosX();
+                float viewY = ImGui.getWindowPosY();
+                float above = singleLine ? unit : 0.0F;
+                drawList.pushClipRect(viewX, viewY - above, viewX + ImGui.getWindowWidth(),
+                        viewY + ImGui.getWindowHeight(), false);
+                drawList.addRectFilled(cx, y - unit, cx + unit, y + (LINE_HEIGHT - 1.0F) * unit,
+                        Tints.of(cursorColor(), 1.0F));
+                drawList.popClipRect();
             }
         }
     }

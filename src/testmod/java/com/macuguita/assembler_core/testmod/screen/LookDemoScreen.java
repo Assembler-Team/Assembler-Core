@@ -21,6 +21,7 @@ import com.macuguita.imgui.flag.ImGuiCond;
 import com.macuguita.imgui.flag.ImGuiStyleVar;
 import com.macuguita.imgui.flag.ImGuiWindowFlags;
 import com.macuguita.imgui.type.ImBoolean;
+import com.macuguita.imgui.type.ImFloat;
 import com.macuguita.imgui.type.ImInt;
 import com.macuguita.imgui.type.ImString;
 import net.minecraft.ChatFormatting;
@@ -95,6 +96,8 @@ public final class LookDemoScreen extends ImGuiScreen {
     private final ImString search = new ImString(64);
     private final ImInt mode = new ImInt();
     private final float[] speed = {0.5F};
+    private final ImFloat volume = new ImFloat(0.5F);
+    private final ImInt count = new ImInt(4);
     private final ImString speech = new ImString("Thanks for your work!\nZażółć gęślą jaźń, 12345", 400);
     private final ImBoolean minecraftFont = new ImBoolean(true);
     private boolean parchment;
@@ -150,6 +153,10 @@ public final class LookDemoScreen extends ImGuiScreen {
             ImGuiWidgets.toggle(Component.literal("Sound"), sound);
             ImGuiWidgets.toggle(Component.literal("Lock the buttons below"), locked);
             ImGuiWidgets.choice(Component.literal("Mode"), MODES, mode, Component::literal);
+            ImGui.setNextItemWidth(SETTINGS_WIDTH * unit);
+            ImGuiWidgets.slider(Component.literal("Volume"), volume, 0.0F, 1.0F, "%.2f");
+            ImGui.setNextItemWidth(SETTINGS_WIDTH * unit);
+            ImGuiWidgets.slider(Component.literal("Count"), count, 0, 16);
 
             if (ImGui.beginCombo("Combo", MODES.get(Math.floorMod(mode.get(), MODES.size())))) {
                 for (int i = 0; i < MODES.size(); i++) {

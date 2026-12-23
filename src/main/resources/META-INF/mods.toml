@@ -7,7 +7,7 @@ loaderVersion = "[47,)"
 modId = "${id}"
 displayName = "${name}"
 version = "${version}"
-authors = "macuguita"
+authors = "macuguita, To0pa"
 description = "${description}"
 # Optional on servers, and neither side needs it of the other
 displayTest = "IGNORE_ALL_VERSION"

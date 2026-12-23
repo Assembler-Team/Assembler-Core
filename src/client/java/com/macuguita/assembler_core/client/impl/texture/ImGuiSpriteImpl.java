@@ -127,8 +127,11 @@ public record ImGuiSpriteImpl(ResourceLocation location, Source source, @Nullabl
         float pixel = pixelSize != null ? pixelSize : GuiScales.guiPixel();
         GuiSprites.Sprite resolved = resolve();
         SpriteMetadata.Padding padding = resolved.extras().padding();
-        float drawX = x - padding.left() * pixel;
-        float drawY = y - padding.top() * pixel;
+        // Starting on a whole screen pixel, like text: scrolled by part of a pixel, a sprite would otherwise move
+        // against the text on it, and its edges would change thickness from one frame to the next
+        float framebufferScale = GuiScales.framebufferScale();
+        float drawX = Math.round((x - padding.left() * pixel) * framebufferScale) / framebufferScale;
+        float drawY = Math.round((y - padding.top() * pixel) * framebufferScale) / framebufferScale;
         // The size in sprite pixels, the unit Minecraft's scaling rules are written in
         float columns = width / pixel + padding.left() + padding.right();
         float rows = height / pixel + padding.top() + padding.bottom();

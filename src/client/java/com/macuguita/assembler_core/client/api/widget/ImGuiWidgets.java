@@ -6,10 +6,14 @@ import java.util.function.Function;
 
 import com.macuguita.assembler_core.client.api.render.ImGuiSprite;
 import com.macuguita.assembler_core.client.api.render.ImGuiText;
+import com.macuguita.assembler_core.client.impl.ImGuiBackend;
+import com.macuguita.assembler_core.client.impl.widget.Scrollbars;
 import com.macuguita.assembler_core.client.impl.widget.TexturedWidgets;
 import com.macuguita.assembler_core.client.impl.widget.Tooltips;
 import com.macuguita.imgui.ImDrawList;
+import com.macuguita.imgui.ImGui;
 import com.macuguita.imgui.type.ImBoolean;
+import com.macuguita.imgui.type.ImFloat;
 import com.macuguita.imgui.type.ImInt;
 import com.macuguita.imgui.type.ImString;
 import net.minecraft.network.chat.Component;
@@ -169,6 +173,144 @@ public final class ImGuiWidgets {
         Objects.requireNonNull(value, "value");
 
         return TexturedWidgets.toggle(name, value);
+    }
+
+    /**
+     * Submits a slider: a pixel art track with a tick every 5 GUI units and a handle dragged along it, 14 GUI units
+     * tall, with "name: value" at its right, or only the value if the name is empty. Its width is that of Dear ImGui's
+     * inputs, set with {@code ImGui.setNextItemWidth}.
+     *
+     * @param name the name of the setting, which also identifies the slider
+     * @param value the setting, kept between {@code min} and {@code max}
+     * @param min the value at the left end
+     * @param max the value at the right end
+     * @param format how the value is shown, as for {@link String#format}, such as {@code "%.2f"}
+     * @return whether the value changed
+     */
+    @Contract(mutates = "param2")
+    public static boolean slider(Component name, ImFloat value, float min, float max, String format) {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(value, "value");
+        Objects.requireNonNull(format, "format");
+
+        return TexturedWidgets.slider("slider_" + name.getString(), name, value, min, max, format);
+    }
+
+    /**
+     * Submits a slider without a name, as {@link #slider(Component, ImFloat, float, float, String)}, with its value
+     * shown in the middle of the track. It fits in the width of Dear ImGui's inputs, so {@code ImGui.setNextItemWidth(-1)}
+     * fills the row.
+     *
+     * @param id the ImGui identifier of the slider
+     * @param value the setting, kept between {@code min} and {@code max}
+     * @param min the value at the left end
+     * @param max the value at the right end
+     * @param format how the value is shown, as for {@link String#format}, such as {@code "%.2f"}
+     * @return whether the value changed
+     */
+    @Contract(mutates = "param2")
+    public static boolean slider(String id, ImFloat value, float min, float max, String format) {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(value, "value");
+        Objects.requireNonNull(format, "format");
+
+        return TexturedWidgets.slider(id, null, value, min, max, format);
+    }
+
+    /**
+     * Submits a slider of whole numbers, as {@link #slider(Component, ImFloat, float, float, String)}.
+     *
+     * @param name the name of the setting, which also identifies the slider
+     * @param value the setting, kept between {@code min} and {@code max}
+     * @param min the value at the left end
+     * @param max the value at the right end
+     * @return whether the value changed
+     */
+    @Contract(mutates = "param2")
+    public static boolean slider(Component name, ImInt value, int min, int max) {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(value, "value");
+
+        return TexturedWidgets.slider("slider_" + name.getString(), name, value, min, max);
+    }
+
+    /**
+     * Submits a slider of whole numbers without a name, as {@link #slider(String, ImFloat, float, float, String)}.
+     *
+     * @param id the ImGui identifier of the slider
+     * @param value the setting, kept between {@code min} and {@code max}
+     * @param min the value at the left end
+     * @param max the value at the right end
+     * @return whether the value changed
+     */
+    @Contract(mutates = "param2")
+    public static boolean slider(String id, ImInt value, int min, int max) {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(value, "value");
+
+        return TexturedWidgets.slider(id, null, value, min, max);
+    }
+
+    /**
+     * Draws the switch of a {@linkplain #toggle toggle}, 22 by 12 GUI units, for a row laid out by the caller. When
+     * {@code on} changes, the knob slides across and changes color over a moment; give the same identifier every frame,
+     * such as {@code ImGui.getID} of the row's button.
+     *
+     * @param drawList the draw list to add to
+     * @param id what identifies the switch from one frame to the next
+     * @param on whether it is on
+     * @param x the left edge in screen coordinates
+     * @param y the top edge in screen coordinates
+     * @param alpha the opacity, from 0 to 1
+     */
+    public static void drawSwitch(ImDrawList drawList, int id, boolean on, float x, float y, float alpha) {
+        Objects.requireNonNull(drawList, "drawList");
+
+        TexturedWidgets.drawSwitch(drawList, id, on, x, y, alpha);
+    }
+
+    /**
+     * Plays the click of a {@linkplain #toggle toggle} being flipped, for a row laid out by the caller with
+     * {@link #drawSwitch}: a lever's click, higher when turned on. Silent with a theme that has no click sound.
+     *
+     * @param on whether the switch was turned on
+     */
+    public static void playSwitchSound(boolean on) {
+        TexturedWidgets.playSwitchSound(on);
+    }
+
+    /**
+     * Begins a scrolling child region like {@code ImGui.beginChild(id, width, height, false, flags)}, with the
+     * scrollbars of the Assembler look: a thin line with a small handle, and mouse wheel scrolling that glides. Without
+     * {@code NoScrollWithMouse} in {@code flags}, the wheel is handled here; with it, it is left to the caller. Call
+     * {@link #endChild()} afterwards whatever this returns, as with Dear ImGui's own. Windows begun with {@link ImGuiPanel} have these scrollbars already.
+     *
+     * @param id the ImGui identifier of the child
+     * @param width the width, as for {@code ImGui.beginChild}: 0 fills, a negative one leaves that much room
+     * @param height the height, likewise
+     * @param flags Dear ImGui's window flags
+     * @return whether the child is visible, so that its contents are worth submitting
+     */
+    public static boolean beginChild(String id, float width, float height, int flags) {
+        Objects.requireNonNull(id, "id");
+        ImGuiBackend.requireFrame();
+
+        int scrolling = Scrollbars.hide(id, flags);
+        boolean visible = ImGui.beginChild(id, width, height, false, scrolling);
+        Scrollbars.unhide();
+
+        if (visible) Scrollbars.draw();
+
+        return visible;
+    }
+
+    /**
+     * Ends a child region begun with {@link #beginChild}.
+     */
+    public static void endChild() {
+        ImGuiBackend.requireFrame();
+
+        ImGui.endChild();
     }
 
     /**

@@ -11,7 +11,6 @@ import com.macuguita.assembler_core.client.impl.Tints;
 import com.macuguita.assembler_core.client.impl.theme.ThemeLook;
 import com.macuguita.imgui.ImDrawList;
 import com.macuguita.imgui.ImGui;
-import com.macuguita.imgui.ImGuiStyle;
 import com.macuguita.imgui.flag.ImGuiCol;
 import com.macuguita.imgui.flag.ImGuiCond;
 import com.macuguita.imgui.flag.ImGuiWindowFlags;
@@ -39,9 +38,14 @@ public final class PanelWindows {
         ImGuiBackend.requireFrame();
 
         pushColors(panel);
-        boolean visible = ImGui.begin(name, flags | FLAGS);
+        int scrolling = Scrollbars.hide(name, flags | FLAGS);
+        boolean visible = ImGui.begin(name, scrolling);
+        Scrollbars.unhide();
 
-        if (visible) drawBackground(panel);
+        if (visible) {
+            drawBackground(panel);
+            Scrollbars.draw();
+        }
 
         return visible;
     }
@@ -59,10 +63,13 @@ public final class PanelWindows {
         ImGui.setNextWindowPos(ImGui.getIO().getDisplaySizeX() / 2.0F, ImGui.getIO().getDisplaySizeY() / 2.0F,
                 ImGuiCond.Appearing, 0.5F, 0.5F);
         pushColors(panel);
-        boolean open = ImGui.beginPopupModal(name, FLAGS | ImGuiWindowFlags.AlwaysAutoResize);
+        int scrolling = Scrollbars.hide(name, FLAGS | ImGuiWindowFlags.AlwaysAutoResize);
+        boolean open = ImGui.beginPopupModal(name, scrolling);
+        Scrollbars.unhide();
 
         if (open) {
             drawBackground(panel);
+            Scrollbars.draw();
         } else {
             popColors();
         }
@@ -95,7 +102,7 @@ public final class PanelWindows {
         ImGui.popStyleColor(pushed.colors());
     }
 
-    // ImGui has drawn the scrollbar by now, so the background goes around it
+    // Under the window's contents; its scrollbar is drawn over it afterwards (Scrollbars)
     private static void drawBackground(ImGuiPanel panel) {
         float width = ImGui.getWindowWidth();
         float height = ImGui.getWindowHeight();
@@ -103,38 +110,8 @@ public final class PanelWindows {
         if (!(width > 0.0F && height > 0.0F)) return;
 
         ImDrawList drawList = ImGui.getWindowDrawList();
-        float x = ImGui.getWindowPosX();
-        float y = ImGui.getWindowPosY();
-
-        if (ImGui.getScrollMaxY() <= 0.0F) {
-            drawList.pushClipRectFullScreen();
-            panel.draw(drawList, x, y, width, height);
-            drawList.popClipRect();
-            return;
-        }
-
-        ImGuiStyle style = ImGui.getStyle();
-        float barRight = x + width - style.getWindowBorderSize();
-        float barLeft = barRight - style.getScrollbarSize();
-        float barTop = y + style.getWindowBorderSize();
-        float barBottom = y + height - style.getWindowBorderSize();
-        float farX = ImGui.getIO().getDisplaySizeX();
-        float farY = ImGui.getIO().getDisplaySizeY();
-
-        // Left of the scrollbar, right of it, above it and below it
-        drawClipped(panel, drawList, 0.0F, 0.0F, barLeft, farY);
-        drawClipped(panel, drawList, barRight, 0.0F, farX, farY);
-        drawClipped(panel, drawList, barLeft, 0.0F, barRight, barTop);
-        drawClipped(panel, drawList, barLeft, barBottom, barRight, farY);
-    }
-
-    private static void drawClipped(ImGuiPanel panel, ImDrawList drawList, float left, float top, float right,
-            float bottom) {
-        if (right <= left || bottom <= top) return;
-
-        drawList.pushClipRect(left, top, right, bottom, false);
-        panel.draw(drawList, ImGui.getWindowPosX(), ImGui.getWindowPosY(), ImGui.getWindowWidth(),
-                ImGui.getWindowHeight());
+        drawList.pushClipRectFullScreen();
+        panel.draw(drawList, ImGui.getWindowPosX(), ImGui.getWindowPosY(), width, height);
         drawList.popClipRect();
     }
 }

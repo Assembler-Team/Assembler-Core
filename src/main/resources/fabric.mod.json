@@ -5,7 +5,8 @@
   "name": "${name}",
   "description": "${description}",
   "authors": [
-    "macuguita"
+    "macuguita",
+    "To0pa"
   ],
   "license": "${license}",
   "icon": "assets/assembler_core/icon.png",

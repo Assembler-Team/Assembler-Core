@@ -1,0 +1,17 @@
+{
+  "ui.slider.tick": {
+    "sounds": [
+      { "name": "minecraft:block.note_block.hat", "type": "event", "volume": 0.6 }
+    ]
+  },
+  "ui.switch.on": {
+    "sounds": [
+      { "name": "minecraft:block.lever.click", "type": "event", "volume": 1.0 }
+    ]
+  },
+  "ui.switch.off": {
+    "sounds": [
+      { "name": "minecraft:block.lever.click", "type": "event", "volume": 1.0 }
+    ]
+  }
+}

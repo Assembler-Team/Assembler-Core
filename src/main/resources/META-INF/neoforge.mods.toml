@@ -7,7 +7,7 @@ loaderVersion = "[1,)"
 modId = "${id}"
 displayName = "${name}"
 version = "${version}"
-authors = "macuguita"
+authors = "macuguita, To0pa"
 description = "${description}"
 logoFile = "assets/assembler_core/icon.png"
 # NeoForge 26 warns about `logoFile` on its own, and its warning screen crashes the game. Older versions only know `logoFile`

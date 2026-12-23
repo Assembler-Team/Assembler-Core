@@ -254,6 +254,26 @@ public final class ImGuiThemeBuilder {
     }
 
     /**
+     * Replaces the pictures of a slider: its track, shown 12 GUI units tall at any width (a nine slice suits it), and
+     * its handle, shown 7 by 14.
+     *
+     * @param track the track
+     * @param handle the handle
+     * @param highlighted the handle under the mouse or being dragged
+     * @param disabled the handle of a slider that cannot be used
+     * @return this builder
+     */
+    @Contract(value = "_, _, _, _ -> this", mutates = "this")
+    public ImGuiThemeBuilder slider(ResourceLocation track, ResourceLocation handle, ResourceLocation highlighted,
+            ResourceLocation disabled) {
+        replace(Skin.sprite("slider"), track);
+        replace(Skin.sprite("slider_handle"), handle);
+        replace(Skin.sprite("slider_handle_highlighted"), highlighted);
+        replace(Skin.sprite("slider_handle_disabled"), disabled);
+        return this;
+    }
+
+    /**
      * Replaces the frame of text fields and text areas.
      *
      * @param normal the frame

@@ -16,14 +16,15 @@ import com.macuguita.assembler_core.client.api.widget.ImGuiButton;
 import com.macuguita.assembler_core.client.api.widget.ImGuiButtonStyle;
 import com.macuguita.assembler_core.client.api.widget.ImGuiIcon;
 import com.macuguita.assembler_core.client.api.widget.ImGuiPanel;
+import com.macuguita.assembler_core.client.api.widget.ImGuiPanelTabs;
 import com.macuguita.assembler_core.client.api.widget.ImGuiWidgets;
+import com.macuguita.assembler_core.client.impl.widget.FlatIconButtons;
 import com.macuguita.assembler_core.impl.config.ConfigCategory;
 import com.macuguita.assembler_core.impl.config.ConfigFileImpl;
 import com.macuguita.assembler_core.impl.config.ConfigNode;
 import com.macuguita.assembler_core.impl.config.ConfigOption;
 import com.macuguita.imgui.ImGui;
 import com.macuguita.imgui.flag.ImGuiCol;
-import com.macuguita.imgui.flag.ImGuiCond;
 import com.macuguita.imgui.flag.ImGuiStyleVar;
 import com.macuguita.imgui.flag.ImGuiTableColumnFlags;
 import com.macuguita.imgui.flag.ImGuiTableFlags;
@@ -36,8 +37,9 @@ import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The screen editing the configs of a mod: a tab for each file, a search field and a foldable heading for each
- * category. Nothing changes until it is confirmed.
+ * The screen editing the configs of a mod: a dark header with the title, a tab for each file sticking out of it
+ * above the light panel, a search field and a foldable heading for each category. Nothing changes until it is
+ * confirmed.
  */
 public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen.Backdrop {
     // In GUI units
@@ -50,6 +52,12 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
     private static final float BUTTON_HEIGHT = 18.0F;
     private static final float INDENT = 8.0F;
     private static final float TEXT_OFFSET = 4.0F;
+    // Between the settings and the scrollbar at their right
+    private static final float SCROLLBAR_GAP = 3.0F;
+    // Of each file's tab, as long as they all fit
+    private static final float TAB_WIDTH = 110.0F;
+    // How much of the bottom of the header the light panel covers: the edge of the menu texture
+    private static final float HEADER_OVERLAP = 3.0F;
 
     private final @Nullable Screen parent;
     private final String modId;
@@ -57,7 +65,12 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
     private final ImString search = new ImString(128);
     private final Map<String, ImBoolean> folds = new HashMap<>();
     private final ConfigValueEditor editor;
+    private final ImGuiPanelTabs tabs = new ImGuiPanelTabs("assembler_config");
     private int tab;
+    // In GUI units, as measured last frame: one and a half times a line of text at first
+    private float titleHeight = 13.5F;
+    // Whether the settings needed their scrollbar last frame, to keep room for it this one
+    private boolean scrolling;
     private @Nullable Runnable pending;
 
     public ConfigScreen(@Nullable Screen parent, String modId, List<ConfigFileImpl<?>> files) {
@@ -98,22 +111,62 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
         float unit = ImGuiScaling.guiPixel();
         float displayWidth = ImGui.getIO().getDisplaySizeX();
         float displayHeight = ImGui.getIO().getDisplaySizeY();
-        float width = Math.min(WIDTH * unit, displayWidth - 2.0F * MARGIN * unit);
-        float height = displayHeight - 2.0F * MARGIN * unit;
-        ImGui.setNextWindowPos(displayWidth / 2.0F, displayHeight / 2.0F, ImGuiCond.Always, 0.5F, 0.5F);
-        ImGui.setNextWindowSize(width, height);
+        float width = Math.round(Math.min(WIDTH * unit, displayWidth - 2.0F * MARGIN * unit));
+        float x = Math.round((displayWidth - width) / 2.0F);
+        float top = Math.round(MARGIN * unit);
+        float bottom = Math.round(displayHeight - MARGIN * unit);
+        boolean tabbed = drafts.size() > 1;
+        // Under the title, the tabs, or as much room as above it
+        float below = tabbed ? SPACING + ImGuiPanelTabs.HEIGHT : PADDING;
+        float panelTop = top + Math.round((PADDING + titleHeight + below) * unit);
         ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding, PADDING * unit, PADDING * unit);
         ImGui.pushStyleVar(ImGuiStyleVar.ItemSpacing, SPACING * unit, SPACING * unit);
         int flags = ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoScrollbar
                 | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoSavedSettings | inputFlags;
 
+        // Behind the panel, which covers its bottom edge, and never brought in front of it
+        ImGui.setNextWindowPos(x, top);
+        ImGui.setNextWindowSize(width, panelTop - top + HEADER_OVERLAP * unit);
+
+        if (ImGuiPanel.MENU.begin("##assembler_config_header",
+                flags | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoBringToFrontOnFocus)) {
+            ImGuiWidgets.title(title, ImGui.getContentRegionAvailX());
+
+            if (ImGui.getItemRectSizeY() > 0.0F) titleHeight = ImGui.getItemRectSizeY() / unit;
+        }
+
+        ImGuiPanel.MENU.end();
+
+        float tabsLeft = x + PADDING * unit;
+        float tabsWidth = Math.min(drafts.size() * TAB_WIDTH * unit, width - 2.0F * PADDING * unit);
+
+        if (tabbed && tabs.buttons(tabsLeft, panelTop, tabsWidth, drafts.size(), inputFlags)) {
+            tab = tabs.selected();
+            editor.forget();
+        }
+
+        ImGui.setNextWindowPos(x, panelTop);
+        ImGui.setNextWindowSize(width, bottom - panelTop);
+
         if (ImGuiPanel.LIGHT.begin("##assembler_config", flags)) {
-            header();
+            if (tabbed) tabs.draw(tabsLeft, panelTop, tabsWidth, tabList());
+
+            ImGui.setNextItemWidth(-1.0F);
+            ImGuiWidgets.textField("config_search", Component.translatable("assembler_core.picker.search").getString(),
+                    search);
             float footer = BUTTON_HEIGHT * unit + ImGui.getStyle().getItemSpacingY();
             ImGui.pushStyleColor(ImGuiCol.ChildBg, 0);
 
-            if (ImGui.beginChild("##settings_" + tab, 0.0F, -footer, false, inputFlags)) {
+            if (scrolling) {
+                // The settings stop short of the scrollbar instead of touching it
+                float room = ImGui.getContentRegionAvailX() - ImGui.getStyle().getScrollbarSize()
+                        - SCROLLBAR_GAP * unit;
+                ImGui.setNextWindowContentSize(Math.max(1.0F, room), 0.0F);
+            }
+
+            if (ImGuiWidgets.beginChild("##settings_" + tab, 0.0F, -footer, inputFlags)) {
                 category(current().file().schema(), query());
+                scrolling = ImGui.getScrollMaxY() > 0.0F;
             }
 
             ImGui.endChild();
@@ -129,37 +182,18 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
         return drafts.get(tab);
     }
 
-    private void header() {
-        ImGuiWidgets.title(title, ImGui.getContentRegionAvailX());
+    private List<ImGuiPanelTabs.Tab> tabList() {
+        List<ImGuiPanelTabs.Tab> list = new ArrayList<>(drafts.size());
 
-        if (drafts.size() > 1) tabs();
-
-        ImGui.setNextItemWidth(-1.0F);
-        ImGuiWidgets.textField("config_search", Component.translatable("assembler_core.picker.search").getString(),
-                search);
-    }
-
-    private void tabs() {
-        float spacing = ImGui.getStyle().getItemSpacingX();
-        float width = (ImGui.getContentRegionAvailX() - spacing * (drafts.size() - 1)) / drafts.size();
-
-        for (int i = 0; i < drafts.size(); i++) {
-            String name = drafts.get(i).file().name();
+        for (ConfigDraft draft : drafts) {
+            String name = draft.file().name();
             Component label = name.isEmpty()
                     ? ConfigNames.translated("config." + modId + ".title", "general")
-                    : ConfigNames.translated(drafts.get(i).keyPrefix() + ".title", name);
-
-            if (i == tab) label = label.copy().withStyle(ChatFormatting.UNDERLINE);
-            if (i > 0) ImGui.sameLine();
-
-            if (ImGuiButton.of(label)
-                    .withId("config_tab_" + i)
-                    .withSize(width, BUTTON_HEIGHT * ImGuiScaling.guiPixel())
-                    .submit() && i != tab) {
-                tab = i;
-                editor.forget();
-            }
+                    : ConfigNames.translated(draft.keyPrefix() + ".title", name);
+            list.add(ImGuiPanelTabs.tab(label, null));
         }
+
+        return list;
     }
 
     private String query() {
@@ -351,17 +385,20 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
         if (!lines.isEmpty()) ImGuiWidgets.tooltip(lines);
     }
 
+    // A picture without a button frame, only there while the value is not its default
     private void resetButton(ConfigOption option) {
-        boolean changed = !current().get(option).equals(option.defaultValue());
+        float size = ICON_SIZE * ImGuiScaling.guiPixel();
 
-        if (!changed) ImGui.beginDisabled();
+        if (current().get(option).equals(option.defaultValue())) {
+            ImGui.dummy(size, size);
+            return;
+        }
 
-        if (ImGuiWidgets.iconButton(ImGuiIcon.UNDO, Component.translatable("assembler_core.config.reset"))) {
+        if (FlatIconButtons.submit("##reset", "config_reset", Component.translatable("assembler_core.config.reset"),
+                size)) {
             current().set(option, option.defaultValue());
             editor.forget();
         }
-
-        if (!changed) ImGui.endDisabled();
     }
 
     private void footer(float unit) {
