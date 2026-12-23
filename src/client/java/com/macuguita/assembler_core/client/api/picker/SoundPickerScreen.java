@@ -138,7 +138,8 @@ public final class SoundPickerScreen extends ImGuiPickerScreen {
         gap(unit, 2.0F);
         ImGui.pushStyleColor(ImGuiCol.ChildBg, packed(LIST_BACKGROUND));
 
-        if (ImGuiWidgets.beginChild("##sound_list", listWidth, visibleRows * rowHeight, ImGuiWindowFlags.NoScrollWithMouse)) {
+        if (ImGuiWidgets.beginChild("##sound_list", listWidth, visibleRows * rowHeight,
+                ImGuiWindowFlags.NoScrollWithMouse)) {
             scroll.apply();
             // Rows touch each other, so the clipper's row height stays true
             ImGui.pushStyleVar(ImGuiStyleVar.ItemSpacing, 0.0F, 0.0F);
@@ -159,7 +160,7 @@ public final class SoundPickerScreen extends ImGuiPickerScreen {
             ImGui.popStyleVar();
         }
 
-        ImGui.endChild();
+        ImGuiWidgets.endChild();
         ImGui.popStyleColor();
     }
 

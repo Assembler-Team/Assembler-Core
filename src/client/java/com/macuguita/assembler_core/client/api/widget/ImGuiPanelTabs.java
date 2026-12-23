@@ -2,12 +2,16 @@ package com.macuguita.assembler_core.client.api.widget;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import com.macuguita.assembler_core.client.api.render.ImGuiSprite;
+import com.macuguita.assembler_core.client.impl.Checks;
 import com.macuguita.assembler_core.client.impl.ImGuiBackend;
 import com.macuguita.assembler_core.client.impl.widget.PanelTabs;
 import com.macuguita.imgui.ImDrawList;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -59,14 +63,24 @@ public final class ImGuiPanelTabs {
 
     /**
      * One tab.
-     *
-     * @param name the name on it, which scrolls when the tab is too narrow
-     * @param icon its picture, or null for none
      */
-    public record Tab(Component name, @Nullable Icon icon) {
-        public Tab {
-            Objects.requireNonNull(name, "name");
-        }
+    @ApiStatus.NonExtendable
+    public interface Tab {
+        /**
+         * The name shown on the tab, which scrolls when the tab is too narrow.
+         *
+         * @return the name
+         */
+        @Contract(pure = true)
+        Component name();
+
+        /**
+         * The picture shown on the tab, if any.
+         *
+         * @return the picture, or empty for none
+         */
+        @Contract(pure = true)
+        Optional<Icon> icon();
     }
 
     private final String id;
@@ -83,14 +97,28 @@ public final class ImGuiPanelTabs {
     }
 
     /**
+     * Describes a tab without a picture.
+     *
+     * @param name the name on it
+     * @return the tab
+     */
+    @Contract(value = "_ -> new", pure = true)
+    public static Tab tab(Component name) {
+        return tab(name, null);
+    }
+
+    /**
      * Describes a tab.
      *
      * @param name the name on it
-     * @param icon its picture, or null for none
+     * @param icon its picture, or {@code null} for none
      * @return the tab
      */
+    @Contract(value = "_, _ -> new", pure = true)
     public static Tab tab(Component name, @Nullable Icon icon) {
-        return new Tab(name, icon);
+        Objects.requireNonNull(name, "name");
+
+        return new PanelTabs.TabImpl(name, Optional.ofNullable(icon));
     }
 
     /**
@@ -99,9 +127,13 @@ public final class ImGuiPanelTabs {
      * @param icon the icon
      * @return the picture
      */
+    @Contract(value = "_ -> new", pure = true)
     public static Icon icon(ImGuiIcon icon) {
         Objects.requireNonNull(icon, "icon");
-        return (drawList, x, y, size) -> ImGuiSprite.of(icon.sprite()).withColor(TEXT_COLOR).draw(drawList, x, y, size, size);
+
+        return (drawList, x, y, size) -> ImGuiSprite.of(icon.sprite())
+                .withColor(TEXT_COLOR)
+                .draw(drawList, x, y, size, size);
     }
 
     /**
@@ -109,6 +141,7 @@ public final class ImGuiPanelTabs {
      *
      * @return its index, from 0
      */
+    @Contract(pure = true)
     public int selected() {
         return selected;
     }
@@ -132,14 +165,27 @@ public final class ImGuiPanelTabs {
      * @param count how many tabs there are
      * @param flags more window flags, such as {@code ImGuiWindowFlags.NoInputs} while the panel moves
      * @return whether another tab was opened by a click in this frame
+     * @throws IllegalArgumentException if a coordinate or width is not finite, or {@code count} is negative
+     * @throws IllegalStateException if called outside an ImGui frame
      */
     public boolean buttons(float x, float y, float width, int count, int flags) {
+        Checks.requireFinite(x, "x");
+        Checks.requireFinite(y, "y");
+        Checks.requireFinite(width, "Width");
+
+        if (count < 0) throw new IllegalArgumentException("Tab count must not be negative: " + count);
+
         ImGuiBackend.requireFrame();
+
         if (selected >= count) selected = Math.max(0, count - 1);
+
         int clicked = PanelTabs.buttons(id, x, y, width, count, flags);
         hovered = PanelTabs.lastHovered();
+
         if (clicked < 0 || clicked == selected) return false;
+
         selected = clicked;
+
         return true;
     }
 
@@ -150,10 +196,16 @@ public final class ImGuiPanelTabs {
      * @param y the top of the panel, in ImGui pixels
      * @param width the width of the panel, in ImGui pixels
      * @param tabs the tabs, as many as given to {@link #buttons}
+     * @throws IllegalArgumentException if a coordinate or width is not finite
+     * @throws IllegalStateException if called outside an ImGui frame
      */
     public void draw(float x, float y, float width, List<Tab> tabs) {
+        Objects.requireNonNull(tabs, "tabs");
+        Checks.requireFinite(x, "x");
+        Checks.requireFinite(y, "y");
+        Checks.requireFinite(width, "Width");
         ImGuiBackend.requireFrame();
+
         PanelTabs.draw(x, y, width, tabs, selected, hovered);
     }
-
 }

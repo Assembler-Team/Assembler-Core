@@ -33,9 +33,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -156,8 +157,8 @@ final class ConfigValueEditor {
         ResourceLocation key = ResourceLocation.tryParse(value.strip());
 
         if (type == ConfigPicker.Type.SOUND) {
-            if (FlatIconButtons.submit(id + "_play", "config_play",
-                    Component.translatable("assembler_core.sound_picker.play"), size, false) && key != null) {
+            if (FlatIconButtons.submitSilent(id + "_play", "config_play",
+                    Component.translatable("assembler_core.sound_picker.play"), size) && key != null) {
                 SoundPickerScreen.preview(key, 1.0F, 1.0F);
             }
 
@@ -177,7 +178,8 @@ final class ConfigValueEditor {
 
         // At full size over the frame's outline, so the pixels of 16 or 8 pixel pictures stay whole
         ItemStack stack = switch (type) {
-            case ITEM -> BuiltInRegistries.ITEM.getOptional(key).map(ItemStack::new).orElse(ItemStack.EMPTY);
+            case ITEM -> BuiltInRegistries.ITEM.getOptional(key).map(ConfigValueEditor::itemStack)
+                    .orElse(ItemStack.EMPTY);
             case BLOCK -> BuiltInRegistries.BLOCK.getOptional(key).map(BlockIcons::icon).orElse(ItemStack.EMPTY);
             default -> ItemStack.EMPTY;
         };
@@ -191,6 +193,14 @@ final class ConfigValueEditor {
         }
 
         return clicked;
+    }
+
+    private static ItemStack itemStack(Item item) {
+        //? if >=26.1 {
+        /*if (!BuiltInRegistries.ITEM.wrapAsHolder(item).areComponentsBound()) return ItemStack.EMPTY;
+        *///?}
+
+        return new ItemStack(item);
     }
 
     private static void frame(ImDrawList drawList, float x, float y, float width, float height) {

@@ -31,8 +31,6 @@ public final class Scrollbars {
     private static final int HANDLE = 0x5B5B5B;
     private static final int HANDLE_HOVERED = 0x4A4A4A;
     private static final int HANDLE_ACTIVE = 0x373737;
-    private static final int AXIS_X = 0;
-    private static final int AXIS_Y = 1;
     private static final int[] HIDDEN_COLORS = {ImGuiCol.ScrollbarBg, ImGuiCol.ScrollbarGrab,
             ImGuiCol.ScrollbarGrabHovered, ImGuiCol.ScrollbarGrabActive};
     // How fast a glide closes in on where it goes, in inverse seconds: most of the way in about 0.13 s, eased out
@@ -44,9 +42,25 @@ public final class Scrollbars {
     private static final float EXTERNAL_SCROLL = 1.5F;
     private static final int LIFETIME = 600;
 
+    private enum Axis {
+        HORIZONTAL(0),
+        VERTICAL(1);
+
+        private final int imGuiAxis;
+
+        Axis(int imGuiAxis) {
+            this.imGuiAxis = imGuiAxis;
+        }
+    }
+
+    private enum WheelMode {
+        GLIDE,
+        DIRECT
+    }
+
     // The window being begun, between hide and draw
     private static int beginKey;
-    private static boolean beginGlides;
+    private static WheelMode beginWheel = WheelMode.DIRECT;
     // The scrollbar whose handle the mouse is dragging, where on the handle it holds it, and when it last moved it
     private static int dragged;
     private static float dragOffset;
@@ -59,8 +73,8 @@ public final class Scrollbars {
     private static int nextWheelOwner;
     private static int wheelFrame = -1;
     private static final Map<Integer, Glide> GLIDES = new HashMap<>();
-    // Where each vertical scrollbar was last drawn: left, top, right, bottom, frame
-    private static final Map<Integer, float[]> BARS = new HashMap<>();
+    // Where each vertical scrollbar was last drawn
+    private static final Map<Integer, Bar> BARS = new HashMap<>();
     private static int lastPrune;
 
     private Scrollbars() {}
@@ -77,23 +91,26 @@ public final class Scrollbars {
 
         int frame = ImGui.getFrameCount();
         beginKey = ImGui.getID(name);
-        beginGlides = (flags & ImGuiWindowFlags.NoScrollWithMouse) == 0;
-        float[] bar = BARS.get(beginKey);
+        beginWheel = (flags & ImGuiWindowFlags.NoScrollWithMouse) == 0 ? WheelMode.GLIDE : WheelMode.DIRECT;
+        Bar bar = BARS.get(beginKey);
 
         // Pressed on the line drawn last frame: Dear ImGui must not jump to it, as it would before this draws
-        if (ImGui.isMouseClicked(ImGuiMouseButton.Left) && bar != null && bar[4] >= frame - 1
-                && ImGui.getMousePosX() >= bar[0] && ImGui.getMousePosX() < bar[2]
-                && ImGui.getMousePosY() >= bar[1] && ImGui.getMousePosY() < bar[3]) {
-            ImGui.setActiveID(ImGui.getID(name + "##assembler_scrollbar"), ImGui.getCurrentWindow());
-            clickKey = beginKey;
-            clickFrame = frame;
+        if (ImGui.isMouseClicked(ImGuiMouseButton.Left) && bar != null && bar.frame >= frame - 1) {
+            float mouseX = ImGui.getMousePosX();
+            float mouseY = ImGui.getMousePosY();
+
+            if (bar.contains(mouseX, mouseY)) {
+                ImGui.setActiveID(ImGui.getID(name + "##assembler_scrollbar"), ImGui.getCurrentWindow());
+                clickKey = beginKey;
+                clickFrame = frame;
+            }
         }
 
         for (int color : HIDDEN_COLORS) {
             ImGui.pushStyleColor(color, 0);
         }
 
-        return beginGlides ? flags | ImGuiWindowFlags.NoScrollWithMouse : flags;
+        return beginWheel == WheelMode.GLIDE ? flags | ImGuiWindowFlags.NoScrollWithMouse : flags;
     }
 
     public static void unhide() {
@@ -114,21 +131,21 @@ public final class Scrollbars {
         }
 
         int key = beginKey;
-        boolean glides = beginGlides;
+        WheelMode wheel = beginWheel;
         ImGuiWindow window = ImGui.getCurrentWindow();
 
-        if (window.getScrollbarY()) drawAxis(window, AXIS_Y, key, glides, frame);
-        if (window.getScrollbarX()) drawAxis(window, AXIS_X, key, false, frame);
+        if (window.getScrollbarY()) drawAxis(window, Axis.VERTICAL, key, wheel, frame);
+        if (window.getScrollbarX()) drawAxis(window, Axis.HORIZONTAL, key, WheelMode.DIRECT, frame);
     }
 
-    private static void drawAxis(ImGuiWindow window, int axis, int key, boolean glides, int frame) {
+    private static void drawAxis(ImGuiWindow window, Axis axis, int key, WheelMode wheelMode, int frame) {
         float pixel = GuiScales.guiPixel();
-        ImRect bar = ImGui.getWindowScrollbarRect(window, axis);
-        boolean vertical = axis == AXIS_Y;
+        ImRect bar = ImGui.getWindowScrollbarRect(window, axis.imGuiAxis);
+        boolean vertical = axis == Axis.VERTICAL;
         float max = Math.max(0.0F, vertical ? ImGui.getScrollMaxY() : ImGui.getScrollMaxX());
         float scroll = vertical ? ImGui.getScrollY() : ImGui.getScrollX();
         float share = max > 0.0F ? Math.min(1.0F, Math.max(0.0F, scroll / max)) : 0.0F;
-        int id = ImGui.getWindowScrollbarID(window, axis);
+        int id = ImGui.getWindowScrollbarID(window, axis.imGuiAxis);
 
         // Whole pixels: the bar's column at the far side of its area, the line in its middle. The handle goes from
         // the very start of the line to its very end
@@ -144,11 +161,12 @@ public final class Scrollbars {
         Glide glide = null;
 
         if (vertical) {
-            BARS.put(key, new float[] {bar.min.x, bar.min.y, bar.max.x, bar.max.y, frame});
+            Bar recorded = BARS.computeIfAbsent(key, ignored -> new Bar());
+            recorded.set(bar.min.x, bar.min.y, bar.max.x, bar.max.y, frame);
 
             if (max > 0.0F && ImGui.isWindowHovered(ImGuiHoveredFlags.ChildWindows)) nextWheelOwner = key;
 
-            if (glides) glide = glide(key, scroll, frame);
+            if (wheelMode == WheelMode.GLIDE) glide = glide(key, scroll, frame);
         }
 
         // A click on the scrollbar: on the handle it is dragged, elsewhere on the line the scroll goes there
@@ -272,7 +290,7 @@ public final class Scrollbars {
 
         lastPrune = frame;
         GLIDES.values().removeIf(glide -> frame - glide.lastFrame > LIFETIME);
-        BARS.values().removeIf(bar -> frame - bar[4] > LIFETIME);
+        BARS.values().removeIf(bar -> frame - bar.frame > LIFETIME);
     }
 
     private static float toScreenPixel(float value) {
@@ -283,6 +301,26 @@ public final class Scrollbars {
 
     private static float snap(float value, float pixel) {
         return Math.round(value / pixel) * pixel;
+    }
+
+    private static final class Bar {
+        private float left;
+        private float top;
+        private float right;
+        private float bottom;
+        private int frame;
+
+        private void set(float left, float top, float right, float bottom, int frame) {
+            this.left = left;
+            this.top = top;
+            this.right = right;
+            this.bottom = bottom;
+            this.frame = frame;
+        }
+
+        private boolean contains(float x, float y) {
+            return x >= left && x < right && y >= top && y < bottom;
+        }
     }
 
     private static final class Glide {

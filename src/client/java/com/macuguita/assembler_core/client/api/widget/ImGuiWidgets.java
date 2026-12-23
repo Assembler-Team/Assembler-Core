@@ -6,6 +6,7 @@ import java.util.function.Function;
 
 import com.macuguita.assembler_core.client.api.render.ImGuiSprite;
 import com.macuguita.assembler_core.client.api.render.ImGuiText;
+import com.macuguita.assembler_core.client.impl.Checks;
 import com.macuguita.assembler_core.client.impl.ImGuiBackend;
 import com.macuguita.assembler_core.client.impl.widget.Scrollbars;
 import com.macuguita.assembler_core.client.impl.widget.TexturedWidgets;
@@ -176,9 +177,9 @@ public final class ImGuiWidgets {
     }
 
     /**
-     * Submits a slider: a pixel art track with a tick every 5 GUI units and a handle dragged along it, 14 GUI units
-     * tall, with "name: value" at its right, or only the value if the name is empty. Its width is that of Dear ImGui's
-     * inputs, set with {@code ImGui.setNextItemWidth}.
+     * Submits a slider: a clickable value box that accepts typed numbers, followed by a pixel art track with a handle
+     * dragged along it, and the setting's name at its right when non-empty. Its width (box plus track) is that of Dear
+     * ImGui's inputs, set with {@code ImGui.setNextItemWidth}.
      *
      * @param name the name of the setting, which also identifies the slider
      * @param value the setting, kept between {@code min} and {@code max}
@@ -186,20 +187,21 @@ public final class ImGuiWidgets {
      * @param max the value at the right end
      * @param format how the value is shown, as for {@link String#format}, such as {@code "%.2f"}
      * @return whether the value changed
+     * @throws IllegalArgumentException if {@code min} or {@code max} is not finite or {@code min > max}
      */
     @Contract(mutates = "param2")
     public static boolean slider(Component name, ImFloat value, float min, float max, String format) {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(value, "value");
         Objects.requireNonNull(format, "format");
+        requireRange(min, max);
 
         return TexturedWidgets.slider("slider_" + name.getString(), name, value, min, max, format);
     }
 
     /**
-     * Submits a slider without a name, as {@link #slider(Component, ImFloat, float, float, String)}, with its value
-     * shown in the middle of the track. It fits in the width of Dear ImGui's inputs, so {@code ImGui.setNextItemWidth(-1)}
-     * fills the row.
+     * Submits a slider without a name, as {@link #slider(Component, ImFloat, float, float, String)}. It fits in the
+     * width of Dear ImGui's inputs, so {@code ImGui.setNextItemWidth(-1)} fills the row.
      *
      * @param id the ImGui identifier of the slider
      * @param value the setting, kept between {@code min} and {@code max}
@@ -207,12 +209,14 @@ public final class ImGuiWidgets {
      * @param max the value at the right end
      * @param format how the value is shown, as for {@link String#format}, such as {@code "%.2f"}
      * @return whether the value changed
+     * @throws IllegalArgumentException if {@code min} or {@code max} is not finite or {@code min > max}
      */
     @Contract(mutates = "param2")
     public static boolean slider(String id, ImFloat value, float min, float max, String format) {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(value, "value");
         Objects.requireNonNull(format, "format");
+        requireRange(min, max);
 
         return TexturedWidgets.slider(id, null, value, min, max, format);
     }
@@ -225,11 +229,13 @@ public final class ImGuiWidgets {
      * @param min the value at the left end
      * @param max the value at the right end
      * @return whether the value changed
+     * @throws IllegalArgumentException if {@code min > max}
      */
     @Contract(mutates = "param2")
     public static boolean slider(Component name, ImInt value, int min, int max) {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(value, "value");
+        requireRange(min, max);
 
         return TexturedWidgets.slider("slider_" + name.getString(), name, value, min, max);
     }
@@ -242,13 +248,26 @@ public final class ImGuiWidgets {
      * @param min the value at the left end
      * @param max the value at the right end
      * @return whether the value changed
+     * @throws IllegalArgumentException if {@code min > max}
      */
     @Contract(mutates = "param2")
     public static boolean slider(String id, ImInt value, int min, int max) {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(value, "value");
+        requireRange(min, max);
 
         return TexturedWidgets.slider(id, null, value, min, max);
+    }
+
+    private static void requireRange(float min, float max) {
+        Checks.requireFinite(min, "Minimum");
+        Checks.requireFinite(max, "Maximum");
+
+        if (min > max) throw new IllegalArgumentException("Minimum " + min + " must not exceed maximum " + max);
+    }
+
+    private static void requireRange(int min, int max) {
+        if (min > max) throw new IllegalArgumentException("Minimum " + min + " must not exceed maximum " + max);
     }
 
     /**
@@ -262,9 +281,14 @@ public final class ImGuiWidgets {
      * @param x the left edge in screen coordinates
      * @param y the top edge in screen coordinates
      * @param alpha the opacity, from 0 to 1
+     * @throws IllegalArgumentException if {@code x} or {@code y} is not finite or {@code alpha} is outside 0 to 1
      */
+    @Contract(mutates = "param1")
     public static void drawSwitch(ImDrawList drawList, int id, boolean on, float x, float y, float alpha) {
         Objects.requireNonNull(drawList, "drawList");
+        Checks.requireFinite(x, "x");
+        Checks.requireFinite(y, "y");
+        Checks.requireOpacity(alpha);
 
         TexturedWidgets.drawSwitch(drawList, id, on, x, y, alpha);
     }
@@ -283,16 +307,20 @@ public final class ImGuiWidgets {
      * Begins a scrolling child region like {@code ImGui.beginChild(id, width, height, false, flags)}, with the
      * scrollbars of the Assembler look: a thin line with a small handle, and mouse wheel scrolling that glides. Without
      * {@code NoScrollWithMouse} in {@code flags}, the wheel is handled here; with it, it is left to the caller. Call
-     * {@link #endChild()} afterwards whatever this returns, as with Dear ImGui's own. Windows begun with {@link ImGuiPanel} have these scrollbars already.
+     * {@link #endChild()} afterwards whatever this returns, as with Dear ImGui's own. Windows begun with
+     * {@link ImGuiPanel} have these scrollbars already.
      *
      * @param id the ImGui identifier of the child
      * @param width the width, as for {@code ImGui.beginChild}: 0 fills, a negative one leaves that much room
      * @param height the height, likewise
      * @param flags Dear ImGui's window flags
      * @return whether the child is visible, so that its contents are worth submitting
+     * @throws IllegalArgumentException if {@code width} or {@code height} is not finite
      */
     public static boolean beginChild(String id, float width, float height, int flags) {
         Objects.requireNonNull(id, "id");
+        Checks.requireFinite(width, "Width");
+        Checks.requireFinite(height, "Height");
         ImGuiBackend.requireFrame();
 
         int scrolling = Scrollbars.hide(id, flags);

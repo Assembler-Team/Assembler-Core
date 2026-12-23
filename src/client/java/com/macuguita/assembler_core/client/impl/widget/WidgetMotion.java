@@ -2,8 +2,10 @@ package com.macuguita.assembler_core.client.impl.widget;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 import com.macuguita.assembler_core.client.api.anim.Easing;
+import com.macuguita.assembler_core.client.impl.Checks;
 import com.macuguita.imgui.internal.ImGui;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -29,6 +31,9 @@ final class WidgetMotion {
      * @return the value to show, from 0 to 1
      */
     static float toward(int id, float target, float duration, Easing easing) {
+        Checks.requirePositive(duration, "Duration");
+        Objects.requireNonNull(easing, "easing");
+
         int frame = ImGui.getFrameCount();
         prune(frame);
         Motion motion = MOTIONS.get(id);

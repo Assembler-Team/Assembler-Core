@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Consumer;
 
 import com.macuguita.assembler_core.client.api.ImGuiScaling;
 import com.macuguita.assembler_core.client.api.ImGuiScreen;
@@ -66,6 +65,7 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
     private final Map<String, ImBoolean> folds = new HashMap<>();
     private final ConfigValueEditor editor;
     private final ImGuiPanelTabs tabs = new ImGuiPanelTabs("assembler_config");
+    private List<ImGuiPanelTabs.Tab> tabList = List.of();
     private int tab;
     // In GUI units, as measured last frame: one and a half times a line of text at first
     private float titleHeight = 13.5F;
@@ -82,6 +82,13 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
         for (ConfigFileImpl<?> file : files) {
             drafts.add(new ConfigDraft(file));
         }
+
+        rebuildTabs();
+    }
+
+    @Override
+    protected void init() {
+        rebuildTabs();
     }
 
     @Override
@@ -149,7 +156,7 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
         ImGui.setNextWindowSize(width, bottom - panelTop);
 
         if (ImGuiPanel.LIGHT.begin("##assembler_config", flags)) {
-            if (tabbed) tabs.draw(tabsLeft, panelTop, tabsWidth, tabList());
+            if (tabbed) tabs.draw(tabsLeft, panelTop, tabsWidth, tabList);
 
             ImGui.setNextItemWidth(-1.0F);
             ImGuiWidgets.textField("config_search", Component.translatable("assembler_core.picker.search").getString(),
@@ -169,7 +176,7 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
                 scrolling = ImGui.getScrollMaxY() > 0.0F;
             }
 
-            ImGui.endChild();
+            ImGuiWidgets.endChild();
             ImGui.popStyleColor();
             footer(unit);
         }
@@ -182,7 +189,7 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
         return drafts.get(tab);
     }
 
-    private List<ImGuiPanelTabs.Tab> tabList() {
+    private void rebuildTabs() {
         List<ImGuiPanelTabs.Tab> list = new ArrayList<>(drafts.size());
 
         for (ConfigDraft draft : drafts) {
@@ -190,10 +197,10 @@ public final class ConfigScreen extends ImGuiScreen implements ImGuiPickerScreen
             Component label = name.isEmpty()
                     ? ConfigNames.translated("config." + modId + ".title", "general")
                     : ConfigNames.translated(draft.keyPrefix() + ".title", name);
-            list.add(ImGuiPanelTabs.tab(label, null));
+            list.add(ImGuiPanelTabs.tab(label));
         }
 
-        return list;
+        tabList = List.copyOf(list);
     }
 
     private String query() {

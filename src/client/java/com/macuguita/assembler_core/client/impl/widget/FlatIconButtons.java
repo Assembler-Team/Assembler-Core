@@ -29,22 +29,24 @@ public final class FlatIconButtons {
      * @return whether it was clicked
      */
     public static boolean submit(String id, String sprite, Component name, float size) {
-        return submit(id, sprite, name, size, true);
+        boolean clicked = submitSilent(id, sprite, name, size);
+
+        if (clicked) ClickSounds.play(ThemeLook.ANY_WIDGET);
+
+        return clicked;
     }
 
     /**
-     * Like {@link #submit(String, String, Component, float)}, without the click sound if {@code clickSound} is false,
-     * for a button that makes a sound of its own.
+     * Like {@link #submit(String, String, Component, float)}, without playing a click sound, for a button that makes a
+     * sound of its own.
      */
-    public static boolean submit(String id, String sprite, Component name, float size, boolean clickSound) {
+    public static boolean submitSilent(String id, String sprite, Component name, float size) {
         ImGuiBackend.requireFrame();
 
         float x = ImGui.getCursorScreenPosX();
         float y = ImGui.getCursorScreenPosY();
         boolean clicked = ImGui.invisibleButton(id, size, size);
         boolean hovered = ImGui.isItemHovered();
-
-        if (clicked && clickSound) ClickSounds.play(ThemeLook.ANY_WIDGET);
 
         if (ImGui.isItemVisible()) {
             ResourceLocation shown = Skin.sprite(hovered ? sprite + "_highlighted" : sprite);

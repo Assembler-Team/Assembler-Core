@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 import com.macuguita.assembler_core.client.api.anim.Easing;
 import com.macuguita.assembler_core.client.api.render.ImGuiItems;
@@ -39,7 +40,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 //? if >=26.1 {
 /*import net.minecraft.network.chat.FontDescription;
 *///?}
@@ -135,12 +136,13 @@ public final class TexturedWidgets {
     private static float openElapsed;
     private static float listShown = 1.0F;
     // What the open list showed this frame, and a list that closed and is still rolling up
-    private static ListPicture recording;
-    private static ListPicture closing;
+    private static @Nullable ListPicture recording;
+    private static @Nullable ListPicture closing;
     // The dropdown whose list a press on its field has just closed, so that letting go does not open it again
     private static int reopenBlocked;
     // The slider whose value is being typed, in the one box they share, and what was typed when it was confirmed
-    private static final ImGuiTextBox sliderBox = singleLineBox();
+    private static final Pattern NON_NUMERIC = Pattern.compile("[^0-9.\\-]");
+    private static final ImGuiTextBox SLIDER_BOX = singleLineBox();
     private static int editingSlider;
     private static boolean sliderBoxFresh;
     private static double typedValue = Double.NaN;
@@ -169,6 +171,7 @@ public final class TexturedWidgets {
             float scaled = Math.min(1.0F, Math.max(0.0F, progress)) * samples;
             int below = Math.min(samples - 1, (int) scaled);
             float within = scaled - below;
+
             return position[below] + (position[below + 1] - position[below]) * within;
         };
     }
@@ -178,6 +181,7 @@ public final class TexturedWidgets {
             if (time <= points[i]) {
                 float span = points[i] - points[i - 2];
                 float along = span > 0.0F ? (time - points[i - 2]) / span : 1.0F;
+
                 return points[i - 1] + (points[i + 1] - points[i - 1]) * along;
             }
         }
@@ -190,6 +194,7 @@ public final class TexturedWidgets {
         box.setSingleLine(true);
         box.setCharacterLimit(32);
         box.setPlaceholder(Component.empty());
+
         return box;
     }
 
@@ -481,7 +486,13 @@ public final class TexturedWidgets {
         boolean changed = next != value.get();
         value.set(next);
         float nextShare = range > 0.0F ? (next - min) / range : 0.0F;
-        tick(id, (int) Math.floor(nextShare * FLOAT_SLIDER_TICKS + 1.0E-4F), nextShare, changed);
+        int step = (int) Math.floor(nextShare * FLOAT_SLIDER_TICKS + 1.0E-4F);
+
+        if (changed) {
+            tickStep(id, step, nextShare);
+        } else {
+            recordStep(id, step);
+        }
 
         return changed;
     }
@@ -504,16 +515,25 @@ public final class TexturedWidgets {
 
         boolean changed = next != value.get();
         value.set(next);
-        tick(id, next, range > 0 ? (float) (next - min) / range : 0.0F, changed);
+
+        if (changed) {
+            tickStep(id, next, range > 0 ? (float) (next - min) / range : 0.0F);
+        } else {
+            recordStep(id, next);
+        }
 
         return changed;
     }
 
+    private static void recordStep(String id, int step) {
+        SLIDER_STEPS.put(ImGui.getID("##" + id), step);
+    }
+
     // A tick each time a slider moved by the user reaches another step, its pitch rising along the slider
-    private static void tick(String id, int step, float share, boolean changed) {
+    private static void tickStep(String id, int step, float share) {
         Integer before = SLIDER_STEPS.put(ImGui.getID("##" + id), step);
 
-        if (!changed || before == null || before == step) return;
+        if (before == null || before == step) return;
 
         long now = System.nanoTime();
 
@@ -555,18 +575,18 @@ public final class TexturedWidgets {
         boolean typing = editingSlider == key;
 
         if (typing) {
-            if (!sliderBox.isFocused() && !sliderBoxFresh) {
+            if (!SLIDER_BOX.isFocused() && !sliderBoxFresh) {
                 // Clicked away: the typed value counts
                 commitTyped();
             } else {
                 sliderBoxFresh = false;
-                sliderBox.submit("##" + id + "_typed", numberWidth, height);
-                String text = sliderBox.text();
-                String digits = text.replaceAll("[^0-9.\\-]", "");
+                SLIDER_BOX.submit("##" + id + "_typed", numberWidth, height);
+                String text = SLIDER_BOX.text();
+                String digits = NON_NUMERIC.matcher(text).replaceAll("");
 
-                if (!digits.equals(text)) sliderBox.setText(digits);
+                if (!digits.equals(text)) SLIDER_BOX.setText(digits);
 
-                if (sliderBox.consumeEnter()) {
+                if (SLIDER_BOX.consumeEnter()) {
                     commitTyped();
                     ImGuiTextBox.clearFocus();
                 } else if (ImGui.isKeyPressed(ImGuiKey.Escape, false)) {
@@ -594,16 +614,16 @@ public final class TexturedWidgets {
                 ClickSounds.play(ThemeLook.ANY_WIDGET);
                 editingSlider = key;
                 sliderBoxFresh = true;
-                sliderBox.setText(shownValue);
-                sliderBox.focus();
-                sliderBox.select(0, shownValue.length());
+                SLIDER_BOX.setText(shownValue);
+                SLIDER_BOX.focus();
+                SLIDER_BOX.select(0, shownValue.length());
             }
         }
 
         // The track and its handle
         float trackX = x + numberWidth + gap;
         ImGui.setCursorScreenPos(trackX, y);
-        boolean clicked = ImGui.invisibleButton("##" + id, width, height);
+        ImGui.invisibleButton("##" + id, width, height);
         boolean off = Skin.isLastItemDisabled();
         boolean hovered = ImGui.isItemHovered();
         boolean active = ImGui.isItemActive();
@@ -615,7 +635,6 @@ public final class TexturedWidgets {
             float dragged = (ImGui.getMousePosX() - trackX - handleWidth / 2.0F) / travel;
             picked = Math.min(1.0F, Math.max(0.0F, dragged));
         }
-
 
         if (ImGui.isItemVisible()) {
             ImDrawList drawList = ImGui.getWindowDrawList();
@@ -654,7 +673,7 @@ public final class TexturedWidgets {
         editingSlider = 0;
 
         try {
-            typedValue = Double.parseDouble(sliderBox.text().trim());
+            typedValue = Double.parseDouble(SLIDER_BOX.text().trim());
         } catch (NumberFormatException e) {
             // Not a number: the slider keeps its value
             typedValue = Double.NaN;
@@ -844,7 +863,6 @@ public final class TexturedWidgets {
         drawList.popClipRect();
     }
 
-    /** What a dropdown list showed in a frame, to draw it again as it rolls up. */
     // In GUI pixels, with this many options showing
     private static float listHeight(float rows) {
         return rows * OPTION_HEIGHT + Math.max(0.0F, rows - 1.0F) * OPTION_GAP + 2.0F * LIST_PADDING;
@@ -854,6 +872,7 @@ public final class TexturedWidgets {
         return Math.min(LIST_MAX_STEP, Math.max(0.0F, ImGui.getIO().getDeltaTime()));
     }
 
+    /** What a dropdown list showed in a frame, to draw it again as it rolls up. */
     private static final class ListPicture {
         private final int id;
         private final float x;

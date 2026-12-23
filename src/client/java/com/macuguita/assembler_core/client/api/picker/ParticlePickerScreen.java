@@ -134,7 +134,8 @@ public final class ParticlePickerScreen extends ImGuiPickerScreen {
         gap(unit, 2.0F);
         ImGui.pushStyleColor(ImGuiCol.ChildBg, 0);
 
-        if (ImGuiWidgets.beginChild("##particle_grid", contentWidth() * unit, visibleRows * cell, ImGuiWindowFlags.NoScrollWithMouse)) {
+        if (ImGuiWidgets.beginChild("##particle_grid", contentWidth() * unit, visibleRows * cell,
+                ImGuiWindowFlags.NoScrollWithMouse)) {
             scroll.apply();
 
             if (shown.isEmpty()) {
@@ -153,7 +154,7 @@ public final class ParticlePickerScreen extends ImGuiPickerScreen {
             }
         }
 
-        ImGui.endChild();
+        ImGuiWidgets.endChild();
         ImGui.popStyleColor();
     }
 

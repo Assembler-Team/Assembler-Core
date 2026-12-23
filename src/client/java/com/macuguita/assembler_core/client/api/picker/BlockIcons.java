@@ -52,18 +52,21 @@ public final class BlockIcons {
     private BlockIcons() {}
 
     /**
-     * Gets what shows a block: its item, else a stand-in item named after the block (a barrier when nothing fits).
+     * Gets what shows a block: its item, else a stand-in item named after the block (a barrier when nothing fits), or
+     * an empty stack before a world has bound item components.
      *
      * @param block the block
-     * @return a new stack
+     * @return a new stack, or {@link ItemStack#EMPTY} if item components are not bound yet
      */
     public static ItemStack icon(Block block) {
         Objects.requireNonNull(block, "block");
         Item item = block.asItem();
 
-        if (item != Items.AIR) return new ItemStack(item);
+        if (item != Items.AIR) return stackOf(item);
 
-        return named(new ItemStack(standIn(block)), block);
+        ItemStack stack = stackOf(standIn(block));
+
+        return stack.isEmpty() ? stack : named(stack, block);
     }
 
     // The blocks that have no item (cave air and void air left out), as picker entries
@@ -73,12 +76,24 @@ public final class BlockIcons {
         for (Block block : BuiltInRegistries.BLOCK) {
             if (block.asItem() != Items.AIR || block == Blocks.CAVE_AIR || block == Blocks.VOID_AIR) continue;
 
-            ItemStack stack = named(new ItemStack(standIn(block)), block);
+            ItemStack base = stackOf(standIn(block));
+
+            if (base.isEmpty()) continue;
+
+            ItemStack stack = named(base, block);
             entries.put(stack, block);
             stacks.add(stack);
         }
 
         return stacks;
+    }
+
+    private static ItemStack stackOf(Item item) {
+        //? if >=26.1 {
+        /*if (!BuiltInRegistries.ITEM.wrapAsHolder(item).areComponentsBound()) return ItemStack.EMPTY;
+        *///?}
+
+        return new ItemStack(item);
     }
 
     // A stand-in above, else its pick-block item (potted plants show the plant, candle cakes the cake, modded blocks

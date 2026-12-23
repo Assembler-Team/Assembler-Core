@@ -210,17 +210,20 @@ public final class ImGuiBackend {
     private void renderScreen(ImGuiScreen screen) {
         ImGui.getIO().removeConfigFlags(HUD_CONFIG_FLAGS);
         beginFrame();
+        boolean completed = false;
+
         try {
             ImGuiTheme theme = Objects.requireNonNull(screen.theme(), "theme");
             theme.push();
-
-            try {
-                screen.renderImGui();
-            } finally {
-                theme.pop();
-            }
+            screen.renderImGui();
+            theme.pop();
+            completed = true;
         } finally {
-            endFrame();
+            if (completed) {
+                endFrame();
+            } else {
+                abortFrame();
+            }
         }
     }
 
@@ -245,11 +248,17 @@ public final class ImGuiBackend {
         }
 
         beginFrame();
+        boolean completed = false;
 
         try {
             ImGuiScreenEvents.RENDER.invoker().onRenderImGuiOverScreen(screen, partialTick);
+            completed = true;
         } finally {
-            drewOverScreen = endFrame();
+            if (completed) {
+                drewOverScreen = endFrame();
+            } else {
+                abortFrame();
+            }
         }
 
         InputBlocker.setOverScreen(drewOverScreen && window.isCapturingInput());
@@ -261,11 +270,17 @@ public final class ImGuiBackend {
     private void renderHud(float partialTick) {
         ImGui.getIO().addConfigFlags(HUD_CONFIG_FLAGS);
         beginFrame();
+        boolean completed = false;
 
         try {
             ImGuiHudEvents.RENDER.invoker().onRenderImGuiHud(partialTick);
+            completed = true;
         } finally {
-            endFrame();
+            if (completed) {
+                endFrame();
+            } else {
+                abortFrame();
+            }
         }
     }
 
@@ -280,6 +295,13 @@ public final class ImGuiBackend {
         TextCache.beginFrame();
         inFrame = true;
         DearImGuiTheme.captureBaseStyle();
+    }
+
+    // Drops a frame whose building threw, skipping ImGui.render() so an unclosed window does not fire Dear ImGui's
+    // assertion and terminate the JVM before the original exception is reported
+    private void abortFrame() {
+        TypedText.clear();
+        inFrame = false;
     }
 
     // Whether there was anything to draw

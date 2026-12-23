@@ -236,7 +236,8 @@ public final class ItemPickerScreen extends ImGuiPickerScreen {
         gap(unit, 2.0F);
         ImGui.pushStyleColor(ImGuiCol.ChildBg, 0);
 
-        if (ImGuiWidgets.beginChild("##item_grid", contentWidth() * unit, visibleRows * slot, ImGuiWindowFlags.NoScrollWithMouse)) {
+        if (ImGuiWidgets.beginChild("##item_grid", contentWidth() * unit, visibleRows * slot,
+                ImGuiWindowFlags.NoScrollWithMouse)) {
             scroll.apply();
 
             if (shown.isEmpty()) {
@@ -253,7 +254,7 @@ public final class ItemPickerScreen extends ImGuiPickerScreen {
             }
         }
 
-        ImGui.endChild();
+        ImGuiWidgets.endChild();
         ImGui.popStyleColor();
     }
 

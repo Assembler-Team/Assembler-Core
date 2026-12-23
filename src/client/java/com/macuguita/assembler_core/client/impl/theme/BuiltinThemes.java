@@ -28,6 +28,9 @@ public final class BuiltinThemes {
     private static final int BUTTON_ACTIVE = 0x5A5A5A;
     private static final int FIELD = 0x767676;
     private static final int FIELD_HOVERED = 0x828282;
+    private static final int SCROLLBAR_GRAB = 0x5B5B5B;
+    private static final int SCROLLBAR_GRAB_HOVERED = 0x4A4A4A;
+    private static final int SCROLLBAR_GRAB_ACTIVE = 0x373737;
     private static final int GRAB = 0xC6C6C6;
     private static final int BLUE = 0x2962E6;
     private static final int LIGHT_BLUE = 0x53A0FF;
@@ -83,9 +86,9 @@ public final class BuiltinThemes {
                 .color(ImGuiCol.TitleBgCollapsed, DARK, 0.8F)
                 .color(ImGuiCol.MenuBarBg, DARK)
                 .color(ImGuiCol.ScrollbarBg, BLACK, 0.0F)
-                .color(ImGuiCol.ScrollbarGrab, 0x5B5B5B)
-                .color(ImGuiCol.ScrollbarGrabHovered, 0x4A4A4A)
-                .color(ImGuiCol.ScrollbarGrabActive, 0x373737)
+                .color(ImGuiCol.ScrollbarGrab, SCROLLBAR_GRAB)
+                .color(ImGuiCol.ScrollbarGrabHovered, SCROLLBAR_GRAB_HOVERED)
+                .color(ImGuiCol.ScrollbarGrabActive, SCROLLBAR_GRAB_ACTIVE)
                 .color(ImGuiCol.CheckMark, WHITE)
                 .color(ImGuiCol.SliderGrab, GRAB)
                 .color(ImGuiCol.SliderGrabActive, WHITE)

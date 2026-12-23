@@ -593,7 +593,7 @@ public final class ImGuiTextBox {
             }
         }
 
-        ImGui.endChild();
+        ImGuiWidgets.endChild();
         ImGui.popStyleColor();
         // What follows goes below the whole frame
         ImGui.setCursorPos(startX, startY);

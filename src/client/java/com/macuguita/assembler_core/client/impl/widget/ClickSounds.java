@@ -1,6 +1,7 @@
 package com.macuguita.assembler_core.client.impl.widget;
 
 import com.macuguita.assembler_core.client.impl.theme.ThemeLook;
+import com.macuguita.assembler_core.impl.AssemblerCoreConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.ResourceLocation;
@@ -25,11 +26,14 @@ final class ClickSounds {
     // A slider ticks from this pitch at its left end to that at its right end
     private static final float TICK_LOW_PITCH = 0.5F;
     private static final float TICK_HIGH_PITCH = 2.0F;
+    // The volume of Minecraft's own button clicks; sounds.json sets how loud each sound is beyond that
+    private static final float BUTTON_VOLUME = 0.25F;
 
     private ClickSounds() {}
 
     private static SoundEvent event(String path) {
-        return SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath("assembler_core", path));
+        return SoundEvent.createVariableRangeEvent(
+                ResourceLocation.fromNamespaceAndPath(AssemblerCoreConstants.MOD_ID, path));
     }
 
     // Themes without a click sound make the switches and sliders silent too
@@ -40,7 +44,7 @@ final class ClickSounds {
                 .play(instance(on ? SWITCH_ON : SWITCH_OFF, on ? SWITCH_ON_PITCH : SWITCH_OFF_PITCH));
     }
 
-    /** @param share where the slider is, from 0 at its left end to 1 at its right end */
+    // share is where the slider is, from 0 at its left end to 1 at its right end
     static void playTick(float share) {
         if (ThemeLook.clickSound(ThemeLook.ANY_WIDGET).isEmpty()) return;
 
@@ -50,24 +54,14 @@ final class ClickSounds {
 
     static void play(ResourceLocation style) {
         ThemeLook.clickSound(style)
-                .ifPresent(sound -> Minecraft.getInstance().getSoundManager().play(instance(sound)));
+                .ifPresent(sound -> Minecraft.getInstance().getSoundManager().play(instance(sound, 1.0F)));
     }
 
-    // At the pitch and volume of Minecraft's own button clicks
-    private static SimpleSoundInstance instance(SoundEvent sound) {
-        //? if >=26.4 {
-        /*return SimpleSoundInstance.forUI(Holder.direct(sound), 1.0F, 0.25F);
-        *///?} else {
-        return SimpleSoundInstance.forUI(sound, 1.0F);
-        //?}
-    }
-
-    // At the volume of Minecraft's own button clicks; the sounds.json sets how loud each sound is beyond that
     private static SimpleSoundInstance instance(SoundEvent sound, float pitch) {
         //? if >=26.4 {
-        /*return SimpleSoundInstance.forUI(Holder.direct(sound), pitch, 0.25F);
+        /*return SimpleSoundInstance.forUI(Holder.direct(sound), pitch, BUTTON_VOLUME);
         *///?} else {
-        return SimpleSoundInstance.forUI(sound, pitch, 0.25F);
+        return SimpleSoundInstance.forUI(sound, pitch, BUTTON_VOLUME);
         //?}
     }
 }
