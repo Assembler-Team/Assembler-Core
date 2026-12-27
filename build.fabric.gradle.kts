@@ -6,6 +6,7 @@ plugins {
     id("dev.kikugie.loom-back-compat")
     id("me.modmuss50.mod-publish-plugin")
     `maven-publish`
+    id("com.macuguita.mod-assembler")
     `java-library`
     alias(ft.plugins.default)
 }
@@ -50,7 +51,6 @@ loom {
             sourceSet(testmod)
         }
     }
-    fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json") // Useful for interface injection
     accessWidenerPath = classTweaker
 
     decompilerOptions.named("vineflower") {
@@ -81,6 +81,25 @@ testmod.runtimeClasspath += sourceSets.main.get().output + sourceSets.getByName(
 
 // Versions before 26.1 need a configuration that remaps the mods the test mod depends on
 if (sc.current.parsed < "26.1") loom.createRemapConfigurations(testmod)
+
+modAssembler {
+    modId = sc.properties["mod.id"]
+    name = sc.properties["mod.name"]
+    version = sc.properties["mod.version"]
+    description = sc.properties["mod.description"]
+    license(sc.properties["mod.license"])
+    icon = "assets/assembler_core/icon.png"
+    author("macuguita")
+
+    fabric {
+        accessWidener = "assembler_core.classtweaker"
+        entrypoint("modmenu", "com.macuguita.assembler_core.client.impl.fabric.ModMenuIntegration")
+        depends("fabricloader", ">=0.18")
+        depends("fabric-resource-loader-v0")
+        depends("minecraft", sc.properties["mod.mc_compat"])
+        suggests("modmenu")
+    }
+}
 
 fletchingTable {
     // Registers classes annotated with `@Mixin` in the mixin config
@@ -173,28 +192,12 @@ tasks {
     }
 
     processResources {
-        fun MutableMap<String, String>.register(key: String, property: String) {
-            val value: String = sc.properties[property]
-            inputs.property(key, value)
-            set(key, value)
-        }
-
-        val props = buildMap {
-            register("id", "mod.id")
-            register("name", "mod.name")
-            register("version", "mod.version")
-            register("minecraft", "mod.mc_compat")
-            register("license", "mod.license")
-            register("description", "mod.description")
-        }
-
-        filesMatching("fabric.mod.json") { expand(props) }
         // A copy of its own, as the configuration cache cannot keep a reference to this script
         val header = "classTweaker v1 $namespace"
         inputs.property("classTweakerHeader", header)
         filesMatching("*.classtweaker") { filter { line: String -> line.replace("classTweaker v1 official", header) } }
 
-        exclude("META-INF/neoforge.mods.toml", "META-INF/mods.toml", "pack.mcmeta")
+        exclude("pack.mcmeta")
     }
 
     named<ProcessResources>("processTestmodResources") {

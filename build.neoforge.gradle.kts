@@ -5,6 +5,7 @@ plugins {
     id("net.neoforged.moddev")
     id("me.modmuss50.mod-publish-plugin")
     `maven-publish`
+    id("com.macuguita.mod-assembler")
     `java-library`
     alias(ft.plugins.default)
     alias(ft.plugins.neoforge)
@@ -120,6 +121,21 @@ dependencies {
     bundleImGui("com.macuguita:assembler-imgui-natives-macos:${sc.properties["deps.imgui"]}")
 }
 
+modAssembler {
+    modId = sc.properties["mod.id"]
+    name = sc.properties["mod.name"]
+    version = sc.properties["mod.version"]
+    description = sc.properties["mod.description"]
+    license(sc.properties["mod.license"])
+    icon = "assets/assembler_core/icon.png"
+    author("macuguita")
+
+    neoForge {
+        loaderVersion = "[1,)"
+        depends("minecraft", sc.properties["mod.mc_compat"])
+    }
+}
+
 fletchingTable {
     // Converts the class tweaker into an access transformer and interface injection data
     neoforge.configure(sourceSets.main) {}
@@ -144,28 +160,11 @@ java {
 
 tasks {
     processResources {
-        fun MutableMap<String, String>.register(key: String, property: String) {
-            val value: String = sc.properties[property]
-            inputs.property(key, value)
-            set(key, value)
-        }
-
-        val props = buildMap {
-            register("id", "mod.id")
-            register("name", "mod.name")
-            register("version", "mod.version")
-            register("minecraft", "mod.mc_compat")
-            register("license", "mod.license")
-            register("description", "mod.description")
-        }
-
-        filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
-
         val mixinJava = "JAVA_${requiredJava.majorVersion}"
         inputs.property("java", mixinJava)
         filesMatching("*.mixins.json") { expand("java" to mixinJava) }
 
-        exclude("fabric.mod.json", "META-INF/mods.toml", "pack.mcmeta", "*.classtweaker", "**/.DS_Store")
+        exclude("pack.mcmeta", "*.classtweaker", "**/.DS_Store")
     }
 
     named("createMinecraftArtifacts") {

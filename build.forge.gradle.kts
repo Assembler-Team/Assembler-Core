@@ -5,6 +5,7 @@ plugins {
     id("net.neoforged.moddev.legacyforge")
     id("me.modmuss50.mod-publish-plugin")
     `maven-publish`
+    id("com.macuguita.mod-assembler")
     `java-library`
     alias(ft.plugins.default)
     alias(ft.plugins.neoforge)
@@ -128,6 +129,23 @@ mixin {
     config("assembler_core.client.mixins.json")
 }
 
+modAssembler {
+    modId = sc.properties["mod.id"]
+    name = sc.properties["mod.name"]
+    version = sc.properties["mod.version"]
+    description = sc.properties["mod.description"]
+    license(sc.properties["mod.license"])
+    icon = "assets/assembler_core/icon.png"
+    author("macuguita")
+
+    forge {
+        loaderVersion = "[47,)"
+        // Optional on servers, and neither side needs it of the other
+        displayTest = "IGNORE_ALL_VERSION"
+        depends("minecraft", sc.properties["mod.mc_compat"])
+    }
+}
+
 fletchingTable {
     // Converts the class tweaker into an access transformer and interface injection data
     neoforge.configure(sourceSets.main) {}
@@ -160,23 +178,6 @@ java {
 
 tasks {
     processResources {
-        fun MutableMap<String, String>.register(key: String, property: String) {
-            val value: String = sc.properties[property]
-            inputs.property(key, value)
-            set(key, value)
-        }
-
-        val props = buildMap {
-            register("id", "mod.id")
-            register("name", "mod.name")
-            register("version", "mod.version")
-            register("minecraft", "mod.mc_compat")
-            register("license", "mod.license")
-            register("description", "mod.description")
-        }
-
-        filesMatching("META-INF/mods.toml") { expand(props) }
-
         val mixinJava = "JAVA_${requiredJava.majorVersion}"
         inputs.property("java", mixinJava)
         filesMatching("*.mixins.json") {
@@ -184,11 +185,7 @@ tasks {
             filter { if (it.trim() == "{") """{ "refmap": "assembler_core.refmap.json",""" else it }
         }
 
-        exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "*.classtweaker", "**/.DS_Store")
-    }
-
-    jar {
-        manifest.attributes("MixinConfigs" to "assembler_core.mixins.json,assembler_core.client.mixins.json")
+        exclude("*.classtweaker", "**/.DS_Store")
     }
 
     named("createMinecraftArtifacts") {

@@ -67,11 +67,11 @@ The exact contents depend on the supported loader and Minecraft version matrix. 
 - `stonecutter.properties.toml` contains structured properties for mod metadata, dependencies, publishing and version-specific configuration.
 - `build.<loader>.gradle.kts` contains loader-specific build configuration.
 - `src/client/java/` contains client-only code, including rendering and GUI integration.
-- `src/main/resources/` contains mod metadata, mixin configuration and assets.
+- `src/main/resources/` contains mixin configuration and assets.
 - `src/testmod/` is a separate mod with demos of the library. It is never published. Run it with the `runTestmodClient` task, for example `./gradlew :1.21.1-fabric:runTestmodClient`.
 - `versions/<mc>-<loader>/` contains the generated Stonecutter subprojects.
 
-Metadata files should use properties expanded by `processResources` in the relevant loader build script. Avoid duplicating version-specific metadata across files when it can be maintained centrally.
+`fabric.mod.json`, `neoforge.mods.toml` and `mods.toml` are generated from the `modAssembler` block in each `build.<loader>.gradle.kts`, using values from `stonecutter.properties.toml`. Only the test mod has metadata files of its own. Avoid duplicating version-specific metadata across files when it can be maintained centrally.
 
 ### Stonecutter
 

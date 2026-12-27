@@ -34,7 +34,7 @@ mod.mc_releases = ["1.21.1"]
 
 [fabric."1.21.1"]
 # Mod compatibility range in fabric.mod.json/neoforge.mods.toml
-mod.mc_compat = "1.21.1"
+mod.mc_compat = "=1.21.1"
 deps.fabric_api = "0.116.19+1.21.1"
 deps.key_api = "fabric-key-binding-api-v1"
 # Only compiled against, and there in development: the mod runs without it
@@ -51,7 +51,7 @@ mod.mc_releases = ["1.20.1"]
 
 [fabric."1.20.1"]
 # Mod compatibility range in fabric.mod.json/neoforge.mods.toml
-mod.mc_compat = "1.20.1"
+mod.mc_compat = "=1.20.1"
 deps.fabric_api = "0.92.13+1.20.1"
 deps.key_api = "fabric-key-binding-api-v1"
 # Only compiled against, and there in development: the mod runs without it
