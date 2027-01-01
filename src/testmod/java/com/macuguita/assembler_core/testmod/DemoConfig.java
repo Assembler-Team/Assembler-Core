@@ -7,6 +7,7 @@ import java.util.List;
 import com.macuguita.assembler_core.api.config.AssemblerConfigs;
 import com.macuguita.assembler_core.api.config.ConfigColor;
 import com.macuguita.assembler_core.api.config.ConfigComment;
+import com.macuguita.assembler_core.api.config.ConfigName;
 import com.macuguita.assembler_core.api.config.ConfigPicker;
 import com.macuguita.assembler_core.api.config.ConfigRange;
 import com.macuguita.assembler_core.api.config.ConfigRestartRequired;
@@ -20,6 +21,7 @@ public final class DemoConfig {
     @ConfigComment("Whether villagers wave at you")
     public boolean waving = true;
     @ConfigComment({"How far away they notice you,", "in blocks"})
+    @ConfigName("notice-distance")
     @ConfigRange(min = 1, max = 64)
     public int noticeDistance = 16;
     @ConfigRange(min = 0, max = 1)

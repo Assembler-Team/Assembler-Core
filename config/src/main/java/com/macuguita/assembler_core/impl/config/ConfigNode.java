@@ -12,6 +12,12 @@ public interface ConfigNode {
     /** The names of the fields leading to this one, joined with dots. */
     String path();
 
+    /** What the file calls it: the name of the field, unless the class gives another. */
+    String key();
+
+    /** The keys leading to this one in the file, joined with dots. */
+    String filePath();
+
     /** The description from the class, empty if it has none. */
     List<String> comment();
 }

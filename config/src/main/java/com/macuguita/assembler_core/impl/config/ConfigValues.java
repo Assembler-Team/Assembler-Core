@@ -27,15 +27,15 @@ public final class ConfigValues {
             List<String> comment = new ArrayList<>(node.comment());
 
             if (node instanceof ConfigCategory child) {
-                table.put(node.name(), write(child, root));
+                table.put(node.key(), write(child, root));
             } else if (node instanceof ConfigOption option) {
                 hint(option).ifPresent(comment::add);
                 // Last, so that it stands right above the value it is compared with
                 comment.add("Default: " + TomlWriter.writeValue(toToml(option, option.defaultValue())));
-                table.put(node.name(), toToml(option, option.read(root)));
+                table.put(node.key(), toToml(option, option.read(root)));
             }
 
-            if (!comment.isEmpty()) table.comment(node.name(), String.join("\n", comment));
+            if (!comment.isEmpty()) table.comment(node.key(), String.join("\n", comment));
         }
 
         return table;
@@ -48,11 +48,11 @@ public final class ConfigValues {
      */
     public static void read(ConfigCategory category, Object root, TomlTable table, Consumer<String> warnings) {
         for (ConfigNode node : category.children()) {
-            Object written = table.get(node.name());
+            Object written = table.get(node.key());
 
             if (node instanceof ConfigCategory child) {
                 if (written != null && !(written instanceof TomlTable)) {
-                    warnings.accept("'" + node.path() + "' should be a table");
+                    warnings.accept("'" + node.filePath() + "' should be a table");
                 }
 
                 read(child, root, written instanceof TomlTable childTable ? childTable : new TomlTable(), warnings);
@@ -101,14 +101,14 @@ public final class ConfigValues {
     private static Object value(ConfigOption option, Object written, Consumer<String> warnings) {
         if (!option.isList()) {
             return element(option, written, warnings).orElseGet(() -> {
-                warnings.accept("'" + option.path() + "' is not a valid value: " + written);
+                warnings.accept("'" + option.filePath() + "' is not a valid value: " + written);
 
                 return option.defaultValue();
             });
         }
 
         if (!(written instanceof List<?> list)) {
-            warnings.accept("'" + option.path() + "' should be a list");
+            warnings.accept("'" + option.filePath() + "' should be a list");
 
             return option.defaultValue();
         }
@@ -117,7 +117,7 @@ public final class ConfigValues {
 
         for (Object element : list) {
             element(option, element, warnings).ifPresentOrElse(values::add,
-                    () -> warnings.accept("'" + option.path() + "' holds an invalid value: " + element));
+                    () -> warnings.accept("'" + option.filePath() + "' holds an invalid value: " + element));
         }
 
         return values;
@@ -157,7 +157,7 @@ public final class ConfigValues {
         Number number = (Number) written;
         Number clamped = clamp(option, number);
 
-        if (!clamped.equals(number)) warnings.accept("'" + option.path() + "' is out of range: " + written);
+        if (!clamped.equals(number)) warnings.accept("'" + option.filePath() + "' is out of range: " + written);
 
         return switch (option.type()) {
             case INTEGER -> clamped.longValue() == clamped.intValue()

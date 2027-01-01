@@ -7,10 +7,13 @@ import java.lang.reflect.Type;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.macuguita.assembler_core.api.config.ConfigColor;
 import com.macuguita.assembler_core.api.config.ConfigComment;
+import com.macuguita.assembler_core.api.config.ConfigName;
 import com.macuguita.assembler_core.api.config.ConfigPicker;
 import com.macuguita.assembler_core.api.config.ConfigRange;
 import com.macuguita.assembler_core.api.config.ConfigRestartRequired;
@@ -24,7 +27,7 @@ public final class ConfigSchema {
 
     public static ConfigCategory of(Object defaults) {
         Deque<Class<?>> seen = new ArrayDeque<>();
-        ConfigCategory root = category(null, defaults, List.of(), "", List.of(), false, seen);
+        ConfigCategory root = category(null, defaults, List.of(), "", "", "", List.of(), false, seen);
 
         if (root.children().isEmpty()) {
             throw new IllegalArgumentException(defaults.getClass().getName() + " has no settings");
@@ -34,7 +37,7 @@ public final class ConfigSchema {
     }
 
     private static ConfigCategory category(@Nullable Field field, Object instance, List<Field> fields, String path,
-            List<String> comment, boolean restartRequired, Deque<Class<?>> seen) {
+            String key, String filePath, List<String> comment, boolean restartRequired, Deque<Class<?>> seen) {
         Class<?> type = instance.getClass();
 
         if (seen.contains(type)) {
@@ -43,19 +46,39 @@ public final class ConfigSchema {
 
         seen.push(type);
         List<ConfigNode> children = new ArrayList<>();
+        Set<String> keys = new HashSet<>();
 
         for (Field child : fieldsOf(type)) {
-            String childPath = path.isEmpty() ? child.getName() : path + "." + child.getName();
-            children.add(node(child, instance, append(fields, child), childPath, restartRequired, seen));
+            String childPath = join(path, child.getName());
+            String childKey = key(child, childPath);
+
+            if (!keys.add(childKey)) throw unsupported(childPath, "another one is also called '" + childKey + "'");
+
+            children.add(node(child, instance, append(fields, child), childPath, childKey, join(filePath, childKey),
+                    restartRequired, seen));
         }
 
         seen.pop();
 
-        return new ConfigCategory(field, path, comment, children);
+        return new ConfigCategory(field, path, key, filePath, comment, children);
     }
 
-    private static ConfigNode node(Field field, Object owner, List<Field> fields, String path,
-            boolean restartRequired, Deque<Class<?>> seen) {
+    private static String join(String path, String name) {
+        return path.isEmpty() ? name : path + "." + name;
+    }
+
+    private static String key(Field field, String path) {
+        ConfigName name = field.getAnnotation(ConfigName.class);
+
+        if (name == null) return field.getName();
+
+        if (name.value().isBlank()) throw unsupported(path, "its name in the file is blank");
+
+        return name.value();
+    }
+
+    private static ConfigNode node(Field field, Object owner, List<Field> fields, String path, String key,
+            String filePath, boolean restartRequired, Deque<Class<?>> seen) {
         if (Modifier.isFinal(field.getModifiers())) throw unsupported(path, "it is final");
 
         if (!field.trySetAccessible()) throw unsupported(path, "its module does not open the package");
@@ -77,7 +100,7 @@ public final class ConfigSchema {
             checkCategory(valueClass, path);
             rejectAnnotations(field, path);
 
-            return category(field, value, fields, path, comment, restart, seen);
+            return category(field, value, fields, path, key, filePath, comment, restart, seen);
         }
 
         if (field.isAnnotationPresent(ConfigColor.class)) {
@@ -112,7 +135,7 @@ public final class ConfigSchema {
 
         Object defaultValue = value instanceof List<?> elements ? new ArrayList<>(elements) : value;
 
-        return new ConfigOption(fields, path, comment, type, list, List.copyOf(constants), range,
+        return new ConfigOption(fields, path, key, filePath, comment, type, list, List.copyOf(constants), range,
                 picker == null ? null : picker.value(), restart, defaultValue);
     }
 
@@ -151,7 +174,7 @@ public final class ConfigSchema {
     private static void rejectAnnotations(Field field, String path) {
         if (field.isAnnotationPresent(ConfigRange.class) || field.isAnnotationPresent(ConfigColor.class)
                 || field.isAnnotationPresent(ConfigPicker.class)) {
-            throw unsupported(path, "a category can only have a comment and require a restart");
+            throw unsupported(path, "a category can only have a name, a comment and require a restart");
         }
     }
 

@@ -16,6 +16,8 @@ public final class ConfigOption implements ConfigNode {
     // The fields from the root instance to the setting, the last being its own
     private final List<Field> fields;
     private final String path;
+    private final String key;
+    private final String filePath;
     private final List<String> comment;
     private final ValueType type;
     private final boolean list;
@@ -25,11 +27,13 @@ public final class ConfigOption implements ConfigNode {
     private final boolean restartRequired;
     private final Object defaultValue;
 
-    ConfigOption(List<Field> fields, String path, List<String> comment, ValueType type, boolean list,
-            List<Enum<?>> constants, @Nullable ConfigRange range, ConfigPicker.@Nullable Type picker,
+    ConfigOption(List<Field> fields, String path, String key, String filePath, List<String> comment, ValueType type,
+            boolean list, List<Enum<?>> constants, @Nullable ConfigRange range, ConfigPicker.@Nullable Type picker,
             boolean restartRequired, Object defaultValue) {
         this.fields = List.copyOf(fields);
         this.path = path;
+        this.key = key;
+        this.filePath = filePath;
         this.comment = comment;
         this.type = type;
         this.list = list;
@@ -48,6 +52,16 @@ public final class ConfigOption implements ConfigNode {
     @Override
     public String path() {
         return path;
+    }
+
+    @Override
+    public String key() {
+        return key;
+    }
+
+    @Override
+    public String filePath() {
+        return filePath;
     }
 
     @Override

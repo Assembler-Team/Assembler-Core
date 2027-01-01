@@ -1,6 +1,7 @@
 package com.macuguita.assembler_core.impl.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import com.macuguita.assembler_core.api.config.ConfigName;
 import com.macuguita.assembler_core.api.config.ConfigRange;
 import com.macuguita.assembler_core.impl.config.toml.TomlParser;
 import com.macuguita.assembler_core.impl.config.toml.TomlWriter;
@@ -73,9 +75,28 @@ class ConfigValuesTest {
         assertTrue(written.contains("# Range: 1 to 10\n# Default: 5\ncount = 7\n"), written);
     }
 
+    @Test
+    void namesReplaceThoseOfTheFieldsInTheFile() throws TomlException {
+        ConfigCategory named = ConfigSchema.of(new Named());
+
+        String written = TomlWriter.write(ConfigValues.write(named, new Named()));
+
+        assertTrue(written.contains("\nnotice-distance = 16\n"), written);
+        assertTrue(written.contains("[\"look.and feel\"]\n"), written);
+
+        Named config = new Named();
+        ConfigValues.read(named, config, TomlParser.parse(
+                "notice-distance = 3\n[\"look.and feel\"]\nbig-text = 1\nbigText = true"), warnings::add);
+
+        assertEquals(3, config.noticeDistance);
+        assertEquals(List.of("'look.and feel.big-text' is not a valid value: 1"), warnings);
+        assertFalse(config.look.bigText, "the name of the field is not read");
+        assertEquals(List.of("noticeDistance", "look"), named.children().stream().map(ConfigNode::path).toList());
+    }
+
     static Stream<Object> unsupportedConfigs() {
         return Stream.of(new FinalField(), new NullDefault(), new RecordField(), new MapField(), new TextRange(),
-                new ContainsItself(2));
+                new ContainsItself(2), new BlankName(), new SameName());
     }
 
     @ParameterizedTest
@@ -114,5 +135,30 @@ class ConfigValuesTest {
         ContainsItself(int depth) {
             if (depth > 0) child = new ContainsItself(depth - 1);
         }
+    }
+
+    static class Named {
+        @ConfigName("notice-distance")
+        int noticeDistance = 16;
+
+        @ConfigName("look.and feel")
+        Look look = new Look();
+
+        static class Look {
+            @ConfigName("big-text")
+            boolean bigText = false;
+        }
+    }
+
+    static class BlankName {
+        @ConfigName(" ")
+        int value = 1;
+    }
+
+    static class SameName {
+        int value = 1;
+
+        @ConfigName("value")
+        int other = 2;
     }
 }
